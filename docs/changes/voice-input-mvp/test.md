@@ -392,3 +392,31 @@ updated_at: 2026-08-11
 - 测试报告记录配置字段名、模型 ID、HTTP 状态、耗时、约束和清理状态，不记录 API Key、原始正文或改写正文。
 
 本节由用户本轮明确切换要求批准。
+
+## 19. 2026-08-14 改写完成后 Web/Electron 输入框写入回归
+
+### 外部依赖矩阵
+
+| 外部边界 | 用例与用途 | 环境、数据与权限 | 变量与敏感性 | 副作用、清理与确认状态 |
+| --- | --- | --- | --- | --- |
+| macOS Accessibility / CGEvent / TCC | UI-060；验证定向键盘写入不再依赖 Web/Electron 的 AX 假成功 | 当前已登录图形会话；`/Applications/VoiceInput.app` 已有辅助功能权限 | 无环境变量；不读取用户正文或 TCC 数据库 | 不接受、撤销或重置权限；保留用户原状态 |
+| Chrome 本地 Web 输入框 | UI-060；覆盖与实际 Codex 编辑器同类的 Web 文本控件 | `http://127.0.0.1:5173/qa/input-insertion-regression.html`；固定非敏感文本 | 不使用账号、密钥、用户正文或外网 | 不提交表单；验收后关闭测试页并停止本地服务 |
+| 阿里云百炼 `qwen-flash` | API-008；确认输出端修复未破坏改写请求与结构化响应 | 现有北京地域 HTTPS 配置、有效 API Key 和模型权限 | Key 只从本机 `0600` 配置读取；测试正文只从已忽略 `.env.integration.local` 读取；输出不含正文 | 一次短文本只读推理，只产生极少 token 费用；无远端持久化副作用 |
+| Bundle、稳定签名、ZIP 与本地安装 | UI-061；强制新版本交付 | `mac-app/dist`、`/Applications`、`VoiceInput Local Code Signing` | 只记录公开版本、签名元数据和哈希 | 保留新 App 与版本化 ZIP；不删除用户数据 |
+
+### 自动化与真实边界
+
+- `UT-053` 检查 `CrossApplicationTextInsertionPlan.default.attempts` 的顺序精确为 `.clipboardPaste → .unicodeTyping → .accessibilitySelectedText`，并断言只有实际前台 PID 与捕获目标 PID 一致时允许全局键盘事件；防止回归到直接相信激活请求、Unicode 发送或 `kAXSelectedTextAttribute` 的不可验证成功。入口：`swift run --package-path mac-app -c release VoiceInputCoreTests`。
+- `API-008` 执行 `swift run --package-path mac-app -c release VoiceInputRewriteIntegrationTests -- --config <model-config.json> --env .env.integration.local --expected-model qwen-flash --formatting-cases`；期望 HTTP 2xx、四字段结构正确、保护词、列表总领句与顺序保持，且不输出 Key 或正文。
+- `UI-060` 先在实际 macOS 图形会话打开本地 Web 验收页并聚焦空 `textarea`，再以正式安装包的隔离 QA 参数运行 `--qa-simulated-input '改写完成自动写入验收' --qa-target-bundle-id com.google.Chrome`。期望系统实际前台 PID 等于 Chrome 主进程，Web 输入框内容精确出现一次，`input` 事件计数为 `1`，日志为 `insertion_outcome=pasted`；截图保存为 `mac-app/qa/native-web-input-insertion-0.1.17-20260814.png` 并在 `test-report.md` 内联渲染。
+- `UI-061` 完成核心测试、Release 构建、`verify-release-app.sh`、ZIP `unzip -t`、dist/安装主程序 SHA-256 一致性和真实设置页版本验收；设置页、`Info.plist`、脚本期望和 ZIP 文件名必须一致。
+
+### 失败、隐私与清理
+
+- 不读取输入框周边正文；UI-060 只在专用空白 QA 页中读回固定验收文本与事件计数。
+- UI-060 在目标激活未被系统确认时必须返回 `copied_to_clipboard`，不得向当前前台应用发送 `Command+V` 或 Unicode 事件。
+- 若正式安装包的 TCC 权限失效、本地页不可达、Computer Use 不可用或无法保存无敏感截图，UI-060 记为“阻塞”，不以 TextEdit、Mock 或代码检查替代。
+- API-008 缺失配置、凭证、测试正文或保护词时记为“阻塞”；HTTP、JSON 或语义约束失败时记为“失败”，不使用 Mock 替代。
+- UI-060 验收后关闭专用测试页，停止本地 Vite 服务，删除 QA 偏好域并正常恢复正式 VoiceInput 实例；不保存测试页表单数据。
+
+本节由用户 2026-08-13 “排查并修复”指令批准。

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoiceInput Web 输入验收</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        background: #f4f5f7;
+        color: #17202a;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(680px, calc(100vw - 48px));
+        padding: 32px;
+        border: 1px solid #d9dde3;
+        border-radius: 20px;
+        background: white;
+        box-shadow: 0 18px 50px rgb(23 32 42 / 10%);
+      }
+      h1 { margin: 0 0 8px; font-size: 24px; }
+      p { margin: 0 0 20px; color: #5d6875; }
+      textarea {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 180px;
+        resize: vertical;
+        padding: 16px;
+        border: 2px solid #7b8794;
+        border-radius: 12px;
+        font: inherit;
+        line-height: 1.6;
+      }
+      textarea:focus { border-color: #2563eb; outline: 3px solid rgb(37 99 235 / 18%); }
+      output { display: block; margin-top: 16px; font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Web 输入写入验收</h1>
+      <p>专用空白 QA 页，不提交或持久化任何内容。</p>
+      <label for="input-target">改写结果</label>
+      <textarea id="input-target" aria-label="改写结果" autofocus></textarea>
+      <output id="event-count" aria-live="polite">已接收 input 事件：0</output>
+    </main>
+    <script>
+      const target = document.querySelector("#input-target");
+      const eventCount = document.querySelector("#event-count");
+      let count = 0;
+      target.addEventListener("input", () => {
+        count += 1;
+        eventCount.textContent = `已接收 input 事件：${count}`;
+      });
+    </script>
+  </body>
+</html>

@@ -700,3 +700,55 @@ sequenceDiagram
 - `UI-053` 使用覆盖安装后的正式 App 读取设置页 Picker 与版本；两张相邻证据分别显示“千问 Flash”和 `0.1.9 (10)`，AX 树同时读取两个检查点，API Key 只允许掩码显示。
 
 本节不增加端点、依赖或数据迁移。失败恢复仍是把设置页模型改回“千问 Plus”并保存，或把本地配置的 `rewrite.model` 恢复为 `qwen-plus`。
+
+## 24. 2026-08-14 Web/Electron 输入框写入可靠性修复
+
+### 24.1 根因与边界
+
+`AXUIElementSetAttributeValue(..., kAXSelectedTextAttribute, ...) == .success` 只证明目标无障碍元素接受了设置请求，不证明 WebView、Electron 或自定义编辑器已把文本写入内部编辑状态。现有实现把这个返回值直接映射为 `.inserted`，因此出现“日志显示写入成功，用户输入框仍为空”的假成功。
+
+本修复不读取目标正文，不通过对比整个文本值验证写入，不扩大屏幕或上下文访问范围。
+
+### 24.2 写入策略
+
+`CrossApplicationTextInsertionPlan.default` 固定三步尝试顺序：
+
+1. `.clipboardPaste`：把同一最终文本写入系统剪贴板；若捕获目标尚非前台，则通过 `NSWorkspace.OpenConfiguration(activates=true)` 请求系统激活现有目标应用，最多等待 `750ms`。只有 `NSWorkspace.shared.frontmostApplication.processIdentifier` 与捕获 PID 精确相等时，才从 `cghidEventTap` 发送 `Command+V`；成功建立与发送粘贴事件后返回 `.pasted`，使 Web/Electron 编辑器走正常粘贴和 `input` 事件路径。
+2. `.unicodeTyping`：仅在剪贴板或粘贴事件无法建立、且同一前台 PID 门禁仍通过时，将最终文本通过 `CGEvent.keyboardSetUnicodeString` 从 `cghidEventTap` 发送到目标；成功建立并发送事件后返回 `.typed`。
+3. `.accessibilitySelectedText`：仅在无法建立前两种键盘事件时，对已授权且已捕获的普通文本元素尝试 `kAXSelectedTextAttribute`；成功时返回 `.inserted`。
+
+若目标不存在、已终止、辅助功能不可用、激活被系统拒绝或前台 PID 在发送前发生变化，则禁止全部全局键盘事件；剪贴板写入成功时返回 `.copiedToClipboard` 并提示用户手动粘贴。该失败关闭门禁防止文本误落到当前前台的其他应用。
+
+安全文本框仍在捕获阶段阻止；当前目标、开始目标和不可用决策不变；改写失败时仍使用本次原声文本；历史、统计、日志脱敏和取消语义不变。
+
+```mermaid
+sequenceDiagram
+    participant R as 改写结果
+    participant M as ApplicationModel
+    participant P as CrossApplicationTextInsertionPlan
+    participant PB as 系统剪贴板
+    participant WS as NSWorkspace
+    participant CG as macOS CGEvent
+    participant AX as macOS Accessibility
+    participant T as Web/Electron 或原生输入框
+    R-->>M: 最终文本
+    M->>M: 选择当前或开始时普通目标
+    M->>P: 按默认计划尝试
+    P->>PB: 写入完整最终文本
+    P->>WS: 必要时请求激活捕获目标
+    WS-->>P: 读取实际前台 PID
+    alt 前台 PID 等于捕获目标 PID
+        P->>CG: 从 HID 通道发送 Command+V
+        CG-->>T: 正常粘贴与 input 事件
+        P-->>M: pasted
+    else 前台 PID 不一致、不可用或激活超时
+        P-->>M: copiedToClipboard
+        M-->>T: 提示手动粘贴，不发送按键
+    end
+```
+
+### 24.3 兼容性与变更点
+
+- 新增 `CrossApplicationTextInsertionPlan.swift` 固化可测试的尝试顺序；新增 `CrossApplicationTextTargetGate.swift` 以纯函数覆盖目标 PID 与前台 PID 一致、不同和缺失三种决策。
+- `CrossApplicationTextInputClient.insert` 使用 `NSWorkspace` 的现行激活配置，并在每次全局事件发送前复核前台 PID；不改变 `ApplicationModel.completeRecording` 的调用形状。
+- 本轮只清空并写入剪贴板文本，不读取用户原剪贴板，不新增延时恢复任务或额外状态；当自动粘贴失败时，最终文本已可供用户手动粘贴。
