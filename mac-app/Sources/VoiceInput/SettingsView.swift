@@ -114,6 +114,9 @@ struct SettingsView: View {
         let isDirty = model.isModelConfigurationDirty(stage)
         let provider = isASR ? model.draftASR.provider : model.draftRewrite.provider
         let modelID = isASR ? model.draftASR.rawValue : model.draftRewrite.rawValue
+        let statusTitle = isDirty ? "有未保存更改" : (hasKey ? "已保存" : "未配置")
+        let statusIcon = isDirty ? "circle.dashed" : (hasKey ? "checkmark.circle.fill" : "key")
+        let statusColor = isDirty ? Color.orange : (hasKey ? Color.green : Color.secondary)
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
@@ -129,11 +132,11 @@ struct SettingsView: View {
                 }
                 Spacer()
                 Label(
-                    isDirty ? "有未保存更改" : "已保存",
-                    systemImage: isDirty ? "circle.dashed" : "checkmark.circle.fill"
+                    statusTitle,
+                    systemImage: statusIcon
                 )
                 .font(SettingsTypography.metadata.weight(.medium))
-                .foregroundStyle(isDirty ? Color.orange : Color.green)
+                .foregroundStyle(statusColor)
             }
 
             VStack(alignment: .leading, spacing: 5) {
