@@ -96,23 +96,92 @@ final class CrossApplicationTextInputClient {
         into target: CapturedTextInputTarget?
     ) -> CrossApplicationTextInsertionOutcome {
         guard !text.isEmpty else { return .notInserted }
+        let copiedToClipboard = copyToClipboard(text)
 
-        if isAccessibilityAuthorized,
-           let focusedElement = target?.focusedElement,
-           insertUsingAccessibility(text, into: focusedElement) {
-            return .inserted
+        guard let confirmedTargetPID = activateAndConfirmTargetApplication(target) else {
+            return copiedToClipboard ? .copiedToClipboard : .notInserted
         }
 
+        for attempt in CrossApplicationTextInsertionPlan.default.attempts {
+            switch attempt {
+            case .clipboardPaste:
+                if copiedToClipboard,
+                   postCommandPaste(expectedTargetPID: confirmedTargetPID) {
+                    return .pasted
+                }
+            case .unicodeTyping:
+                if postUnicodeText(text, expectedTargetPID: confirmedTargetPID) {
+                    return .typed
+                }
+            case .accessibilitySelectedText:
+                if isAccessibilityAuthorized,
+                   let focusedElement = target?.focusedElement,
+                   insertUsingAccessibility(text, into: focusedElement) {
+                    return .inserted
+                }
+            }
+        }
+
+        return copiedToClipboard ? .copiedToClipboard : .notInserted
+    }
+
+    private func activateAndConfirmTargetApplication(
+        _ target: CapturedTextInputTarget?,
+        timeout: TimeInterval = 0.75
+    ) -> pid_t? {
         guard
             isAccessibilityAuthorized,
             let processIdentifier = target?.processIdentifier,
             let application = NSRunningApplication(processIdentifier: processIdentifier),
-            !application.isTerminated,
-            application.activate(options: []),
-            postUnicodeText(text, to: processIdentifier)
-        else { return .notInserted }
+            !application.isTerminated
+        else { return nil }
 
-        return .typed
+        if isConfirmedFrontmostTarget(processIdentifier) {
+            return processIdentifier
+        }
+
+        requestTargetApplicationActivation(application)
+
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if isConfirmedFrontmostTarget(processIdentifier) {
+                return processIdentifier
+            }
+            RunLoop.current.run(until: min(deadline, Date().addingTimeInterval(0.02)))
+        }
+
+        return isConfirmedFrontmostTarget(processIdentifier) ? processIdentifier : nil
+    }
+
+    private func requestTargetApplicationActivation(_ application: NSRunningApplication) {
+        guard let bundleURL = application.bundleURL else {
+            application.activate(options: [.activateAllWindows])
+            return
+        }
+
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        configuration.addsToRecentItems = false
+        configuration.allowsRunningApplicationSubstitution = true
+        configuration.createsNewApplicationInstance = false
+        configuration.promptsUserIfNeeded = false
+        NSWorkspace.shared.openApplication(
+            at: bundleURL,
+            configuration: configuration
+        ) { _, _ in }
+    }
+
+    private func isConfirmedFrontmostTarget(_ processIdentifier: pid_t) -> Bool {
+        CrossApplicationTextTargetGate.canPostGlobalKeyboardEvent(
+            expectedPID: processIdentifier,
+            frontmostPID: NSWorkspace.shared.frontmostApplication?.processIdentifier
+        )
+    }
+
+    private func copyToClipboard(_ text: String) -> Bool {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        return pasteboard.setString(text, forType: .string)
     }
 
     private func attributeString(_ attribute: String, from element: AXUIElement) -> String? {
@@ -141,8 +210,9 @@ final class CrossApplicationTextInputClient {
         ) == .success
     }
 
-    private func postUnicodeText(_ text: String, to processIdentifier: pid_t) -> Bool {
+    private func postUnicodeText(_ text: String, expectedTargetPID: pid_t) -> Bool {
         guard
+            isConfirmedFrontmostTarget(expectedTargetPID),
             let source = CGEventSource(stateID: .combinedSessionState),
             let keyDown = CGEvent(
                 keyboardEventSource: source,
@@ -164,8 +234,33 @@ final class CrossApplicationTextInputClient {
                 unicodeString: buffer.baseAddress
             )
         }
-        keyDown.postToPid(processIdentifier)
-        keyUp.postToPid(processIdentifier)
+        guard isConfirmedFrontmostTarget(expectedTargetPID) else { return false }
+        keyDown.post(tap: .cghidEventTap)
+        keyUp.post(tap: .cghidEventTap)
+        return true
+    }
+
+    private func postCommandPaste(expectedTargetPID: pid_t) -> Bool {
+        guard
+            isConfirmedFrontmostTarget(expectedTargetPID),
+            let source = CGEventSource(stateID: .combinedSessionState),
+            let keyDown = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: 9,
+                keyDown: true
+            ),
+            let keyUp = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: 9,
+                keyDown: false
+            )
+        else { return false }
+
+        keyDown.flags = .maskCommand
+        keyUp.flags = .maskCommand
+        guard isConfirmedFrontmostTarget(expectedTargetPID) else { return false }
+        keyDown.post(tap: .cghidEventTap)
+        keyUp.post(tap: .cghidEventTap)
         return true
     }
 }

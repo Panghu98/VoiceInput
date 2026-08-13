@@ -1,10 +1,44 @@
 ---
 change_id: voice-input-mvp
 status: 实现中
-updated_at: 2026-08-11
+updated_at: 2026-08-14
 ---
 
 # 声流原型任务
+
+## 2026-08-14 修复改写完成后 Web/Electron 输入框未写入
+
+- [x] `SHARED-016` 核对已批准的跨应用写入契约与真实失败证据
+  - 需求：REQ-034、REQ-039
+  - 依赖：用户 2026-08-13 明确修复指令，已批准 `prd.md`、`tech.md`、`test.md`
+  - 设计：`tech.md` 24、`test.md` 19
+  - 文件：修改 `tech.md`、`test.md`、`task.md`
+  - 结果：真实改写已成功，日志却连续记录 `insertion_outcome=inserted`；定位为 `kAXSelectedTextAttribute` 成功返回不能证明 Web/Electron 输入框已实际接收文本
+- [x] `TEST-025` 建立定向粘贴优先策略的预期失败回归
+  - 需求：REQ-034、REQ-039
+  - 依赖：SHARED-016
+  - 文件：修改 `mac-app/Tests/VoiceInputCoreTests/main.swift`；创建 `prototype/qa/input-insertion-regression.html`
+  - 测试：UT-053、UI-060
+  - 验证：实现前 UT-053 因 `CrossApplicationTextInsertionPlan` 不存在而编译失败，耗时 `3.59s`、退出 `1`；UI-060 修复前 Web 输入框仍为空、`input` 事件为 `0`，诊断日志却记录 `insertion_outcome=typed`
+- [x] `BE-019` 改为剪贴板定向粘贴优先，Unicode 与 AX 降级
+  - 需求：REQ-034、REQ-039
+  - 依赖：TEST-025
+  - 设计：`tech.md` 24.2
+  - 文件：创建 `mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertionPlan.swift`、`CrossApplicationTextTargetGate.swift`；修改 `mac-app/Sources/VoiceInput/CrossApplicationTextInputClient.swift`
+  - 测试：UT-053、UI-060
+  - 验证：初版全局 HID 因未确认激活完成而把三次 QA 文本误投 Codex；最终实现改用 `NSWorkspace` 请求目标激活并以实际前台 PID 作发送硬门禁，激活未确认时只返回 `.copiedToClipboard`；核心回归 `189 通过，0 失败`
+- [x] `TEST-026` 执行核心、真实系统边界与改写回归
+  - 需求：REQ-034、REQ-039
+  - 依赖：BE-019
+  - 文件：修改 `test-report.md`；创建 `mac-app/qa/native-web-input-insertion-0.1.17-20260814.png`
+  - 测试：UT-053、API-008、UI-060
+  - 验证：核心 `189 通过，0 失败`；真实 `qwen-flash` 三类排版均 HTTP `200`；真实安装包将固定非敏感文本精确写入 Chrome 本地 Web 输入框一次，`input` 事件为 `1`，日志为 `pasted`
+- [x] `INT-017` 升版、构建、稳定签名、压缩、安装与一致性校验
+  - 需求：REQ-034、REQ-039
+  - 依赖：BE-019、TEST-026
+  - 文件：修改 `mac-app/Resources/Info.plist`、`mac-app/scripts/verify-release-app.sh`；生成版本化 ZIP
+  - 测试：UI-061
+  - 验证：设置页、Info.plist、验证脚本、ZIP 文件名和 `/Applications` 均为 `0.1.17 (18)`；dist 与安装主程序 SHA-256 均为 `9e1a76c0142769f2ad01d69cf97688655c31c71bdfd0f99294da6fe241adbf79`
 
 ## 2026-08-11 默认改写模型切换为千问 Flash
 

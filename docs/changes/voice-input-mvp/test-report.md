@@ -1,11 +1,75 @@
 ---
 change_id: voice-input-mvp
-status: 0.1.9 (10) 千问 Flash 非思考改写已验收并安装
-tested_at: 2026-08-11
+status: 0.1.17 (18) Web/Electron 写入修复已验收并安装
+tested_at: 2026-08-14
 artifact: /Users/panghu/work/voice-input/mac-app/dist/VoiceInput.app
 ---
 
 # 声流原生 macOS App 测试报告
+
+## 2026-08-14 改写完成后 Web/Electron 输入框写入修复
+
+### 当前结论
+
+本轮已完成。根因有两层：原实现把 AX 设置请求成功误认为 Web/Electron 已写入；第一版 HID 粘贴修复又在目标应用尚未真正成为前台时发送了全局 `Command+V`，导致三次固定 QA 文本误落到 Codex 输入区。最终实现改为剪贴板粘贴优先，通过 `NSWorkspace` 请求激活目标，并把“实际前台 PID 等于捕获目标 PID”设为全局按键硬门禁；激活未确认时只保留剪贴板并提示手动粘贴。
+
+正式安装包在 Chrome 专用本地 Web 页中把固定文本精确写入一次，原生 `input` 事件计数为 `1`，日志为 `insertion_outcome=pasted`。核心回归 `189 通过，0 失败`；真实 `qwen-flash` 三类排版均 HTTP `200`。稳定签名 `0.1.17 (18)` 已生成版本化 ZIP、安装到 `/Applications` 并完成版本与二进制一致性验收。
+
+```mermaid
+sequenceDiagram
+    participant C as Chrome 专用 textarea
+    participant V as VoiceInput 0.1.17
+    participant W as NSWorkspace
+    participant G as 前台 PID 门禁
+    participant E as CGEvent
+    V->>V: 改写完成并写入剪贴板
+    V->>W: 请求激活捕获的 Chrome
+    W-->>G: frontmost PID = Chrome PID
+    alt PID 精确一致
+        V->>E: 发送一次 Command+V
+        E-->>C: paste 与 input 事件
+        C-->>V: 固定文本一次，input=1
+    else 不一致、缺失或超时
+        G-->>V: 禁止发送任何全局按键
+        V-->>V: copied_to_clipboard，提示手动粘贴
+    end
+```
+
+### 外部依赖与配置状态
+
+| 外部边界 | 环境与用途 | 配置、权限与敏感性 | 清理与最终状态 |
+| --- | --- | --- | --- |
+| macOS Accessibility、NSWorkspace、CGEvent | 当前登录图形会话；真实 `/Applications/VoiceInput.app`；验证跨应用写入与前台 PID | 正式稳定签名已获辅助功能权限；不读取 TCC 数据库或用户正文 | 未修改权限；QA 进程与隔离偏好已清理，恢复正常正式实例 |
+| Chrome 本地 Web 页 | `http://127.0.0.1:5173/qa/input-insertion-regression.html`；固定非敏感文本 | 空白 `textarea`，不使用账号、外网或持久化 | 页面不提交数据；证据只含固定 QA 文本 |
+| 阿里云百炼 `qwen-flash` | 北京地域 HTTPS；三类内容感知排版回归 | Key 只从 `0600` 用户配置读取；`.env.integration.local` 已修正为 `0600`；输出不含密钥或正文 | 三次短文本推理，无远端写入或清理对象 |
+| Release、签名、ZIP 与安装 | `mac-app/dist`、版本化 ZIP、`/Applications` | 只记录公开版本、签名 Authority 与 SHA-256 | 同一构建保留在 dist、ZIP 与 Applications |
+
+### 失败基线、修复迭代与最终结果
+
+| 用例/门禁 | 输入与预期 | 实际输出 | 耗时/退出状态 | 结果 |
+| --- | --- | --- | --- | --- |
+| UI-060 旧实现基线 | Web 空文本框应接收固定文本一次 | 文本框为空、`input=0`，日志却为 `insertion_outcome=typed` 或 `inserted` | 真实图形会话 | 按预期失败；确认假成功 |
+| UI-060 初版全局 HID | 激活捕获目标后粘贴 | 激活尚未完成时事件落入仍为前台的 Codex；用户截图确认三次固定 QA 文本误投 | 真实图形会话 | 失败；立即停止自动写入并增加硬门禁 |
+| UI-060 门禁失败关闭 | Chrome 未成为系统前台时绝不发送 | Web 保持空、`input=0`；日志 `copied_to_clipboard`；Codex 未再收到文本 | 约 `1.3s` | 通过 |
+| UT-053 与完整核心回归 | 粘贴优先、PID 一致才允许发送、不同或缺失均禁止 | `189 通过，0 失败` | 首次编译 `9.7s`；最终新鲜复跑 `1.00s`，退出 `0` | 通过 |
+| API-008 真实改写 | `qwen-flash --formatting-cases`；三类均 HTTP 200 且语义约束通过 | ordered `997ms`、unordered `908ms`、single `777ms`；内部总耗时 `2690ms` | 命令 `7.94s`，退出 `0` | 通过 |
+| UI-060 最终 Web 写入 | 空 Chrome `textarea` + 固定文本；期望一次粘贴 | 页面文本精确为“改写完成自动写入验收”，`input=1`；系统前台为 `com.google.Chrome`；日志 `insertion_outcome=pasted` | 约 `2s` | 通过 |
+| Release 构建与发布门禁 | 构建、稳定签名、dist 与安装包验证 | Bundle `3084 KB`；两份 App 的版本、图标、plist、签名和非 CDHash 指定要求全部通过 | 最终构建 `10.20s`；门禁均退出 `0` | 通过 |
+| ZIP 与安装一致性 | ZIP 完整、同构建安装、主二进制一致 | ZIP `763500` bytes、SHA-256 `442c3731bc5ec9b1ac62850ed7ad04d22764f01b453cb43dffcf25e3c38b2376`；dist/安装 SHA 均为 `9e1a76c0142769f2ad01d69cf97688655c31c71bdfd0f99294da6fe241adbf79` | `<1s`，退出 `0` | 通过 |
+| UI-061 正式版本页 | 打开真实安装包“系统”页 | AX 树和截图均显示 `0.1.17 (18)`，辅助功能状态为可写入其他应用 | 约 `2s` | 通过 |
+
+![UI-060 - Chrome Web 输入框精确写入一次且 input 事件为 1](../../../mac-app/qa/native-web-input-insertion-0.1.17-20260814.png)
+
+![UI-061 - 正式安装包系统页显示 0.1.17 (18)](../../../mac-app/qa/native-settings-version-0.1.17-20260814.png)
+
+两张证据已验证为真实 PNG。UI-060 为 `1272 × 768`、`202571` bytes、SHA-256 `05e7e6c184df9379ec6ea1b003e4d506be4fa533017fdbe38ef86776071e8a1b`；UI-061 为 `982 × 752`、`137617` bytes、SHA-256 `0b965b6edf844d6fbd218e68c3f3cc8ed31665a78dd5b2c588a990d30e15ebff`。截图不含密钥、音频或用户正文。
+
+### 约束、异常与清理结果
+
+- 用户截图中的三段测试文本来自失败的初版验收，不是改写结果重复生成；失败后未再操作或清理用户的 Codex 输入区，避免越权改动用户草稿。
+- Apple 的 macOS 14 AppKit 激活契约表明后台激活请求不保证成功，废弃的 `activateIgnoringOtherApps` 也不能作为可靠修复；最终使用 `NSWorkspace.OpenConfiguration.activates=true`，且不论激活 API 返回什么，发送前都以实际前台 PID 作最终门禁。
+- UI-060 只读取专用空白 QA 页中的固定文本和事件计数；不读取页面其他正文，不提交表单。QA 偏好域已删除，当前仅运行无 QA 参数的 `/Applications/VoiceInput.app`。
+- 本地 Vite 服务与 Chrome/Codex 验收标签均已关闭；固定 QA 文本仍留在系统剪贴板，未读取或尝试恢复此前用户剪贴板内容。
 
 ## 2026-08-11 默认改写模型切换为千问 Flash
 

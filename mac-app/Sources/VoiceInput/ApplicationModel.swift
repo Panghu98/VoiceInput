@@ -1243,7 +1243,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         )
         historyUsingRaw = productPreferences.writingMode == .verbatim
         guard insertionOutcome.didWriteIntoTarget else {
-            showRecorderError("未找到可输入的文本框，结果已保留在历史中")
+            if insertionOutcome.requiresManualPaste {
+                showRecorderError("未找到可输入的文本框，结果已复制，请手动粘贴")
+            } else {
+                showRecorderError("未找到可输入的文本框，结果已保留在历史中")
+            }
             return
         }
         recorderState = .idle
@@ -1360,7 +1364,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func insertionOutcomeLogValue(_ outcome: CrossApplicationTextInsertionOutcome) -> String {
         switch outcome {
         case .inserted: "inserted"
+        case .pasted: "pasted"
         case .typed: "typed"
+        case .copiedToClipboard: "copied_to_clipboard"
         case .notInserted: "not_inserted"
         }
     }

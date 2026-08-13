@@ -37,6 +37,7 @@ tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-026 普通组合键�
 tests.check(ShortcutConfiguration.default == .functionKey, "UT-032 全新偏好默认使用单独 Fn")
 tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-032 普通组合键继续使用全局组合键路径")
 tests.check(CrossApplicationTextInsertionOutcome.inserted.didWriteIntoTarget, "UT-032 AX 直写标记为已写入目标")
+tests.check(CrossApplicationTextInsertionOutcome.pasted.didWriteIntoTarget, "UT-053 定向粘贴标记为已写入目标")
 tests.check(CrossApplicationTextInsertionOutcome.typed.didWriteIntoTarget, "UT-032 定向 Unicode 输入标记为已写入目标")
 tests.check(
     !CrossApplicationTextInsertionOutcome.notInserted.didWriteIntoTarget,
@@ -44,9 +45,36 @@ tests.check(
 )
 tests.check(
     !CrossApplicationTextInsertionOutcome.inserted.requiresManualPaste
+        && !CrossApplicationTextInsertionOutcome.pasted.requiresManualPaste
         && !CrossApplicationTextInsertionOutcome.typed.requiresManualPaste
+        && CrossApplicationTextInsertionOutcome.copiedToClipboard.requiresManualPaste
         && !CrossApplicationTextInsertionOutcome.notInserted.requiresManualPaste,
-    "UT-041 自动输入结果均不要求剪贴板手动粘贴"
+    "UT-053 只有仅复制到剪贴板时要求手动粘贴"
+)
+tests.check(
+    CrossApplicationTextInsertionPlan.default.attempts == [
+        .clipboardPaste,
+        .unicodeTyping,
+        .accessibilitySelectedText,
+    ],
+    "UT-053 跨应用写入优先定向粘贴再降级 Unicode 与 AX 直写"
+)
+tests.check(
+    CrossApplicationTextTargetGate.canPostGlobalKeyboardEvent(
+        expectedPID: 100,
+        frontmostPID: 100
+    ),
+    "UT-053 仅当前台进程与捕获目标一致时允许发送全局键盘事件"
+)
+tests.check(
+    !CrossApplicationTextTargetGate.canPostGlobalKeyboardEvent(
+        expectedPID: 100,
+        frontmostPID: 200
+    ) && !CrossApplicationTextTargetGate.canPostGlobalKeyboardEvent(
+        expectedPID: 100,
+        frontmostPID: nil
+    ),
+    "UT-053 前台进程不一致或不可用时禁止发送全局键盘事件"
 )
 
 let qaSimulationArguments = [
