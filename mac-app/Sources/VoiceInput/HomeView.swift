@@ -45,16 +45,9 @@ struct HomeView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(WritingMode.allCases) { mode in
-                        writingModeCard(mode)
-                    }
-                }
-                VStack(spacing: 12) {
-                    ForEach(WritingMode.allCases) { mode in
-                        writingModeCard(mode)
-                    }
+            HStack(spacing: 12) {
+                ForEach(WritingMode.allCases) { mode in
+                    writingModeCard(mode)
                 }
             }
 

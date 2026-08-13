@@ -25,18 +25,18 @@
 | --- | --- | --- | ---: | ---: | --- |
 | `UT-001` | `REQ-002` | 受保护路径均被忽略；`.env.integration.example` 可跟踪 | 0.51 s | 0 | 通过 |
 | `UT-002` | `REQ-002` | Git 索引未命中已知 API Key、GitHub Token、AWS Key、私钥头或 Bearer Token 模式 | 与 `UT-001` 合并 | 0 | 通过 |
-| `UT-003` | `REQ-004` | 核心测试 185/185、原型 UI 测试 10/10、签名策略、Release、ZIP、安装包一致性全部通过 | 3.65 s | 0 | 通过 |
+| `UT-003` | `REQ-004` | 最终源码重新执行核心测试 185/185、原型 UI 测试 10/10、签名策略、Release、ZIP、安装包一致性，全部通过 | 5.68 s | 0 | 通过 |
 | `API-001` | `REQ-001` | 账号 `Panghu98`；仓库 `Panghu98/VoiceInput`；私有；`ADMIN`；默认分支 `main` | 2.91 s | 0 | 通过 |
 | `API-002` | `REQ-001`、`REQ-003` | 首次同步提交已推送；本地、`origin/main` 与 GitHub API SHA 完全一致；远端关键路径齐全 | 32.93 s | 0 | 通过 |
 | `UI-001` | `REQ-004` | 真实安装包“系统”页显示 `0.1.16 (17)`，页面未出现密钥或用户正文 | 界面操作，不计自动化耗时 | 0 | 通过 |
 
-可测自动化总耗时为 40.00 秒；界面操作时间未混入命令耗时。
+截至最终源码提交前，已计时自动化总耗时为 52.53 秒；界面操作时间未混入命令耗时。
 
 ## 4. 输入、预期与实际输出
 
 ### UT-001 / UT-002 仓库安全
 
-- 输入：已加入索引的 246 个文件；本机存在但不跟踪的 `.env.integration.local`；常见敏感路径与密钥格式。
+- 输入：最终索引中的 249 个文件；本机存在但不跟踪的 `.env.integration.local`；常见敏感路径与密钥格式。
 - 命令：`scripts/verify-repository-safety.sh`、`git check-ignore -v ...`、`git ls-files --error-unmatch .env.integration.local`。
 - 预期：受保护路径全部被忽略，示例环境文件可跟踪，索引不含已知密钥模式。
 - 实际：脚本输出 `REPO-SAFETY` 通过；`.env.integration.local` 未被 Git 跟踪；退出状态 0。
@@ -44,15 +44,15 @@
 
 ### UT-003 Release 与安装包
 
-- 核心测试：`swift run --package-path mac-app -c release VoiceInputCoreTests`，185 通过、0 失败，1.14 秒，退出状态 0。
-- 原型测试：`npm run test:ui`，10 通过、0 失败，0.67 秒，退出状态 0。
+- 核心测试：`swift run --package-path mac-app -c release VoiceInputCoreTests`，185 通过、0 失败，1.25 秒，退出状态 0。
+- 原型测试：`npm run test:ui`，10 通过、0 失败，0.74 秒，退出状态 0。
 - 签名策略：`mac-app/scripts/test-signing-policy.sh`，0.13 秒，退出状态 0。
-- Release 构建：`mac-app/scripts/build-app.sh`，1.52 秒，退出状态 0。
-- 发布验证：`mac-app/scripts/verify-release-app.sh mac-app/dist/VoiceInput.app`，0.17 秒，退出状态 0。
+- Release 构建：`mac-app/scripts/build-app.sh`，3.41 秒，退出状态 0。
+- 发布验证：`mac-app/scripts/verify-release-app.sh mac-app/dist/VoiceInput.app`，0.13 秒，退出状态 0。
 - ZIP 完整性：`unzip -t mac-app/dist/VoiceInput-0.1.16-arm64-20260813.zip`，0.02 秒，退出状态 0。
-- 版本：`0.1.16 (17)`；ZIP 为 `mac-app/dist/VoiceInput-0.1.16-arm64-20260813.zip`，761231 字节。
-- ZIP SHA-256：`4290e9d108a5ddd77e71dc4ccb3556eb8355ed99be478be99a7e2d4dffbe9603`。
-- dist 与 `/Applications` 主二进制 SHA-256 均为 `6e4c1b70ada12a72b51c15188c71bdf13f703a72b7888a181386e4cc90a59437`。
+- 版本：`0.1.16 (17)`；ZIP 为 `mac-app/dist/VoiceInput-0.1.16-arm64-20260813.zip`，758057 字节。
+- ZIP SHA-256：`92bc11603863df996637647a095239f027e0159ef4278ee221f3bf1e15599ed2`。
+- dist 与 `/Applications` 主二进制 SHA-256 均为 `3ccc1a0860d449a3adb8082e23691c606eb2722fa99b5874c00f70bb637d59d2`。
 
 ### API-001 GitHub 预检
 
@@ -86,11 +86,12 @@
 - 直接移动旧安装包到废纸篓被本机安全门禁拦截；随后先以可恢复方式复制备份到 `/Users/panghu/.Trash/VoiceInput-0.1.15-16-pre-0.1.16-20260813.app`，验证备份后再安装新版。新版与 dist 主二进制摘要一致。
 - `git diff --cached --check` 提示历史 Markdown 文档中用于换行的尾随空格和少量文件尾空行；本次同步不改写这些既有文档，安全扫描不受影响。
 - 首次提交前发现本仓库未配置作者邮箱，Git 拒绝创建提交；已仅在当前仓库配置 GitHub `noreply` 作者地址，未暴露个人邮箱，随后提交成功。
+- 首次同步后，同一工作区补充了主页双列布局调整与两张脱敏验收截图；这些增量未被覆盖，已纳入最终索引，并触发核心测试、Release 构建、ZIP、安装和系统版本界面的完整重验。
 - 未覆盖 GitHub Actions、分支保护、部署、Codex Cloud 环境及云端 API Key 配置；它们不属于本次首次同步范围。
 
 ## 6. 清理结果与下一步
 
 - `.build/`、`dist/`、`node_modules/`、本机环境文件、运行时数据与录音均保持未跟踪。
-- 新 Release 与 ZIP 留在本机；旧安装包备份保留在废纸篓，可恢复。
+- 新 Release 与 ZIP 留在本机；旧安装包备份保留在废纸篓，可恢复。最终覆盖安装前的 0.1.16 副本位于 `/Users/panghu/.Trash/VoiceInput-0.1.16-17-pre-final-20260813-2325.app`。
 - 未修改仓库可见性、其他分支、模型凭证或生产服务配置。
 - 本报告入库后再次执行同一远端一致性脚本作为最终交付门禁，不强推、不重写历史。
