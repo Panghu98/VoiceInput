@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">声流语音输入图标</title>
+  <desc id="description">四根由低到高再回落的声波柱收束成文字输入光标，表示语音直接流入文字。</desc>
+
+  <rect x="64" y="64" width="896" height="896" rx="216" fill="#5B4EF2"/>
+
+  <g fill="#FCFCF8">
+    <rect x="238" y="472" width="44" height="80" rx="22"/>
+    <rect x="314" y="416" width="44" height="192" rx="22"/>
+    <rect x="390" y="344" width="44" height="336" rx="22"/>
+    <rect x="466" y="400" width="44" height="224" rx="22"/>
+
+    <path d="M556 424C602 424 608 468 658 490H718V534H658C608 556 602 600 556 600Z"/>
+    <rect x="732" y="336" width="44" height="352" rx="22"/>
+    <rect x="692" y="336" width="124" height="44" rx="22"/>
+    <rect x="692" y="644" width="124" height="44" rx="22"/>
+  </g>
+</svg>

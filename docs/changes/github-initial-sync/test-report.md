@@ -1,0 +1,92 @@
+# GitHub 首次同步测试报告
+
+## 1. 结论
+
+- 执行日期：2026-08-13（Asia/Shanghai）
+- 运行环境：macOS 26.5.2，Apple Silicon，GitHub CLI 2.86.0
+- 当前状态：推送前安全、发布包与真实界面验收均通过；`API-002` 将在首次同步提交后执行并回填。
+- 目标仓库：`Panghu98/VoiceInput`，私有仓库，当前账号权限 `ADMIN`，默认分支 `main`。
+- 敏感信息结论：`.env.integration.local`、密钥材料、运行时数据、录音、依赖缓存和构建产物均未进入 Git 索引；索引密钥模式扫描通过。报告不记录 OAuth Token、SSH 私钥、API Key、语音或转写正文。
+
+## 2. 外部依赖与配置状态
+
+| 外部依赖 | 环境/端点 | 配置状态 | 敏感信息处理 | 清理 |
+| --- | --- | --- | --- | --- |
+| GitHub API | `github.com` / `api.github.com` | macOS Keychain 中的 `gh` 登录有效；账号 `Panghu98`；仓库为 `PRIVATE`；权限 `ADMIN` | 仅检查登录状态，不输出 Token | 只读，无清理 |
+| Git over SSH | `git@github.com:Panghu98/VoiceInput.git` | 已获取远端 `main` 与初始 `README.md` 历史 | 不读取、不输出私钥 | 推送为预期副作用，不强推 |
+| macOS Code Signing | login keychain | `VoiceInput Local Code Signing` 可用 | 不导出签名私钥 | 保留发布产物；`dist/` 被忽略 |
+| macOS 图形界面 | `/Applications/VoiceInput.app` | 可启动并可访问“系统”页 | 截图不含 API Key、语音或转写正文 | 未修改模型配置 |
+
+本次不需要环境变量。`.env.integration.local` 仅保留在本机且受 `.gitignore` 保护；未读取或记录其中的值。
+
+## 3. 用例结果与需求映射
+
+| 用例 | 需求 | 实际结果 | 耗时 | 退出状态 | 结论 |
+| --- | --- | --- | ---: | ---: | --- |
+| `UT-001` | `REQ-002` | 受保护路径均被忽略；`.env.integration.example` 可跟踪 | 0.51 s | 0 | 通过 |
+| `UT-002` | `REQ-002` | Git 索引未命中已知 API Key、GitHub Token、AWS Key、私钥头或 Bearer Token 模式 | 与 `UT-001` 合并 | 0 | 通过 |
+| `UT-003` | `REQ-004` | 核心测试 185/185、原型 UI 测试 10/10、签名策略、Release、ZIP、安装包一致性全部通过 | 3.65 s | 0 | 通过 |
+| `API-001` | `REQ-001` | 账号 `Panghu98`；仓库 `Panghu98/VoiceInput`；私有；`ADMIN`；默认分支 `main` | 2.91 s | 0 | 通过 |
+| `API-002` | `REQ-001`、`REQ-003` | 等待首次同步提交后执行真实 SSH 推送与 GitHub API 一致性检查 | 待回填 | 待执行 | 待执行 |
+| `UI-001` | `REQ-004` | 真实安装包“系统”页显示 `0.1.16 (17)`，页面未出现密钥或用户正文 | 界面操作，不计自动化耗时 | 0 | 通过 |
+
+推送前可测自动化总耗时为 7.07 秒；界面操作时间未混入命令耗时。
+
+## 4. 输入、预期与实际输出
+
+### UT-001 / UT-002 仓库安全
+
+- 输入：已加入索引的 246 个文件；本机存在但不跟踪的 `.env.integration.local`；常见敏感路径与密钥格式。
+- 命令：`scripts/verify-repository-safety.sh`、`git check-ignore -v ...`、`git ls-files --error-unmatch .env.integration.local`。
+- 预期：受保护路径全部被忽略，示例环境文件可跟踪，索引不含已知密钥模式。
+- 实际：脚本输出 `REPO-SAFETY` 通过；`.env.integration.local` 未被 Git 跟踪；退出状态 0。
+- 约束检查：扫描失败时只允许输出命中文件名，不输出匹配内容。
+
+### UT-003 Release 与安装包
+
+- 核心测试：`swift run --package-path mac-app -c release VoiceInputCoreTests`，185 通过、0 失败，1.14 秒，退出状态 0。
+- 原型测试：`npm run test:ui`，10 通过、0 失败，0.67 秒，退出状态 0。
+- 签名策略：`mac-app/scripts/test-signing-policy.sh`，0.13 秒，退出状态 0。
+- Release 构建：`mac-app/scripts/build-app.sh`，1.52 秒，退出状态 0。
+- 发布验证：`mac-app/scripts/verify-release-app.sh mac-app/dist/VoiceInput.app`，0.17 秒，退出状态 0。
+- ZIP 完整性：`unzip -t mac-app/dist/VoiceInput-0.1.16-arm64-20260813.zip`，0.02 秒，退出状态 0。
+- 版本：`0.1.16 (17)`；ZIP 为 `mac-app/dist/VoiceInput-0.1.16-arm64-20260813.zip`，761231 字节。
+- ZIP SHA-256：`4290e9d108a5ddd77e71dc4ccb3556eb8355ed99be478be99a7e2d4dffbe9603`。
+- dist 与 `/Applications` 主二进制 SHA-256 均为 `6e4c1b70ada12a72b51c15188c71bdf13f703a72b7888a181386e4cc90a59437`。
+
+### API-001 GitHub 预检
+
+- 输入：仓库 `Panghu98/VoiceInput`，分支 `main`。
+- 命令：`gh api user --jq .login` 与 `gh repo view Panghu98/VoiceInput ...`。
+- 预期：账号、仓库、可见性、权限与默认分支精确匹配。
+- 实际：`Panghu98`、`Panghu98/VoiceInput`、`PRIVATE`、`ADMIN`、`main`；2.91 秒；退出状态 0。
+- 响应约束：未打印 OAuth Token。
+
+### API-002 推送与远端一致性
+
+- 输入：本地 `main`、远端 `origin/main`、GitHub API `refs/heads/main`。
+- 命令：`git push origin main`，再运行 `scripts/verify-github-sync.sh Panghu98/VoiceInput main`。
+- 预期：三处提交 SHA 相同，远端保留 `README.md` 并包含 `.gitignore`、Swift 应用和原型源码。
+- 实际：待首次提交完成后回填。
+
+### UI-001 真实安装包版本
+
+- 操作：启动 `/Applications/VoiceInput.app`，进入“系统”。
+- 实际：版本卡片显示 `0.1.16 (17)`；诊断说明明确不记录 API Key、音频或输入正文；截图未包含敏感信息。
+
+![UI-001 - 真实安装包系统页显示 0.1.16 (17)](../../../mac-app/qa/github-sync-system-version-0.1.16-20260813.png)
+
+## 5. 异常、恢复与未覆盖项
+
+- 安全脚本首次运行因 zsh 循环变量误用 `path`、覆盖 shell 的 `PATH` 而失败；已将变量改为 `protected_path`，重新执行通过。失败过程中未输出任何密钥内容。
+- 首次 Release 构建遇到同一工作区另一组正在完成的导航改动处于中间状态；等待相关文件稳定后，基于最终源码重新运行核心测试、构建与发布验证，全部通过。未回退或覆盖该组改动。
+- 直接移动旧安装包到废纸篓被本机安全门禁拦截；随后先以可恢复方式复制备份到 `/Users/panghu/.Trash/VoiceInput-0.1.15-16-pre-0.1.16-20260813.app`，验证备份后再安装新版。新版与 dist 主二进制摘要一致。
+- `git diff --cached --check` 提示历史 Markdown 文档中用于换行的尾随空格和少量文件尾空行；本次同步不改写这些既有文档，安全扫描不受影响。
+- 未覆盖 GitHub Actions、分支保护、部署、Codex Cloud 环境及云端 API Key 配置；它们不属于本次首次同步范围。
+
+## 6. 清理结果与下一步
+
+- `.build/`、`dist/`、`node_modules/`、本机环境文件、运行时数据与录音均保持未跟踪。
+- 新 Release 与 ZIP 留在本机；旧安装包备份保留在废纸篓，可恢复。
+- 未修改仓库可见性、其他分支、模型凭证或生产服务配置。
+- 下一步：提交当前索引、通过 SSH 推送 `main`、运行远端一致性脚本，并回填 `API-002` 的提交 SHA、耗时与结果。

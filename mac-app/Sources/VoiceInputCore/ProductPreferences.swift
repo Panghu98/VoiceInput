@@ -1,0 +1,132 @@
+import Foundation
+
+public enum WritingMode: String, CaseIterable, Codable, Identifiable, Sendable {
+    case rewrite
+    case verbatim
+
+    public var id: String { rawValue }
+    public var displayName: String { self == .rewrite ? "轻量改写" : "原声转写" }
+    public var detail: String {
+        self == .rewrite
+            ? "清理无语义口头词、重复和自我修正，保留数字、否定和语气。"
+            : "只处理标点和连续重复，尽量保留说话时的词序与用词。"
+    }
+}
+
+public enum WaveformSensitivity: String, CaseIterable, Codable, Identifiable, Sendable {
+    case low
+    case standard
+    case high
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .low: "低"
+        case .standard: "标准"
+        case .high: "高"
+        }
+    }
+}
+
+public enum DictionaryWordError: LocalizedError, Equatable {
+    case empty
+    case duplicate
+
+    public var errorDescription: String? {
+        switch self {
+        case .empty: "请输入词条"
+        case .duplicate: "词条已存在"
+        }
+    }
+}
+
+public struct ProductPreferences: Equatable, Sendable {
+    public var writingMode: WritingMode
+    public var dictionaryWords: [String]
+    public var historyEnabled: Bool
+    public var grammarValidationEnabled: Bool
+    public var waveformSensitivity: WaveformSensitivity
+
+    public init(
+        writingMode: WritingMode,
+        dictionaryWords: [String],
+        historyEnabled: Bool,
+        grammarValidationEnabled: Bool = true,
+        waveformSensitivity: WaveformSensitivity = .low
+    ) {
+        self.writingMode = writingMode
+        self.dictionaryWords = dictionaryWords
+        self.historyEnabled = historyEnabled
+        self.grammarValidationEnabled = grammarValidationEnabled
+        self.waveformSensitivity = waveformSensitivity
+    }
+
+    public static let `default` = ProductPreferences(
+        writingMode: .rewrite,
+        dictionaryWords: ["AutoGLM", "Typeless", "Superwhisper"],
+        historyEnabled: false,
+        grammarValidationEnabled: true,
+        waveformSensitivity: .low
+    )
+
+    @discardableResult
+    public mutating func addDictionaryWord(_ rawWord: String) throws -> Bool {
+        let word = rawWord.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !word.isEmpty else { throw DictionaryWordError.empty }
+        guard !dictionaryWords.contains(word) else { throw DictionaryWordError.duplicate }
+        dictionaryWords.append(word)
+        return true
+    }
+
+    public mutating func removeDictionaryWord(_ word: String) {
+        dictionaryWords.removeAll { $0 == word }
+    }
+}
+
+public struct ProductPreferencesStore: @unchecked Sendable {
+    public static let writingModeKey = "writing.mode"
+    public static let dictionaryWordsKey = "dictionary.words"
+    public static let historyEnabledKey = "history.enabled"
+    public static let grammarValidationEnabledKey = "grammar.validation.enabled"
+    public static let waveformSensitivityKey = "waveform.sensitivity"
+
+    private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public static func forCurrentProcess(arguments: [String] = ProcessInfo.processInfo.arguments) -> ProductPreferencesStore {
+        guard
+            let index = arguments.firstIndex(of: "--qa-defaults-suite"),
+            arguments.indices.contains(index + 1),
+            arguments[index + 1].hasPrefix("VoiceInputQA."),
+            let defaults = UserDefaults(suiteName: arguments[index + 1])
+        else { return ProductPreferencesStore() }
+        return ProductPreferencesStore(defaults: defaults)
+    }
+
+    public func load() -> ProductPreferences {
+        let mode = defaults.string(forKey: Self.writingModeKey).flatMap(WritingMode.init(rawValue:)) ?? .rewrite
+        let words = defaults.stringArray(forKey: Self.dictionaryWordsKey) ?? ProductPreferences.default.dictionaryWords
+        return ProductPreferences(
+            writingMode: mode,
+            dictionaryWords: words,
+            historyEnabled: defaults.bool(forKey: Self.historyEnabledKey),
+            grammarValidationEnabled: defaults.object(forKey: Self.grammarValidationEnabledKey) == nil
+                ? true
+                : defaults.bool(forKey: Self.grammarValidationEnabledKey),
+            waveformSensitivity: defaults.string(forKey: Self.waveformSensitivityKey)
+                .flatMap(WaveformSensitivity.init(rawValue:)) ?? .low
+        )
+    }
+
+    public func save(_ preferences: ProductPreferences) {
+        defaults.set(preferences.writingMode.rawValue, forKey: Self.writingModeKey)
+        defaults.set(preferences.dictionaryWords, forKey: Self.dictionaryWordsKey)
+        defaults.set(preferences.historyEnabled, forKey: Self.historyEnabledKey)
+        defaults.set(preferences.grammarValidationEnabled, forKey: Self.grammarValidationEnabledKey)
+        defaults.set(preferences.waveformSensitivity.rawValue, forKey: Self.waveformSensitivityKey)
+    }
+}

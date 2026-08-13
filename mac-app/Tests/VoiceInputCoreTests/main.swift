@@ -1,0 +1,921 @@
+import Foundation
+import VoiceInputCore
+
+struct TestHarness {
+    private(set) var passed = 0
+    private(set) var failed = 0
+
+    mutating func check(_ condition: @autoclosure () -> Bool, _ name: String) {
+        if condition() {
+            passed += 1
+            print("✓ \(name)")
+        } else {
+            failed += 1
+            print("✗ \(name)")
+        }
+    }
+}
+
+var tests = TestHarness()
+
+var holdMachine = ShortcutStateMachine()
+tests.check(holdMachine.handle(.pressed, mode: .hold) == .start, "UT-014 按住模式按下开始")
+tests.check(holdMachine.handle(.pressed, mode: .hold) == .none, "UT-014 重复按下不重复开始")
+tests.check(holdMachine.handle(.released, mode: .hold) == .stop, "UT-014 按住模式释放结束")
+
+var toggleMachine = ShortcutStateMachine()
+tests.check(toggleMachine.handle(.pressed, mode: .toggle) == .start, "UT-014 切换模式第一次按下开始")
+tests.check(toggleMachine.handle(.released, mode: .toggle) == .none, "UT-014 切换模式释放无动作")
+tests.check(toggleMachine.handle(.pressed, mode: .toggle) == .stop, "UT-014 切换模式第二次按下结束")
+let legacyCombination = ShortcutConfiguration(
+    keyCode: 49,
+    modifiers: [.control, .shift],
+    displayName: "Control + Shift + Space"
+)
+tests.check(ShortcutConfiguration.functionKey.isStandaloneFunctionKey, "UT-026 单独 Fn 配置可识别")
+tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-026 普通组合键不误判为 Fn")
+tests.check(ShortcutConfiguration.default == .functionKey, "UT-032 全新偏好默认使用单独 Fn")
+tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-032 普通组合键继续使用全局组合键路径")
+tests.check(CrossApplicationTextInsertionOutcome.inserted.didWriteIntoTarget, "UT-032 AX 直写标记为已写入目标")
+tests.check(CrossApplicationTextInsertionOutcome.typed.didWriteIntoTarget, "UT-032 定向 Unicode 输入标记为已写入目标")
+tests.check(
+    !CrossApplicationTextInsertionOutcome.notInserted.didWriteIntoTarget,
+    "UT-041 无目标不误报已写入"
+)
+tests.check(
+    !CrossApplicationTextInsertionOutcome.inserted.requiresManualPaste
+        && !CrossApplicationTextInsertionOutcome.typed.requiresManualPaste
+        && !CrossApplicationTextInsertionOutcome.notInserted.requiresManualPaste,
+    "UT-041 自动输入结果均不要求剪贴板手动粘贴"
+)
+
+let qaSimulationArguments = [
+    "VoiceInput",
+    "--qa-defaults-suite", "VoiceInputQA.SimulatedInput",
+    "--qa-simulated-input", "自动化模拟输入验收",
+    "--qa-target-bundle-id", "com.apple.TextEdit",
+    "--qa-simulation-delay-ms", "1500",
+]
+let qaSimulation = QASimulatedInputConfiguration(arguments: qaSimulationArguments)
+tests.check(
+    qaSimulation?.text == "自动化模拟输入验收"
+        && qaSimulation?.targetBundleIdentifier == "com.apple.TextEdit"
+        && qaSimulation?.completionDelay == 1.5,
+    "UT-034 隔离 QA 参数恢复模拟正文目标与延迟"
+)
+tests.check(
+    QASimulatedInputConfiguration(arguments: [
+        "VoiceInput", "--qa-simulated-input", "不得在生产域触发",
+    ]) == nil,
+    "UT-034 缺少隔离偏好域时忽略模拟入口"
+)
+tests.check(
+    QASimulatedInputConfiguration(arguments: [
+        "VoiceInput",
+        "--qa-defaults-suite", "VoiceInputQA.EmptyInput",
+        "--qa-simulated-input", "   ",
+    ]) == nil,
+    "UT-034 空模拟正文不会触发"
+)
+tests.check(
+    QASimulatedInputConfiguration(arguments: [
+        "VoiceInput",
+        "--qa-defaults-suite", "VoiceInputQA.InvalidDelay",
+        "--qa-simulated-input", "有效正文",
+        "--qa-simulation-delay-ms", "10",
+    ]) == nil,
+    "UT-034 越界模拟延迟被拒绝"
+)
+
+tests.check(
+    CompletionTextInputTargetPolicy.decide(current: .editable, hasCapturedTarget: true) == .current,
+    "UT-035 完成时当前普通输入目标优先"
+)
+tests.check(
+    CompletionTextInputTargetPolicy.decide(current: .secure, hasCapturedTarget: true) == .unavailable,
+    "UT-041 完成时安全字段禁止写入且不降级剪贴板"
+)
+tests.check(
+    CompletionTextInputTargetPolicy.decide(current: .unavailable, hasCapturedTarget: true) == .captured,
+    "UT-035 当前目标不可用时回退开始目标"
+)
+tests.check(
+    CompletionTextInputTargetPolicy.decide(current: .unavailable, hasCapturedTarget: false) == .unavailable,
+    "UT-041 无可用目标时明确不可写入"
+)
+tests.check(
+    CompletionTextInputTargetPolicy.decide(
+        current: .editable,
+        hasCapturedTarget: true,
+        preferCapturedTarget: true
+    ) == .captured,
+    "UT-034 显式 QA 目标不被完成时前台输入框覆盖"
+)
+tests.check(
+    CompletionTextInputTargetPolicy.decide(
+        current: .editable,
+        hasCapturedTarget: false,
+        preferCapturedTarget: true
+    ) == .unavailable,
+    "UT-034 显式 QA 目标不存在时进入不可写入"
+)
+
+tests.check(
+    ShortcutConfiguration.functionKey.effectiveMode(configuredMode: .hold) == .toggle,
+    "UT-036 单独 Fn 固定使用按键切换"
+)
+tests.check(
+    legacyCombination.effectiveMode(configuredMode: .hold) == .hold,
+    "UT-036 普通组合键保留按住模式"
+)
+var functionKeyMachine = ShortcutStateMachine()
+let functionKeyMode = ShortcutConfiguration.functionKey.effectiveMode(configuredMode: .hold)
+tests.check(
+    functionKeyMachine.handle(.pressed, mode: functionKeyMode) == .start
+        && functionKeyMachine.handle(.released, mode: functionKeyMode) == .none
+        && functionKeyMachine.handle(.pressed, mode: functionKeyMode) == .stop,
+    "UT-036 Fn 第一次按下开始释放保持第二次按下结束"
+)
+let toggleDefaultsSuite = "VoiceInputQA.ToggleDefault.\(UUID().uuidString)"
+defer { UserDefaults.standard.removePersistentDomain(forName: toggleDefaultsSuite) }
+let toggleDefaults = UserDefaults(suiteName: toggleDefaultsSuite)!
+tests.check(
+    ShortcutConfigurationStore(defaults: toggleDefaults).loadMode() == .toggle,
+    "UT-036 全新触发方式默认按键切换"
+)
+
+tests.check(LaunchAtLoginState.map(.enabled) == .enabled, "UT-015 映射已开启")
+tests.check(LaunchAtLoginState.map(.notRegistered) == .disabled, "UT-015 映射已关闭")
+tests.check(LaunchAtLoginState.map(.requiresApproval) == .requiresApproval, "UT-015 映射需确认")
+tests.check(LaunchAtLoginState.map(.notFound) == .disabled, "UT-015 首次未发现服务映射为未注册")
+tests.check(LaunchAtLoginState.failed("注册失败").isEnabled == false, "UT-015 失败不伪装开启")
+
+tests.check(MicrophoneGate.canStartRecording(.authorized), "UT-016 已授权允许录音")
+tests.check(!MicrophoneGate.canStartRecording(.notDetermined), "UT-016 未决定阻止录音")
+tests.check(!MicrophoneGate.canStartRecording(.denied), "UT-016 已拒绝阻止录音")
+tests.check(MicrophoneGate.action(for: .notDetermined) == .requestPermission, "UT-016 未决定提供授权动作")
+tests.check(MicrophoneGate.action(for: .denied) == .openSystemSettings, "UT-016 已拒绝提供系统设置动作")
+
+let endpointConfiguration = ModelEndpointConfiguration(
+    asrBaseURL: "wss://example.com/asr",
+    rewriteBaseURL: "https://example.com/v1"
+)
+tests.check(ModelEndpointConfiguration.isValidBaseURL(endpointConfiguration.asrBaseURL), "UT-017 接受 wss ASR 地址")
+tests.check(ModelEndpointConfiguration.isValidBaseURL(endpointConfiguration.rewriteBaseURL), "UT-017 接受 https 改写地址")
+tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://example.com"), "UT-017 拒绝不安全 http 地址")
+tests.check(!ModelEndpointConfiguration.isValidBaseURL("/relative/path"), "UT-017 拒绝相对地址")
+tests.check(ModelConfiguration.default.rewrite == .qwenFlash, "UT-039 新安装默认使用千问 Flash 改写")
+tests.check(LocalModelConfiguration.default.rewrite.model == .qwenFlash, "UT-039 缺少配置文件时默认使用千问 Flash 改写")
+
+let localConfigurationRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.local-config.\(UUID().uuidString)", isDirectory: true)
+let localConfigurationURL = localConfigurationRoot.appendingPathComponent("model-config.json")
+defer { try? FileManager.default.removeItem(at: localConfigurationRoot) }
+let localConfigurationStore = LocalModelConfigurationStore(fileURL: localConfigurationURL)
+let localConfiguration = LocalModelConfiguration(
+    asr: ASRModelConnectionConfiguration(
+        model: .qwen3ASRFlashRealtime,
+        baseURL: "wss://example.com/api-ws/v1/realtime",
+        apiKey: "asr-local-test-key"
+    ),
+    rewrite: RewriteModelConnectionConfiguration(
+        model: .qwenPlus,
+        baseURL: "https://example.com/compatible-mode/v1",
+        apiKey: "rewrite-local-test-key"
+    )
+)
+try localConfigurationStore.save(localConfiguration)
+let loadedLocalConfiguration = try localConfigurationStore.load()
+tests.check(loadedLocalConfiguration == localConfiguration, "UT-017 本地 JSON 完整恢复双阶段配置")
+var independentlyUpdatedConfiguration = loadedLocalConfiguration
+independentlyUpdatedConfiguration.asr.model = .paraformerRealtimeV2
+try localConfigurationStore.save(independentlyUpdatedConfiguration)
+var reloadedIndependentConfiguration = try localConfigurationStore.load()
+tests.check(reloadedIndependentConfiguration.asr.model == .paraformerRealtimeV2, "UT-013 保存 ASR 模型")
+tests.check(reloadedIndependentConfiguration.rewrite.model == .qwenPlus, "UT-013 保存 ASR 不覆盖改写模型")
+reloadedIndependentConfiguration.rewrite.model = .qwenFlash
+try localConfigurationStore.save(reloadedIndependentConfiguration)
+let reloadedRewriteConfiguration = try localConfigurationStore.load()
+tests.check(reloadedRewriteConfiguration.asr.model == .paraformerRealtimeV2, "UT-013 保存改写不覆盖 ASR 模型")
+tests.check(reloadedRewriteConfiguration.rewrite.model == .qwenFlash, "UT-013 保存改写模型")
+let stageOnlyASR = ASRModelConnectionConfiguration(
+    model: .qwen3ASRFlashRealtime,
+    baseURL: "wss://stage-only.example.com/api-ws/v1/realtime",
+    apiKey: "stage-only-asr-key"
+)
+try localConfigurationStore.save(asr: stageOnlyASR)
+let afterASRStageSave = try LocalModelConfigurationStore(fileURL: localConfigurationURL).load()
+tests.check(afterASRStageSave.asr == stageOnlyASR, "UT-052 单独保存 ASR 阶段")
+tests.check(
+    afterASRStageSave.rewrite == reloadedRewriteConfiguration.rewrite,
+    "UT-052 保存 ASR 不覆盖已保存改写阶段"
+)
+let stageOnlyRewrite = RewriteModelConnectionConfiguration(
+    model: .qwenPlus,
+    baseURL: "https://stage-only.example.com/compatible-mode/v1",
+    apiKey: "stage-only-rewrite-key"
+)
+try localConfigurationStore.save(rewrite: stageOnlyRewrite)
+let afterRewriteStageSave = try LocalModelConfigurationStore(fileURL: localConfigurationURL).load()
+tests.check(afterRewriteStageSave.asr == stageOnlyASR, "UT-052 保存改写不覆盖已保存 ASR 阶段")
+tests.check(afterRewriteStageSave.rewrite == stageOnlyRewrite, "UT-052 单独保存改写阶段")
+let localFileAttributes = try FileManager.default.attributesOfItem(atPath: localConfigurationURL.path)
+let localDirectoryAttributes = try FileManager.default.attributesOfItem(atPath: localConfigurationRoot.path)
+tests.check((localFileAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o600, "UT-052 阶段保存后配置文件权限为 0600")
+tests.check((localDirectoryAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o700, "UT-052 阶段保存后配置目录权限为 0700")
+let persistedLocalJSON = try String(contentsOf: localConfigurationURL, encoding: .utf8)
+tests.check(
+    persistedLocalJSON.contains("stage-only-asr-key") && persistedLocalJSON.contains("stage-only-rewrite-key"),
+    "API-005 阶段配置通过真实 JSON 重启恢复"
+)
+let removedASRConfiguration = try localConfigurationStore.removeAPIKey(for: .asr)
+tests.check(removedASRConfiguration.asr.apiKey.isEmpty, "UT-017 单独移除 ASR API Key")
+tests.check(removedASRConfiguration.rewrite.apiKey == "stage-only-rewrite-key", "UT-017 移除 ASR 不影响改写 API Key")
+
+let asrValidationRequest = try ModelValidationRequestBuilder.asrRequest(
+    baseURL: "wss://example.com/api-ws/v1/realtime",
+    modelID: "qwen3-asr-flash-realtime",
+    apiKey: "asr-request-key"
+)
+tests.check(asrValidationRequest.url?.query?.contains("model=qwen3-asr-flash-realtime") == true, "UT-020 ASR 验证 URL 包含模型参数")
+tests.check(asrValidationRequest.value(forHTTPHeaderField: "Authorization") == "Bearer asr-request-key", "UT-020 ASR 验证使用 Bearer Token")
+let migratedASRRequest = try ModelValidationRequestBuilder.asrRequest(
+    baseURL: "wss://workspace.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference",
+    modelID: "qwen3-asr-flash-realtime",
+    apiKey: "asr-request-key"
+)
+tests.check(migratedASRRequest.url?.path == "/api-ws/v1/realtime", "UT-027 Qwen3 旧 inference 终点定向迁移到 realtime")
+tests.check(migratedASRRequest.url?.host == "workspace.cn-beijing.maas.aliyuncs.com", "UT-027 ASR 终点迁移保留 Workspace host")
+let normalizedMigratedASRBaseURL = try ModelValidationRequestBuilder.normalizedASRBaseURL(
+    baseURL: "wss://workspace.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference",
+    modelID: "qwen3-asr-flash-realtime"
+)
+tests.check(!normalizedMigratedASRBaseURL.hasSuffix("?"), "UT-027 ASR 终点迁移不产生空查询标记")
+tests.check(migratedASRRequest.value(forHTTPHeaderField: "OpenAI-Beta") == "realtime=v1", "UT-027 Qwen3 握手包含 realtime 协议头")
+let sessionUpdateText: String = try QwenRealtimeASRMessageBuilder.sessionUpdate()
+let sessionUpdateData = Data(sessionUpdateText.utf8)
+let sessionUpdateObject = try JSONSerialization.jsonObject(with: sessionUpdateData) as? [String: Any]
+let sessionUpdatePayload = sessionUpdateObject?["session"] as? [String: Any]
+tests.check(sessionUpdateObject?["type"] as? String == "session.update", "UT-030 ASR 首帧为 session.update 文本消息")
+tests.check(sessionUpdatePayload?["modalities"] == nil, "UT-030 ASR 会话不发送服务端未声明的 modalities 字段")
+tests.check(sessionUpdatePayload?["sample_rate"] as? Int == 16_000, "UT-030 ASR 会话声明 16 kHz PCM")
+let audioAppendText: String = try QwenRealtimeASRMessageBuilder.audioAppend(Data([0x01, 0x02]))
+let audioAppendObject = try JSONSerialization.jsonObject(with: Data(audioAppendText.utf8)) as? [String: Any]
+tests.check(audioAppendObject?["type"] as? String == "input_audio_buffer.append", "UT-030 音频追加事件也编码为文本消息")
+let commitText: String = try QwenRealtimeASRMessageBuilder.commit()
+let finishText: String = try QwenRealtimeASRMessageBuilder.finish()
+tests.check(!commitText.isEmpty && !finishText.isEmpty, "UT-030 提交与结束事件均编码为文本消息")
+var asrSendGate = QwenRealtimeASRSendGate()
+let firstBufferedAudio = Data([0x01, 0x02])
+let secondBufferedAudio = Data([0x03, 0x04])
+tests.check(asrSendGate.append(firstBufferedAudio).isEmpty, "UT-027 session.updated 前缓冲第一块音频")
+tests.check(asrSendGate.append(secondBufferedAudio).isEmpty, "UT-027 session.updated 前缓冲第二块音频")
+tests.check(asrSendGate.requestFinish().isEmpty, "UT-027 会话就绪前结束请求不越过音频")
+let readyActions = asrSendGate.markSessionUpdated()
+tests.check(
+    readyActions == [.audio(firstBufferedAudio), .audio(secondBufferedAudio), .commit, .finish],
+    "UT-027 会话就绪后按音频采集顺序再提交并结束"
+)
+tests.check(asrSendGate.append(Data([0x05, 0x06])).isEmpty, "UT-027 结束请求后丢弃迟到音频块")
+let rewriteValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
+    baseURL: "https://example.com/compatible-mode/v1/",
+    modelID: "qwen-plus",
+    apiKey: "rewrite-request-key"
+)
+tests.check(rewriteValidationRequest.httpMethod == "POST", "UT-020 改写验证使用 POST")
+tests.check(rewriteValidationRequest.url?.path.hasSuffix("/chat/completions") == true, "UT-020 改写验证使用 chat/completions")
+tests.check(rewriteValidationRequest.value(forHTTPHeaderField: "Authorization") == "Bearer rewrite-request-key", "UT-020 改写验证使用 Bearer Token")
+let rewriteBody = try JSONSerialization.jsonObject(with: rewriteValidationRequest.httpBody ?? Data()) as? [String: Any]
+tests.check(rewriteBody?["model"] as? String == "qwen-plus", "UT-020 改写验证请求包含模型 ID")
+tests.check(rewriteBody?["max_tokens"] as? Int == 1, "UT-020 改写验证只请求一个 token")
+tests.check(rewriteBody?["enable_thinking"] as? Bool == false, "UT-038 改写验证显式关闭千问思考模式")
+let validRewriteResponse = Data(#"{"id":"chatcmpl-test","object":"chat.completion","choices":[]}"#.utf8)
+let invalidRewriteResponse = Data(#"{"ok":true}"#.utf8)
+tests.check(ModelValidationRequestBuilder.isValidRewriteResponse(validRewriteResponse), "UT-020 接受真实 chat.completion 响应结构")
+tests.check(!ModelValidationRequestBuilder.isValidRewriteResponse(invalidRewriteResponse), "UT-020 拒绝无关服务的伪成功响应")
+let authenticationError = ModelValidationRequestBuilder.errorMessage(forHTTPStatus: 401)
+tests.check(authenticationError.contains("API Key") && !authenticationError.contains("request-key"), "UT-020 鉴权错误可行动且不泄露密钥")
+tests.check(ModelValidationRequestBuilder.errorMessage(forHTTPStatus: 429).contains("频繁"), "UT-020 限流错误可行动")
+
+let preferenceSuiteName = "VoiceInputCoreTests.preferences.\(UUID().uuidString)"
+let preferenceDefaults = UserDefaults(suiteName: preferenceSuiteName)!
+defer { preferenceDefaults.removePersistentDomain(forName: preferenceSuiteName) }
+let preferenceStore = ProductPreferencesStore(defaults: preferenceDefaults)
+var preferences = ProductPreferences.default
+preferences.writingMode = .verbatim
+preferences.historyEnabled = true
+preferences.waveformSensitivity = .high
+tests.check((try? preferences.addDictionaryWord(" voice input ")) == true, "UT-018 添加并清理个人词条")
+tests.check((try? preferences.addDictionaryWord("voice input")) == nil, "UT-018 拒绝重复个人词条")
+tests.check((try? preferences.addDictionaryWord("   ")) == nil, "UT-018 拒绝空白个人词条")
+preferenceStore.save(preferences)
+let loadedPreferences = preferenceStore.load()
+tests.check(loadedPreferences.writingMode == .verbatim, "UT-018 输出模式持久化")
+tests.check(loadedPreferences.historyEnabled, "UT-018 完整历史开关持久化")
+tests.check(loadedPreferences.dictionaryWords.contains("voice input"), "UT-018 个人词典持久化")
+tests.check(loadedPreferences.waveformSensitivity == .high, "UT-040 音量反馈灵敏度持久化")
+var removedPreferences = loadedPreferences
+removedPreferences.removeDictionaryWord("voice input")
+tests.check(!removedPreferences.dictionaryWords.contains("voice input"), "UT-018 删除词条不残留")
+
+let silentLevel = AudioLevelNormalizer.normalize(rms: 0)
+let lowLevel = AudioLevelNormalizer.normalize(rms: 0.005)
+let mediumLevel = AudioLevelNormalizer.normalize(rms: 0.05)
+let highLevel = AudioLevelNormalizer.normalize(rms: 0.5)
+tests.check((0...1).contains(silentLevel) && (0...1).contains(highLevel), "UT-019 音量映射限制在 0 到 1")
+tests.check(silentLevel < lowLevel && lowLevel < mediumLevel && mediumLevel < highLevel, "UT-019 音量越高映射越高")
+let lowSensitivityLevel = AudioLevelNormalizer.normalize(rms: 0.05, sensitivity: .low)
+let standardSensitivityLevel = AudioLevelNormalizer.normalize(rms: 0.05, sensitivity: .standard)
+let highSensitivityLevel = AudioLevelNormalizer.normalize(rms: 0.05, sensitivity: .high)
+tests.check(
+    lowSensitivityLevel < standardSensitivityLevel && standardSensitivityLevel < highSensitivityLevel,
+    "UT-040 同一音量按低标准高档逐级增强显示"
+)
+let emptySensitivitySuite = "VoiceInputCoreTests.waveform-default.\(UUID().uuidString)"
+let emptySensitivityDefaults = UserDefaults(suiteName: emptySensitivitySuite)!
+defer { emptySensitivityDefaults.removePersistentDomain(forName: emptySensitivitySuite) }
+tests.check(
+    ProductPreferencesStore(defaults: emptySensitivityDefaults).load().waveformSensitivity == .low,
+    "UT-040 缺少偏好键时默认使用低灵敏度"
+)
+var waveform = WaveformBuffer(capacity: 3)
+waveform.append(0.1)
+waveform.append(0.2)
+waveform.append(0.3)
+waveform.append(0.9)
+tests.check(waveform.samples == [0.2, 0.3, 0.9], "UT-019 声纹只保留最近时间序列")
+waveform.reset()
+tests.check(waveform.samples.isEmpty, "UT-019 停止后清空声纹")
+
+let historyRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.history.\(UUID().uuidString)", isDirectory: true)
+let historyURL = historyRoot.appendingPathComponent("input-history.json")
+defer { try? FileManager.default.removeItem(at: historyRoot) }
+let historyStore = LocalInputHistoryStore(fileURL: historyURL)
+let olderEntry = InputHistoryEntry(
+    id: UUID(),
+    timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+    rewrittenText: "第一条最终结果",
+    rawText: "嗯，第一条原声结果",
+    removedTokens: ["嗯"]
+)
+let newerEntry = InputHistoryEntry(
+    id: UUID(),
+    timestamp: Date(timeIntervalSince1970: 1_700_000_100),
+    rewrittenText: "第二条最终结果",
+    rawText: "那个，第二条原声结果",
+    removedTokens: ["那个"]
+)
+try historyStore.append(olderEntry)
+try historyStore.append(newerEntry)
+let reloadedHistory = try LocalInputHistoryStore(fileURL: historyURL).load()
+tests.check(reloadedHistory.map(\.id) == [newerEntry.id, olderEntry.id], "UT-021 历史按完成时间倒序恢复")
+tests.check(reloadedHistory.first?.rewrittenText == "第二条最终结果", "UT-021 最终结果正文不丢失")
+let historyFileAttributes = try FileManager.default.attributesOfItem(atPath: historyURL.path)
+let historyDirectoryAttributes = try FileManager.default.attributesOfItem(atPath: historyRoot.path)
+tests.check((historyFileAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o600, "UT-021 历史文件权限为 0600")
+tests.check((historyDirectoryAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o700, "UT-021 历史目录权限为 0700")
+try historyStore.remove(id: newerEntry.id)
+let historyAfterRemoval = try historyStore.load()
+tests.check(historyAfterRemoval == [olderEntry], "UT-021 撤销最新记录后显示下一条")
+
+let syntheticHistoryRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.synthetic-history.\(UUID().uuidString)", isDirectory: true)
+let syntheticHistoryURL = syntheticHistoryRoot.appendingPathComponent("input-history.json")
+defer { try? FileManager.default.removeItem(at: syntheticHistoryRoot) }
+let syntheticHistoryStore = LocalInputHistoryStore(fileURL: syntheticHistoryURL)
+let legacySyntheticEntry = InputHistoryEntry(
+    timestamp: Date(timeIntervalSince1970: 1_700_000_200),
+    rewrittenText: "最终输入已经写入历史页面，并会按照完整本地历史设置决定是否保存在本机。",
+    rawText: "嗯，最终输入已经写入历史页面，然后呢，会按照完整本地历史设置决定是否保存在本机。",
+    removedTokens: ["嗯", "然后呢"]
+)
+let legitimateHistoryEntry = InputHistoryEntry(
+    timestamp: Date(timeIntervalSince1970: 1_700_000_300),
+    rewrittenText: "这是一条真实语音结果。",
+    rawText: "这是一条真实语音结果。",
+    removedTokens: []
+)
+try syntheticHistoryStore.append(legacySyntheticEntry)
+try syntheticHistoryStore.append(legitimateHistoryEntry)
+let syntheticHistoryDataBeforeRead = try Data(contentsOf: syntheticHistoryURL)
+let visibleHistoryEntries = LegacySyntheticHistoryPolicy.visibleEntries(try syntheticHistoryStore.load())
+let syntheticHistoryDataAfterRead = try Data(contentsOf: syntheticHistoryURL)
+tests.check(visibleHistoryEntries.map(\.id) == [legitimateHistoryEntry.id], "UT-029 已知固定验收记录不进入可见历史")
+tests.check(syntheticHistoryDataAfterRead == syntheticHistoryDataBeforeRead, "UT-029 只读隔离不修改历史文件")
+
+let asrPartial = try ASRServerEventParser.parse(Data(#"{"type":"conversation.item.input_audio_transcription.text","text":"今天","stash":"天气"}"#.utf8))
+tests.check(asrPartial == .partial("今天天气"), "UT-022 ASR 增量合并稳定文字与暂存文字")
+let asrSessionCreated = try ASRServerEventParser.parse(Data(#"{"type":"session.created"}"#.utf8))
+tests.check(asrSessionCreated == .sessionCreated, "UT-027 ASR 会话建立事件可识别")
+let asrSessionUpdated = try ASRServerEventParser.parse(Data(#"{"type":"session.updated"}"#.utf8))
+tests.check(asrSessionUpdated == .sessionUpdated, "UT-027 ASR 会话就绪事件可识别")
+let asrCompleted = try ASRServerEventParser.parse(Data(#"{"type":"conversation.item.input_audio_transcription.completed","transcript":"今天天气很好"}"#.utf8))
+tests.check(asrCompleted == .completed("今天天气很好"), "UT-022 ASR 完成事件返回本次完整转写")
+let asrFinished = try ASRServerEventParser.parse(Data(#"{"type":"session.finished"}"#.utf8))
+tests.check(asrFinished == .finished, "UT-022 ASR 会话结束事件可识别")
+let asrFailure = try ASRServerEventParser.parse(Data(#"{"type":"error","error":{"message":"鉴权失败"}}"#.utf8))
+tests.check(asrFailure == .failed("鉴权失败"), "UT-022 ASR 错误事件返回可行动原因")
+tests.check(ASRSessionValidationGate.decision(for: asrSessionCreated) == .waiting, "UT-031 验证收到 session.created 后继续等待")
+tests.check(ASRSessionValidationGate.decision(for: asrSessionUpdated) == .succeeded, "UT-031 验证仅在 session.updated 后成功")
+tests.check(ASRSessionValidationGate.decision(for: asrFailure) == .failed, "UT-031 验证收到协议错误后失败")
+tests.check(ASRSessionValidationGate.decision(for: asrFinished) == .failed, "UT-031 session.updated 前结束会话视为失败")
+
+tests.check(LeadingSpeechFillerSanitizer.sanitize("嗯。") == "", "UT-042 只有开头口头词时清理为空")
+tests.check(
+    LeadingSpeechFillerSanitizer.sanitize("嗯，呃，今天开会") == "今天开会",
+    "UT-042 连续开头口头词与标点被清理"
+)
+tests.check(
+    LeadingSpeechFillerSanitizer.sanitize(" 额……正文 ") == "正文",
+    "UT-042 开头空白与省略号被清理"
+)
+tests.check(
+    LeadingSpeechFillerSanitizer.sanitize("嗯哼，我知道了") == "嗯哼，我知道了"
+        && LeadingSpeechFillerSanitizer.sanitize("额头有点热") == "额头有点热"
+        && LeadingSpeechFillerSanitizer.sanitize("今天嗯了一声") == "今天嗯了一声",
+    "UT-042 非独立词与正文内部口头词不误删"
+)
+let sanitizedTwice = LeadingSpeechFillerSanitizer.sanitize("嗯。今天开会")
+tests.check(
+    LeadingSpeechFillerSanitizer.sanitize(sanitizedTwice) == sanitizedTwice,
+    "UT-042 开头口头词清理保持幂等"
+)
+tests.check(
+    !GrammarInputValidator.validate(LeadingSpeechFillerSanitizer.sanitize("呃……")).isValid,
+    "UT-042 清理后为空按无可处理文字处理"
+)
+
+let invalidGrammarInput = GrammarInputValidator.validate("  ")
+tests.check(!invalidGrammarInput.isValid, "UT-023 拒绝空白 ASR 文本进入改写")
+let validGrammarInput = GrammarInputValidator.validate("嗯，我今天去过北京。")
+tests.check(validGrammarInput.isValid, "UT-023 接受正常中文 ASR 文本")
+let processingRequest = try RewriteRequestBuilder.request(
+    baseURL: "https://example.com/compatible-mode/v1",
+    modelID: "qwen-plus",
+    apiKey: "rewrite-key",
+    rawText: "嗯，我昨天去北京明天回来",
+    writingMode: .rewrite,
+    grammarValidationEnabled: true,
+    dictionaryWords: ["VoiceInput"]
+)
+let processingBody = String(data: processingRequest.httpBody ?? Data(), encoding: .utf8) ?? ""
+tests.check(processingBody.contains("我昨天去北京明天回来"), "UT-023 改写请求使用本次 ASR 文本")
+tests.check(processingBody.contains("grammar_valid") && processingBody.contains("保留数字、否定"), "UT-023 改写请求包含语法校验与语义保护")
+tests.check(
+    processingBody.contains("有先后关系")
+        && processingBody.contains("1. ")
+        && processingBody.contains("无先后关系")
+        && processingBody.contains("- ")
+        && processingBody.contains("空行分段")
+        && processingBody.contains("保持单段"),
+    "UT-043 改写请求包含四类内容感知排版规则"
+)
+tests.check(
+    processingBody.contains("不要添加原文没有的标题")
+        && processingBody.contains("不得新增")
+        && processingBody.contains("保持原始顺序")
+        && processingBody.contains("原文已有的总领句")
+        && processingBody.contains("目的、动作、范围、对象、数量和条件"),
+    "UT-043 排版规则禁止标题扩写与顺序变化"
+)
+let processingBodyObject = try JSONSerialization.jsonObject(with: processingRequest.httpBody ?? Data()) as? [String: Any]
+let processingResponseFormat = processingBodyObject?["response_format"] as? [String: Any]
+tests.check(processingBodyObject?["enable_thinking"] as? Bool == false, "UT-038 正式改写显式关闭千问思考模式")
+tests.check(processingBodyObject?["temperature"] as? Int == 0, "UT-038 关闭思考后保持确定性温度")
+tests.check(processingResponseFormat?["type"] as? String == "json_object", "UT-038 关闭思考后保持 JSON 对象输出")
+let processingResponse = Data(#"{"choices":[{"message":{"content":"{\"rewritten_text\":\"我昨天去了北京，明天回来。\",\"removed_tokens\":[\"嗯\"],\"grammar_valid\":false,\"grammar_issues\":[\"缺少助词和标点\"]}"}}]}"#.utf8)
+let parsedRewrite = try RewriteRequestBuilder.parseResponse(processingResponse)
+tests.check(parsedRewrite.rewrittenText == "我昨天去了北京，明天回来。", "UT-023 解析本次结构化改写正文")
+tests.check(parsedRewrite.grammarIssues == ["缺少助词和标点"], "UT-023 解析语法问题")
+
+let fixedDate = Date(timeIntervalSince1970: 1_800_000_000)
+let firstDynamicResult = SpeechResultFactory.make(
+    rawText: "第一段实时转写",
+    rewriteResult: RewriteResult(rewrittenText: "第一段结果", removedTokens: [], grammarValid: true, grammarIssues: []),
+    writingMode: .rewrite,
+    timestamp: fixedDate
+)
+let secondDynamicResult = SpeechResultFactory.make(
+    rawText: "第二段实时转写",
+    rewriteResult: nil,
+    writingMode: .rewrite,
+    timestamp: fixedDate.addingTimeInterval(1)
+)
+tests.check(firstDynamicResult.id != secondDynamicResult.id, "UT-024 每次完成生成不同结果 ID")
+tests.check(firstDynamicResult.rewrittenText == "第一段结果", "UT-024 使用本次改写响应")
+tests.check(secondDynamicResult.rewrittenText == "第二段实时转写", "UT-024 改写失败降级为本次原声")
+tests.check(firstDynamicResult.timestamp != secondDynamicResult.timestamp, "UT-024 每次完成保留独立时间")
+
+let preparedFallbackResult = SpeechResultFactory.make(
+    rawText: "嗯。今天开会",
+    preparedText: "今天开会",
+    rewriteResult: nil,
+    writingMode: .verbatim,
+    timestamp: fixedDate.addingTimeInterval(2)
+)
+tests.check(
+    preparedFallbackResult.rawText == "嗯。今天开会"
+        && preparedFallbackResult.rewrittenText == "今天开会",
+    "UT-044 历史保留完整原声且原声模式输入清理正文"
+)
+let preparedRewriteResult = SpeechResultFactory.make(
+    rawText: "嗯。第一今天开会第二准备材料",
+    preparedText: "第一今天开会第二准备材料",
+    rewriteResult: RewriteResult(
+        rewrittenText: "1. 今天开会\n2. 准备材料",
+        removedTokens: [],
+        grammarValid: true,
+        grammarIssues: []
+    ),
+    writingMode: .rewrite,
+    timestamp: fixedDate.addingTimeInterval(3)
+)
+tests.check(
+    preparedRewriteResult.rawText == "嗯。第一今天开会第二准备材料"
+        && preparedRewriteResult.rewrittenText == "1. 今天开会\n2. 准备材料",
+    "UT-044 改写成功使用结构化结果且仍保留完整原声"
+)
+
+let leadInSource = "进行以下三点优化。第一点，保持界面一致。第二点，调整字号。第三点，重新设计图标。"
+let missingLeadInResult = RewriteResult(
+    rewrittenText: "1. 保持界面一致。\n2. 调整字号。\n3. 重新设计图标。",
+    removedTokens: ["进行以下三点优化", "嗯"],
+    grammarValid: true,
+    grammarIssues: []
+)
+let restoredLeadInResult = RewriteSemanticPreserver.preserve(
+    sourceText: leadInSource,
+    result: missingLeadInResult
+)
+tests.check(
+    restoredLeadInResult.rewrittenText == "进行以下三点优化：\n\n1. 保持界面一致。\n2. 调整字号。\n3. 重新设计图标。",
+    "UT-045 模型遗漏总领句时恢复原文总领句"
+)
+tests.check(
+    restoredLeadInResult.removedTokens == ["嗯"],
+    "UT-045 恢复后的总领句不再标记为已删除"
+)
+let replacedTitleResult = RewriteSemanticPreserver.preserve(
+    sourceText: leadInSource,
+    result: RewriteResult(
+        rewrittenText: "优化建议：\n\n1. 保持界面一致。\n2. 调整字号。\n3. 重新设计图标。",
+        removedTokens: [],
+        grammarValid: true,
+        grammarIssues: []
+    )
+)
+tests.check(
+    replacedTitleResult.rewrittenText.hasPrefix("进行以下三点优化：\n\n1. ")
+        && !replacedTitleResult.rewrittenText.contains("优化建议"),
+    "UT-045 模型自拟标题被原文总领句替换"
+)
+let inlineNumberedResult = RewriteSemanticPreserver.preserve(
+    sourceText: leadInSource,
+    result: RewriteResult(
+        rewrittenText: "进行以下三点优化：1. 保持界面一致。2. 调整字号。3. 重新设计图标。",
+        removedTokens: [],
+        grammarValid: true,
+        grammarIssues: []
+    )
+)
+tests.check(
+    inlineNumberedResult.rewrittenText == "进行以下三点优化：\n\n1. 保持界面一致。\n2. 调整字号。\n3. 重新设计图标。",
+    "UT-045 行内编号被规范为保留总领句的多行列表"
+)
+let unorderedLeadInResult = RewriteSemanticPreserver.preserve(
+    sourceText: "有三项并列建议：保留备份，检查指标，不要关闭日志。",
+    result: RewriteResult(
+        rewrittenText: "- 保留备份\n- 检查指标\n- 不要关闭日志",
+        removedTokens: [],
+        grammarValid: true,
+        grammarIssues: []
+    )
+)
+tests.check(
+    unorderedLeadInResult.rewrittenText == "有三项并列建议：\n\n- 保留备份\n- 检查指标\n- 不要关闭日志",
+    "UT-045 无序项目列表保留冒号前的原文总领句"
+)
+let alreadyPreservedResult = RewriteSemanticPreserver.preserve(
+    sourceText: leadInSource,
+    result: RewriteResult(
+        rewrittenText: "进行以下三点优化：\n\n1. 保持界面一致。\n2. 调整字号。\n3. 重新设计图标。",
+        removedTokens: [],
+        grammarValid: true,
+        grammarIssues: []
+    )
+)
+tests.check(
+    alreadyPreservedResult.rewrittenText == RewriteSemanticPreserver.preserve(
+        sourceText: leadInSource,
+        result: alreadyPreservedResult
+    ).rewrittenText,
+    "UT-045 总领句保护保持幂等且不重复"
+)
+let ordinaryRewriteResult = RewriteResult(
+    rewrittenText: "今天下午三点开会。",
+    removedTokens: [],
+    grammarValid: true,
+    grammarIssues: []
+)
+tests.check(
+    RewriteSemanticPreserver.preserve(sourceText: "今天下午三点开会", result: ordinaryRewriteResult) == ordinaryRewriteResult,
+    "UT-045 无明确有序标记的普通文本保持模型结果"
+)
+let guardedProcessingResponse = Data(#"{"choices":[{"message":{"content":"{\"rewritten_text\":\"1. 保持界面一致。\\n2. 调整字号。\\n3. 重新设计图标。\",\"removed_tokens\":[],\"grammar_valid\":true,\"grammar_issues\":[]}"}}]}"#.utf8)
+let parsedGuardedRewrite = try RewriteRequestBuilder.parseResponse(
+    guardedProcessingResponse,
+    sourceText: leadInSource
+)
+tests.check(
+    parsedGuardedRewrite.rewrittenText.hasPrefix("进行以下三点优化：\n\n1. "),
+    "UT-045 生产响应解析路径应用总领句保护"
+)
+
+var grammarPreferences = ProductPreferences.default
+grammarPreferences.grammarValidationEnabled = false
+preferenceStore.save(grammarPreferences)
+let reloadedGrammarPreferences = preferenceStore.load()
+tests.check(!reloadedGrammarPreferences.grammarValidationEnabled, "UT-025 语法校验开关持久化")
+tests.check(reloadedGrammarPreferences.writingMode == grammarPreferences.writingMode, "UT-025 语法开关不覆盖输出模式")
+
+let diagnosticRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.diagnostics.\(UUID().uuidString)", isDirectory: true)
+let diagnosticURL = diagnosticRoot.appendingPathComponent("voice-input.log")
+defer { try? FileManager.default.removeItem(at: diagnosticRoot) }
+let diagnosticLog = DiagnosticLog(fileURL: diagnosticURL, maxFileBytes: 256)
+diagnosticLog.write(
+    .error,
+    component: "test",
+    event: "request.failed",
+    metadata: [
+        "api_key": "sk-sensitive-test-key",
+        "authorization": "Bearer sk-sensitive-test-key",
+        "transcript": "这是不得落盘的测试正文",
+        "status": "401",
+    ]
+)
+let diagnosticContents = try String(contentsOf: diagnosticURL, encoding: .utf8)
+tests.check(diagnosticContents.contains("request.failed") && diagnosticContents.contains("status=401"), "UT-028 诊断日志保留事件与非敏感状态")
+tests.check(!diagnosticContents.contains("sk-sensitive-test-key"), "UT-028 诊断日志不写入 API Key")
+tests.check(!diagnosticContents.contains("这是不得落盘的测试正文"), "UT-028 诊断日志不写入转写正文")
+let diagnosticFileAttributes = try FileManager.default.attributesOfItem(atPath: diagnosticURL.path)
+let diagnosticDirectoryAttributes = try FileManager.default.attributesOfItem(atPath: diagnosticRoot.path)
+tests.check((diagnosticFileAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o600, "UT-028 诊断日志文件权限为 0600")
+tests.check((diagnosticDirectoryAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o700, "UT-028 诊断日志目录权限为 0700")
+for index in 0..<12 {
+    diagnosticLog.write(.info, component: "test", event: "rotation.\(index)", metadata: ["status": String(index)])
+}
+tests.check(FileManager.default.fileExists(atPath: diagnosticURL.appendingPathExtension("1").path), "UT-028 诊断日志超限后保留一份轮转文件")
+let qaDefaultsSuite = "VoiceInputQA.\(UUID().uuidString)"
+defer { UserDefaults.standard.removePersistentDomain(forName: qaDefaultsSuite) }
+let isolatedShortcutStore = ShortcutConfigurationStore.forCurrentProcess(
+    arguments: ["VoiceInput", "--qa-defaults-suite", qaDefaultsSuite]
+)
+let isolatedShortcut = ShortcutConfiguration(keyCode: 26, modifiers: [.control, .option], displayName: "Control + Option + 7")
+isolatedShortcutStore.save(configuration: isolatedShortcut)
+tests.check(isolatedShortcutStore.loadConfiguration() == isolatedShortcut, "UT-025 QA 快捷键使用隔离 UserDefaults suite")
+isolatedShortcutStore.save(configuration: .functionKey)
+tests.check(isolatedShortcutStore.loadConfiguration() == .functionKey, "UT-026 单独 Fn 快捷键可持久化恢复")
+
+let releaseVersion = ApplicationVersion(infoDictionary: [
+    "CFBundleShortVersionString": "0.1.5",
+    "CFBundleVersion": "6",
+])
+tests.check(
+    releaseVersion.displayName == "0.1.5 (6)",
+    "UT-033 完整 Bundle 版本包含构建号"
+)
+tests.check(
+    releaseVersion.accessibilityDescription == "应用版本 0.1.5，构建 6",
+    "UT-033 完整 Bundle 版本提供无障碍描述"
+)
+
+let shortOnlyVersion = ApplicationVersion(infoDictionary: [
+    "CFBundleShortVersionString": "0.1.5",
+])
+tests.check(
+    shortOnlyVersion.displayName == "0.1.5",
+    "UT-033 缺少构建号时仍展示短版本"
+)
+
+let developmentVersion = ApplicationVersion(infoDictionary: [:])
+tests.check(
+    developmentVersion.displayName == "开发构建"
+        && !developmentVersion.accessibilityDescription.isEmpty,
+    "UT-033 缺少 Bundle 版本时使用非空降级文案"
+)
+
+let settingsPages = SettingsPage.allCases
+tests.check(
+    settingsPages.map(\.rawValue) == ["models", "input", "privacy", "system"],
+    "UT-049 一级设置页面稳定标识与顺序"
+)
+tests.check(
+    settingsPages.map(\.title) == ["模型", "录音与输入", "数据与隐私", "系统"],
+    "UT-049 一级设置页面标题完整"
+)
+tests.check(
+    InputCompletionNavigationPolicy.destination == .currentPage,
+    "UT-051 成功输入后保留当前一级页面"
+)
+
+let homeModeSuiteName = "VoiceInputCoreTests.home-mode.\(UUID().uuidString)"
+let homeModeDefaults = UserDefaults(suiteName: homeModeSuiteName)!
+defer { homeModeDefaults.removePersistentDomain(forName: homeModeSuiteName) }
+let homeModeStore = ProductPreferencesStore(defaults: homeModeDefaults)
+var homeModePreferences = homeModeStore.load()
+homeModePreferences.writingMode = .verbatim
+homeModeStore.save(homeModePreferences)
+tests.check(homeModeStore.load().writingMode == .verbatim, "UT-050 主页原声模式持久化")
+homeModePreferences.writingMode = .rewrite
+homeModeStore.save(homeModePreferences)
+tests.check(homeModeStore.load().writingMode == .rewrite, "UT-050 主页轻量改写模式持久化")
+
+tests.check(
+    DailyCharacterCountingPolicy.characterCount(
+        for: "你好，AI 👨‍👩‍👧‍👦\n",
+        isProductionCompletion: true
+    ) == 8,
+    "UT-046 最终字符按用户可见字符计数并包含标点空白"
+)
+tests.check(
+    DailyCharacterCountingPolicy.characterCount(for: " \n\t ", isProductionCompletion: true) == nil,
+    "UT-046 纯空白最终文本不计数"
+)
+tests.check(
+    DailyCharacterCountingPolicy.characterCount(for: "QA 模拟正文", isProductionCompletion: false) == nil,
+    "UT-046 QA 与演示完成不计数"
+)
+
+var statisticsCalendar = Calendar(identifier: .gregorian)
+statisticsCalendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+let statisticsDayOne = statisticsCalendar.date(from: DateComponents(
+    year: 2026,
+    month: 8,
+    day: 13,
+    hour: 23,
+    minute: 59,
+    second: 59
+))!
+let statisticsDayTwo = statisticsCalendar.date(byAdding: .second, value: 1, to: statisticsDayOne)!
+tests.check(
+    DailyCharacterDay.key(for: statisticsDayOne, calendar: statisticsCalendar) == "2026-08-13"
+        && DailyCharacterDay.key(for: statisticsDayTwo, calendar: statisticsCalendar) == "2026-08-14",
+    "UT-047 本地日期键在午夜正确切换"
+)
+
+let statisticsRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.daily-statistics.\(UUID().uuidString)", isDirectory: true)
+let statisticsURL = statisticsRoot.appendingPathComponent("daily-character-statistics.json")
+defer { try? FileManager.default.removeItem(at: statisticsRoot) }
+let statisticsStore = LocalDailyCharacterStatisticsStore(fileURL: statisticsURL)
+let missingStatisticsTotal = try statisticsStore.total(for: statisticsDayOne, calendar: statisticsCalendar)
+tests.check(
+    missingStatisticsTotal == 0,
+    "API-001 缺少统计文件时当日数量为零"
+)
+let firstStatisticsTotal = try statisticsStore.record(
+    characterCount: 12,
+    at: statisticsDayOne,
+    calendar: statisticsCalendar
+)
+let accumulatedStatisticsTotal = try statisticsStore.record(
+    characterCount: 8,
+    at: statisticsDayOne,
+    calendar: statisticsCalendar
+)
+tests.check(
+    firstStatisticsTotal == 12 && accumulatedStatisticsTotal == 20,
+    "UT-047 同一自然日原子累计字符数"
+)
+let nextDayStatisticsTotal = try statisticsStore.record(
+    characterCount: 3,
+    at: statisticsDayTwo,
+    calendar: statisticsCalendar
+)
+tests.check(
+    nextDayStatisticsTotal == 3,
+    "UT-047 跨日统计互相隔离"
+)
+let reloadedStatisticsStore = LocalDailyCharacterStatisticsStore(fileURL: statisticsURL)
+let reloadedDayOneTotal = try reloadedStatisticsStore.total(
+    for: statisticsDayOne,
+    calendar: statisticsCalendar
+)
+let reloadedDayTwoTotal = try reloadedStatisticsStore.total(
+    for: statisticsDayTwo,
+    calendar: statisticsCalendar
+)
+tests.check(
+    reloadedDayOneTotal == 20 && reloadedDayTwoTotal == 3,
+    "API-001 新 Store 实例从真实 JSON 恢复每日数量"
+)
+let statisticsFileAttributes = try FileManager.default.attributesOfItem(atPath: statisticsURL.path)
+let statisticsDirectoryAttributes = try FileManager.default.attributesOfItem(atPath: statisticsRoot.path)
+tests.check(
+    (statisticsFileAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o600,
+    "API-001 统计文件权限为 0600"
+)
+tests.check(
+    (statisticsDirectoryAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o700,
+    "API-001 统计目录权限为 0700"
+)
+let statisticsJSON = try JSONSerialization.jsonObject(with: Data(contentsOf: statisticsURL)) as? [String: Any]
+tests.check(
+    Set(statisticsJSON?.keys.map { $0 } ?? []) == Set(["version", "dailyTotals"])
+        && (statisticsJSON?["dailyTotals"] as? [String: Int]) == ["2026-08-13": 20, "2026-08-14": 3],
+    "API-001 JSON 只保存版本、日期和聚合数量"
+)
+
+let qaStatisticsURL = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputQA.statistics.\(UUID().uuidString).json")
+let qaStatisticsStore = LocalDailyCharacterStatisticsStore.forCurrentProcess(arguments: [
+    "VoiceInput", "--qa-statistics-file", qaStatisticsURL.path,
+])
+tests.check(qaStatisticsStore.fileURL == qaStatisticsURL.standardizedFileURL, "API-001 QA 统计允许隔离临时路径")
+let unsafeQAStatisticsStore = LocalDailyCharacterStatisticsStore.forCurrentProcess(arguments: [
+    "VoiceInput", "--qa-statistics-file", "/Applications/VoiceInput-statistics.json",
+])
+tests.check(
+    unsafeQAStatisticsStore.fileURL == LocalDailyCharacterStatisticsStore.productionFileURL,
+    "API-001 QA 统计拒绝临时目录外路径"
+)
+
+let invalidStatisticsRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.invalid-statistics.\(UUID().uuidString)", isDirectory: true)
+try FileManager.default.createDirectory(at: invalidStatisticsRoot, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: invalidStatisticsRoot) }
+let unsupportedStatisticsURL = invalidStatisticsRoot.appendingPathComponent("unsupported.json")
+try Data(#"{"version":2,"dailyTotals":{"2026-08-13":1}}"#.utf8).write(to: unsupportedStatisticsURL)
+do {
+    _ = try LocalDailyCharacterStatisticsStore(fileURL: unsupportedStatisticsURL)
+        .total(for: statisticsDayOne, calendar: statisticsCalendar)
+    tests.check(false, "UT-047 未知统计版本应拒绝读取")
+} catch {
+    tests.check(
+        error as? DailyCharacterStatisticsStoreError == .unsupportedVersion,
+        "UT-047 未知统计版本拒绝读取且错误稳定"
+    )
+}
+let negativeStatisticsURL = invalidStatisticsRoot.appendingPathComponent("negative.json")
+try Data(#"{"version":1,"dailyTotals":{"2026-08-13":-1}}"#.utf8).write(to: negativeStatisticsURL)
+do {
+    _ = try LocalDailyCharacterStatisticsStore(fileURL: negativeStatisticsURL)
+        .total(for: statisticsDayOne, calendar: statisticsCalendar)
+    tests.check(false, "UT-047 负数统计应拒绝读取")
+} catch {
+    tests.check(
+        error as? DailyCharacterStatisticsStoreError == .invalidStoredData,
+        "UT-047 负数统计拒绝读取"
+    )
+}
+let overflowStatisticsURL = invalidStatisticsRoot.appendingPathComponent("overflow.json")
+try Data("{\"version\":1,\"dailyTotals\":{\"2026-08-13\":\(Int.max)}}".utf8)
+    .write(to: overflowStatisticsURL)
+do {
+    _ = try LocalDailyCharacterStatisticsStore(fileURL: overflowStatisticsURL)
+        .record(characterCount: 1, at: statisticsDayOne, calendar: statisticsCalendar)
+    tests.check(false, "UT-047 溢出累计应失败")
+} catch {
+    tests.check(
+        error as? DailyCharacterStatisticsStoreError == .overflow,
+        "UT-047 累计溢出不会回绕为负数"
+    )
+}
+
+tests.check(
+    RecordingEscapeCancellationPolicy.shouldCancel(
+        isRecording: true,
+        keyCode: RecordingEscapeCancellationPolicy.escapeKeyCode,
+        isRepeat: false
+    ),
+    "UT-048 录音态首次 Esc 触发取消"
+)
+tests.check(
+    !RecordingEscapeCancellationPolicy.shouldCancel(
+        isRecording: false,
+        keyCode: RecordingEscapeCancellationPolicy.escapeKeyCode,
+        isRepeat: false
+    ),
+    "UT-048 非录音态 Esc 不触发取消"
+)
+tests.check(
+    !RecordingEscapeCancellationPolicy.shouldCancel(
+        isRecording: true,
+        keyCode: 36,
+        isRepeat: false
+    ),
+    "UT-048 录音态其他按键不触发取消"
+)
+tests.check(
+    !RecordingEscapeCancellationPolicy.shouldCancel(
+        isRecording: true,
+        keyCode: RecordingEscapeCancellationPolicy.escapeKeyCode,
+        isRepeat: true
+    ),
+    "UT-048 Esc 重复事件不重复取消"
+)
+
+print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
+if tests.failed > 0 { exit(1) }

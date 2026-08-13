@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">语音输入</title>
+  <desc id="desc">蓝色圆角方形中的白色麦克风图标</desc>
+  <rect width="512" height="512" rx="112" fill="#0A66E8"/>
+  <rect x="205" y="105" width="102" height="194" rx="51" fill="#FFFFFF"/>
+  <path
+    d="M160 238v20c0 53 43 96 96 96s96-43 96-96v-20"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+  <path
+    d="M256 354v52M204 406h104"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+</svg>

@@ -1,0 +1,51 @@
+# Local environment files and secrets. Keep only documented examples in Git.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Credentials and signing material must be added only through an explicit review.
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.mobileprovision
+
+# VoiceInput runtime data may contain credentials, transcripts, or usage history.
+model-config.json
+input-history.json
+daily-character-statistics.json
+voice-input.log*
+
+# Audio captured for local or integration testing may contain private speech.
+*.wav
+*.m4a
+*.mp3
+*.pcm
+
+# Swift Package Manager and Xcode local state.
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Node and Vite dependencies, caches, coverage, and generated sites.
+node_modules/
+.vite/
+coverage/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# macOS and editor-local files.
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+*.swp
+*.swo
+*~

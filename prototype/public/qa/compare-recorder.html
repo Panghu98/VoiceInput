@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>录音面板对照</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 28px; color: #242428; background: #f4f4f6; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+      main { max-width: 1440px; margin: 0 auto; }
+      h1 { margin: 0 0 22px; font-size: 20px; }
+      .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+      figure { margin: 0; padding: 16px; border: 1px solid #dedee3; border-radius: 18px; background: #fff; }
+      figcaption { margin-bottom: 12px; color: #68686e; font-size: 13px; font-weight: 650; }
+      img { width: 100%; height: 300px; display: block; object-fit: contain; border-radius: 12px; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>录音面板视觉对照</h1>
+      <div class="comparison">
+        <figure>
+          <figcaption>参考图</figcaption>
+          <img src="/qa/reference-recorder-simple-crop.png" alt="参考录音面板" />
+        </figure>
+        <figure>
+          <figcaption>当前实现</figcaption>
+          <img src="/qa/recording-focused-v2.png" alt="当前录音面板" />
+        </figure>
+      </div>
+    </main>
+  </body>
+</html>
