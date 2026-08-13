@@ -11,7 +11,7 @@
 <p align="center">
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-111111?logo=apple&logoColor=white">
   <img alt="SwiftUI" src="https://img.shields.io/badge/UI-SwiftUI-F05138?logo=swift&logoColor=white">
-  <img alt="Version 0.1.16" src="https://img.shields.io/badge/version-0.1.16-blue">
+  <img alt="Version 0.1.17" src="https://img.shields.io/badge/version-0.1.17-blue">
   <img alt="Beta" src="https://img.shields.io/badge/status-beta-orange">
 </p>
 
