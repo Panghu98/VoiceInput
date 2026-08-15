@@ -285,14 +285,14 @@ let savedQwenRewrite = RewriteModelConnectionConfiguration(
     baseURL: "https://saved.example.com/compatible-mode/v1",
     apiKey: "saved-qwen-key"
 )
-let switchedToDoubao = RewriteModelSwitchPolicy.configuration(
+let switchedToDoubaoRewrite = RewriteModelSwitchPolicy.configuration(
     selecting: .doubaoSeed20Mini,
     saved: savedQwenRewrite
 )
 tests.check(
-    switchedToDoubao.model == .doubaoSeed20Mini
-        && switchedToDoubao.baseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL
-        && switchedToDoubao.apiKey.isEmpty,
+    switchedToDoubaoRewrite.model == .doubaoSeed20Mini
+        && switchedToDoubaoRewrite.baseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL
+        && switchedToDoubaoRewrite.apiKey.isEmpty,
     "UT-056 选择未保存豆包模型时使用默认地址并清空跨提供方密钥"
 )
 let switchedBackToQwen = RewriteModelSwitchPolicy.configuration(
@@ -443,7 +443,7 @@ tests.check(
     "UT-054 豆包模型元数据对应 2.0 小时版正式端点"
 )
 
-let switchedToDoubao = ASRModelSwitchPolicy.switching(
+let switchedToDoubaoASR = ASRModelSwitchPolicy.switching(
     from: ASRModelConnectionConfiguration(
         model: .qwen3ASRFlashRealtime,
         baseURL: "wss://custom-qwen.example/api-ws/v1/realtime",
@@ -452,9 +452,9 @@ let switchedToDoubao = ASRModelSwitchPolicy.switching(
     to: .doubaoSeedASRRealtime
 )
 tests.check(
-    switchedToDoubao.model == .doubaoSeedASRRealtime
-        && switchedToDoubao.baseURL == ASRModel.doubaoSeedASRRealtime.defaultBaseURL
-        && switchedToDoubao.apiKey.isEmpty,
+    switchedToDoubaoASR.model == .doubaoSeedASRRealtime
+        && switchedToDoubaoASR.baseURL == ASRModel.doubaoSeedASRRealtime.defaultBaseURL
+        && switchedToDoubaoASR.apiKey.isEmpty,
     "UT-055 跨供应商切换更新默认地址并清空密钥"
 )
 let unchangedDoubao = ASRModelSwitchPolicy.switching(
@@ -471,26 +471,26 @@ tests.check(
     "UT-055 重选当前模型保留未保存地址与密钥"
 )
 
-let doubaoValidationRequest = try ModelValidationRequestBuilder.asrRequest(
+let doubaoASRValidationRequest = try ModelValidationRequestBuilder.asrRequest(
     baseURL: ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
     model: .doubaoSeedASRRealtime,
     apiKey: "doubao-request-key"
 )
 tests.check(
-    doubaoValidationRequest.url?.absoluteString == ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
+    doubaoASRValidationRequest.url?.absoluteString == ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
     "UT-055 豆包验证使用正式优化双向流式地址"
 )
 tests.check(
-    doubaoValidationRequest.value(forHTTPHeaderField: "X-Api-Key") == "doubao-request-key"
-        && doubaoValidationRequest.value(forHTTPHeaderField: "X-Api-Resource-Id") == ASRModel.doubaoSeedASRRealtime.rawValue
-        && doubaoValidationRequest.value(forHTTPHeaderField: "X-Api-Sequence") == "-1"
-        && doubaoValidationRequest.value(forHTTPHeaderField: "X-Api-Request-Id")?.isEmpty == false
-        && doubaoValidationRequest.value(forHTTPHeaderField: "X-Api-Connect-Id")?.isEmpty == false,
+    doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Key") == "doubao-request-key"
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Resource-Id") == ASRModel.doubaoSeedASRRealtime.rawValue
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Sequence") == "-1"
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Request-Id")?.isEmpty == false
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Connect-Id")?.isEmpty == false,
     "UT-055 豆包验证使用新版控制台鉴权与资源追踪头"
 )
 tests.check(
-    doubaoValidationRequest.value(forHTTPHeaderField: "Authorization") == nil
-        && doubaoValidationRequest.value(forHTTPHeaderField: "OpenAI-Beta") == nil,
+    doubaoASRValidationRequest.value(forHTTPHeaderField: "Authorization") == nil
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "OpenAI-Beta") == nil,
     "UT-055 豆包请求不携带千问鉴权头"
 )
 let providerAwareQwenRequest = try ModelValidationRequestBuilder.asrRequest(
@@ -622,7 +622,15 @@ let doubaoConfigurationRoot = FileManager.default.temporaryDirectory
 let doubaoConfigurationURL = doubaoConfigurationRoot.appendingPathComponent("model-config.json")
 defer { try? FileManager.default.removeItem(at: doubaoConfigurationRoot) }
 let doubaoConfigurationStore = LocalModelConfigurationStore(fileURL: doubaoConfigurationURL)
-try doubaoConfigurationStore.save(LocalModelConfiguration.default)
+let qwenRewriteBaseline = LocalModelConfiguration(
+    asr: LocalModelConfiguration.default.asr,
+    rewrite: RewriteModelConnectionConfiguration(
+        model: .qwenFlash,
+        baseURL: RewriteModel.qwenFlash.defaultBaseURL,
+        apiKey: "qwen-rewrite-placeholder-key"
+    )
+)
+try doubaoConfigurationStore.save(qwenRewriteBaseline)
 let persistedDoubaoConfiguration = try doubaoConfigurationStore.save(asr: ASRModelConnectionConfiguration(
     model: .doubaoSeedASRRealtime,
     baseURL: ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
@@ -634,7 +642,7 @@ let doubaoDirectoryAttributes = try FileManager.default.attributesOfItem(atPath:
 tests.check(
     persistedDoubaoConfiguration.asr.model == .doubaoSeedASRRealtime
         && reloadedDoubaoConfiguration.asr == persistedDoubaoConfiguration.asr
-        && reloadedDoubaoConfiguration.rewrite.model == .qwenFlash,
+        && reloadedDoubaoConfiguration.rewrite == qwenRewriteBaseline.rewrite,
     "UT-060 豆包配置往返且不覆盖千问 Flash 改写"
 )
 tests.check(
@@ -656,15 +664,15 @@ tests.check(rewriteBody?["model"] as? String == "qwen-plus", "UT-020 改写验�
 tests.check(rewriteBody?["max_tokens"] as? Int == 1, "UT-020 改写验证只请求一个 token")
 tests.check(rewriteBody?["enable_thinking"] as? Bool == false, "UT-038 改写验证显式关闭千问思考模式")
 tests.check(rewriteBody?["thinking"] == nil, "UT-055 千问验证不发送豆包思考字段")
-let doubaoValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
+let doubaoRewriteValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
     baseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL,
     model: .doubaoSeed20Mini,
     apiKey: "doubao-request-key"
 )
-let doubaoValidationBody = try JSONSerialization.jsonObject(with: doubaoValidationRequest.httpBody ?? Data()) as? [String: Any]
+let doubaoValidationBody = try JSONSerialization.jsonObject(with: doubaoRewriteValidationRequest.httpBody ?? Data()) as? [String: Any]
 let doubaoValidationThinking = doubaoValidationBody?["thinking"] as? [String: Any]
 tests.check(
-    doubaoValidationRequest.url?.path == "/api/v3/chat/completions"
+    doubaoRewriteValidationRequest.url?.path == "/api/v3/chat/completions"
         && doubaoValidationBody?["model"] as? String == RewriteModel.doubaoSeed20Mini.rawValue,
     "UT-055 豆包验证使用火山方舟 Chat Completions 地址和固定模型 ID"
 )
