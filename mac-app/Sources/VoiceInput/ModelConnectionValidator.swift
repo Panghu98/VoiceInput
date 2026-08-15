@@ -32,12 +32,15 @@ final class ModelConnectionValidator: ModelConnectionValidating {
     func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String) async throws {
         switch stage {
         case .asr:
+            guard let model = ASRModel(rawValue: modelID) else {
+                throw ModelValidationRequestError.unsupportedRealtimeASRModel
+            }
             let request = try ModelValidationRequestBuilder.asrRequest(
                 baseURL: baseURL,
-                modelID: modelID,
+                model: model,
                 apiKey: apiKey
             )
-            try await WebSocketSessionProbe().connect(using: request)
+            try await WebSocketSessionProbe().connect(using: request, protocolKind: model.protocolKind)
         case .rewrite:
             let request = try ModelValidationRequestBuilder.rewriteRequest(
                 baseURL: baseURL,
@@ -70,12 +73,14 @@ private final class WebSocketSessionProbe: NSObject, URLSessionWebSocketDelegate
     private var task: URLSessionWebSocketTask?
     private var session: URLSession?
     private var timeoutWorkItem: DispatchWorkItem?
+    private var protocolKind: ASRProtocolKind = .qwenRealtime
 
-    func connect(using request: URLRequest) async throws {
+    func connect(using request: URLRequest, protocolKind: ASRProtocolKind) async throws {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 lock.lock()
                 self.continuation = continuation
+                self.protocolKind = protocolKind
                 let configuration = URLSessionConfiguration.ephemeral
                 configuration.timeoutIntervalForRequest = 10
                 configuration.timeoutIntervalForResource = 10
@@ -103,8 +108,14 @@ private final class WebSocketSessionProbe: NSObject, URLSessionWebSocketDelegate
         didOpenWithProtocol protocol: String?
     ) {
         do {
-            let sessionUpdate = try QwenRealtimeASRMessageBuilder.sessionUpdate()
-            webSocketTask.send(.string(sessionUpdate)) { [weak self] error in
+            let message: URLSessionWebSocketTask.Message
+            switch protocolKind {
+            case .qwenRealtime:
+                message = .string(try QwenRealtimeASRMessageBuilder.sessionUpdate())
+            case .doubaoBigModel:
+                message = .data(try DoubaoASRFrameBuilder.initialRequest())
+            }
+            webSocketTask.send(message) { [weak self] error in
                 if let error {
                     self?.finish(.failure(ModelConnectionValidationError.network(error)))
                 } else {
@@ -137,14 +148,24 @@ private final class WebSocketSessionProbe: NSObject, URLSessionWebSocketDelegate
                     return
                 }
                 do {
-                    let event = try ASRServerEventParser.parse(data)
-                    switch ASRSessionValidationGate.decision(for: event) {
-                    case .waiting:
-                        self.receiveNext()
-                    case .succeeded:
-                        self.finish(.success(()))
-                    case .failed:
-                        self.finish(.failure(ModelConnectionValidationError.protocolRejected))
+                    switch self.protocolKind {
+                    case .qwenRealtime:
+                        let event = try ASRServerEventParser.parse(data)
+                        switch ASRSessionValidationGate.decision(for: event) {
+                        case .waiting:
+                            self.receiveNext()
+                        case .succeeded:
+                            self.finish(.success(()))
+                        case .failed:
+                            self.finish(.failure(ModelConnectionValidationError.protocolRejected))
+                        }
+                    case .doubaoBigModel:
+                        switch try DoubaoASRFrameParser.parse(data) {
+                        case .failed:
+                            self.finish(.failure(ModelConnectionValidationError.protocolRejected))
+                        case .ready, .partial, .completed:
+                            self.finish(.success(()))
+                        }
                     }
                 } catch {
                     self.finish(.failure(ModelConnectionValidationError.invalidResponse))

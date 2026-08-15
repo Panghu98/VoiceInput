@@ -9,6 +9,7 @@ let package = Package(
         .executable(name: "VoiceInput", targets: ["VoiceInput"]),
         .executable(name: "VoiceInputCoreTests", targets: ["VoiceInputCoreTests"]),
         .executable(name: "VoiceInputRewriteIntegrationTests", targets: ["VoiceInputRewriteIntegrationTests"]),
+        .executable(name: "VoiceInputDoubaoASRIntegrationTests", targets: ["VoiceInputDoubaoASRIntegrationTests"]),
     ],
     targets: [
         .target(name: "VoiceInputCore"),
@@ -25,6 +26,11 @@ let package = Package(
             name: "VoiceInputRewriteIntegrationTests",
             dependencies: ["VoiceInputCore"],
             path: "Tests/VoiceInputRewriteIntegrationTests"
+        ),
+        .executableTarget(
+            name: "VoiceInputDoubaoASRIntegrationTests",
+            dependencies: ["VoiceInputCore"],
+            path: "Tests/VoiceInputDoubaoASRIntegrationTests"
         ),
     ],
     swiftLanguageModes: [.v5]

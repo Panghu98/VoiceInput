@@ -520,6 +520,19 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         invalidateValidation(stage)
     }
 
+    func selectASRModel(_ model: ASRModel) {
+        let current = ASRModelConnectionConfiguration(
+            model: draftASR,
+            baseURL: draftEndpoints.asrBaseURL,
+            apiKey: pendingASRAPIKey
+        )
+        let switched = ASRModelSwitchPolicy.switching(from: current, to: model)
+        draftASR = switched.model
+        draftEndpoints.asrBaseURL = switched.baseURL
+        pendingASRAPIKey = switched.apiKey
+        modelConfigurationDidChange(.asr)
+    }
+
     func validationState(for stage: ModelStage) -> ModelConnectionValidationState {
         modelValidationStates[stage] ?? .idle
     }
@@ -533,7 +546,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             if stage == .asr {
                 _ = try ModelValidationRequestBuilder.asrRequest(
                     baseURL: baseURL,
-                    modelID: modelID,
+                    model: draftASR,
                     apiKey: apiKey
                 )
             } else {
