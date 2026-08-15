@@ -381,7 +381,7 @@ final class RewriteClient {
         let startedAt = ContinuousClock.now
         let request = try RewriteRequestBuilder.request(
             baseURL: configuration.baseURL,
-            modelID: configuration.model.rawValue,
+            model: configuration.model,
             apiKey: configuration.apiKey,
             rawText: rawText,
             writingMode: preferences.writingMode,

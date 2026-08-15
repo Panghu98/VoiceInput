@@ -39,9 +39,12 @@ final class ModelConnectionValidator: ModelConnectionValidating {
             )
             try await WebSocketSessionProbe().connect(using: request)
         case .rewrite:
+            guard let model = RewriteModel(rawValue: modelID) else {
+                throw ModelConnectionValidationError.invalidResponse
+            }
             let request = try ModelValidationRequestBuilder.rewriteRequest(
                 baseURL: baseURL,
-                modelID: modelID,
+                model: model,
                 apiKey: apiKey
             )
             do {

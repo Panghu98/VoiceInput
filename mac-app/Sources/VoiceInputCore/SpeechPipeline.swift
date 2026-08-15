@@ -361,7 +361,7 @@ public enum RewriteSemanticPreserver {
 public enum RewriteRequestBuilder {
     public static func request(
         baseURL: String,
-        modelID: String,
+        model: RewriteModel,
         apiKey: String,
         rawText: String,
         writingMode: WritingMode,
@@ -414,9 +414,8 @@ public enum RewriteRequestBuilder {
         grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
         原始转写：\(rawText)
         """
-        let body: [String: Any] = [
-            "model": modelID,
-            "enable_thinking": false,
+        var body: [String: Any] = [
+            "model": model.rawValue,
             "messages": [
                 ["role": "system", "content": "输出合法 JSON，不要使用 Markdown 代码块。"],
                 ["role": "user", "content": prompt],
@@ -425,6 +424,12 @@ public enum RewriteRequestBuilder {
             "temperature": 0,
             "stream": false,
         ]
+        switch model.requestProtocol {
+        case .doubaoChatCompletions:
+            body["thinking"] = ["type": "disabled"]
+        case .qwenChatCompletions:
+            body["enable_thinking"] = false
+        }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")

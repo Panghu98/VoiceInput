@@ -253,10 +253,7 @@ struct SettingsView: View {
     private var rewriteModelBinding: Binding<RewriteModel> {
         Binding(
             get: { model.draftRewrite },
-            set: {
-                model.draftRewrite = $0
-                model.modelConfigurationDidChange(.rewrite)
-            }
+            set: { model.selectRewriteModel($0) }
         )
     }
 

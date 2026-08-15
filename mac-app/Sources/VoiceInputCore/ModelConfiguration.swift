@@ -19,18 +19,45 @@ public enum ASRModel: String, CaseIterable, Codable, Identifiable, Sendable {
 }
 
 public enum RewriteModel: String, CaseIterable, Codable, Identifiable, Sendable {
+    case doubaoSeed20Mini = "doubao-seed-2-0-mini-260428"
     case qwenPlus = "qwen-plus"
     case qwenFlash = "qwen-flash"
 
     public var id: String { rawValue }
-    public var provider: String { "阿里云百炼" }
+
+    public var provider: String {
+        switch self {
+        case .doubaoSeed20Mini: "火山方舟"
+        case .qwenPlus, .qwenFlash: "阿里云百炼"
+        }
+    }
+
+    public var defaultBaseURL: String {
+        switch self {
+        case .doubaoSeed20Mini: "https://ark.cn-beijing.volces.com/api/v3"
+        case .qwenPlus, .qwenFlash: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        }
+    }
+
+    public var requestProtocol: RewriteRequestProtocol {
+        switch self {
+        case .doubaoSeed20Mini: .doubaoChatCompletions
+        case .qwenPlus, .qwenFlash: .qwenChatCompletions
+        }
+    }
 
     public var displayName: String {
         switch self {
+        case .doubaoSeed20Mini: "豆包 Seed 2.0 Mini"
         case .qwenPlus: "千问 Plus"
         case .qwenFlash: "千问 Flash"
         }
     }
+}
+
+public enum RewriteRequestProtocol: Sendable {
+    case doubaoChatCompletions
+    case qwenChatCompletions
 }
 
 public struct ModelConfiguration: Equatable, Sendable {
@@ -44,6 +71,6 @@ public struct ModelConfiguration: Equatable, Sendable {
 
     public static let `default` = ModelConfiguration(
         asr: .qwen3ASRFlashRealtime,
-        rewrite: .qwenFlash
+        rewrite: .doubaoSeed20Mini
     )
 }

@@ -52,7 +52,7 @@ public enum ModelValidationRequestBuilder {
 
     public static func rewriteRequest(
         baseURL: String,
-        modelID: String,
+        model: RewriteModel,
         apiKey: String
     ) throws -> URLRequest {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -68,14 +68,19 @@ public enum ModelValidationRequestBuilder {
         components.path = path
         guard let url = components.url else { throw ModelValidationRequestError.invalidRewriteURL }
 
-        let body: [String: Any] = [
-            "model": modelID,
+        var body: [String: Any] = [
+            "model": model.rawValue,
             "messages": [["role": "user", "content": "ping"]],
-            "enable_thinking": false,
             "max_tokens": 1,
             "temperature": 0,
             "stream": false,
         ]
+        switch model.requestProtocol {
+        case .doubaoChatCompletions:
+            body["thinking"] = ["type": "disabled"]
+        case .qwenChatCompletions:
+            body["enable_thinking"] = false
+        }
         var request = URLRequest(url: url, timeoutInterval: 15)
         request.httpMethod = "POST"
         request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")

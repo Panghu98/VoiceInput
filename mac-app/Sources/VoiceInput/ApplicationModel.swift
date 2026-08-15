@@ -520,6 +520,19 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         invalidateValidation(stage)
     }
 
+    func selectRewriteModel(_ model: RewriteModel) {
+        let saved = RewriteModelConnectionConfiguration(
+            model: savedConfiguration.rewrite,
+            baseURL: savedEndpoints.rewriteBaseURL,
+            apiKey: savedRewriteAPIKey
+        )
+        let selected = RewriteModelSwitchPolicy.configuration(selecting: model, saved: saved)
+        draftRewrite = selected.model
+        draftEndpoints.rewriteBaseURL = selected.baseURL
+        pendingRewriteAPIKey = selected.apiKey
+        modelConfigurationDidChange(.rewrite)
+    }
+
     func validationState(for stage: ModelStage) -> ModelConnectionValidationState {
         modelValidationStates[stage] ?? .idle
     }
@@ -539,7 +552,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             } else {
                 _ = try ModelValidationRequestBuilder.rewriteRequest(
                     baseURL: baseURL,
-                    modelID: modelID,
+                    model: draftRewrite,
                     apiKey: apiKey
                 )
             }
