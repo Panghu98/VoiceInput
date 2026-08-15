@@ -367,6 +367,25 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Fn 固定为按键切换，按一次开始，再按一次结束")
             }
+            if model.shouldShowShortcutRestartNotice {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Label(model.shortcutRestartNoticeMessage, systemImage: "exclamationmark.circle")
+                        .font(SettingsTypography.supporting)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 12)
+                    Button(model.shortcutRestartActionTitle) {
+                        model.restartApplication()
+                    }
+                    .font(SettingsTypography.supporting)
+                    .disabled(model.isAccessibilityPermissionActionDisabled)
+                    .accessibilityLabel(model.shortcutRestartActionTitle)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    "\(model.shortcutRestartNoticeMessage)，\(model.shortcutRestartActionTitle)"
+                )
+            }
             if !model.shortcutError.isEmpty {
                 HStack {
                     Label(model.shortcutError, systemImage: "exclamationmark.triangle")
@@ -440,14 +459,15 @@ struct SettingsView: View {
             Divider()
             settingsRow(
                 title: "辅助功能",
-                detail: model.isAccessibilityAuthorized
-                    ? "可监听 Fn 并写入其他应用"
-                    : "需要辅助功能权限"
+                detail: model.accessibilityPermissionDetail
             ) {
-                Button(model.isAccessibilityAuthorized ? "重新检查" : "授权辅助功能") {
-                    if model.isAccessibilityAuthorized { model.refreshSystemStates() }
-                    else { model.requestShortcutAccessibilityPermission() }
+                Button(model.accessibilityPermissionActionTitle) {
+                    model.performAccessibilityPermissionAction()
                 }
+                .disabled(model.isAccessibilityPermissionActionDisabled)
+                .accessibilityLabel(
+                    "辅助功能，\(model.accessibilityPermissionDetail)，\(model.accessibilityPermissionActionTitle)"
+                )
             }
         }
     }

@@ -36,6 +36,82 @@ tests.check(ShortcutConfiguration.functionKey.isStandaloneFunctionKey, "UT-026 �
 tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-026 普通组合键不误判为 Fn")
 tests.check(ShortcutConfiguration.default == .functionKey, "UT-032 全新偏好默认使用单独 Fn")
 tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-032 普通组合键继续使用全局组合键路径")
+
+var initialAuthorizedRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: true)
+tests.check(
+    initialAuthorizedRestart.updateAuthorization(true) == .none
+        && initialAuthorizedRestart.state == .notRequired,
+    "UT-060 启动时已授权不触发重启提示"
+)
+
+var permissionRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: false)
+tests.check(
+    permissionRestart.updateAuthorization(false) == .none,
+    "UT-060 仍未授权不触发重启提示"
+)
+tests.check(
+    permissionRestart.updateAuthorization(true) == .presentAlert
+        && permissionRestart.state == .promptRequired,
+    "UT-060 未授权变为已授权触发一次重启提示"
+)
+tests.check(
+    permissionRestart.updateAuthorization(true) == .none,
+    "UT-060 重复刷新已授权状态不重复提示"
+)
+permissionRestart.deferRestart()
+tests.check(
+    permissionRestart.state == .pending
+        && permissionRestart.updateAuthorization(true) == .none,
+    "UT-061 选择稍后保留待重启且不重复提示"
+)
+tests.check(
+    permissionRestart.shouldShowShortcutRestartNotice(isStandaloneFunctionKey: true)
+        && !permissionRestart.shouldShowShortcutRestartNotice(isStandaloneFunctionKey: false),
+    "UT-064 只有单独 Fn 显示待重启提醒"
+)
+tests.check(
+    permissionRestart.beginRestart() == .launchApplication
+        && permissionRestart.state == .restarting,
+    "UT-062 立即重启先请求启动新实例"
+)
+tests.check(
+    permissionRestart.beginRestart() == .none,
+    "UT-062 重启发起中阻止重复请求"
+)
+tests.check(
+    permissionRestart.completeRestart(succeeded: true) == .terminateCurrentApplication,
+    "UT-062 新实例发起成功后才请求退出旧实例"
+)
+
+var failedRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: false)
+_ = failedRestart.updateAuthorization(true)
+_ = failedRestart.beginRestart()
+tests.check(
+    failedRestart.completeRestart(succeeded: false) == .none
+        && failedRestart.state == .failed,
+    "UT-063 新实例发起失败时保留当前实例"
+)
+tests.check(
+    failedRestart.beginRestart() == .launchApplication,
+    "UT-063 重启失败后可以重试"
+)
+
+var reauthorizationRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: false)
+_ = reauthorizationRestart.updateAuthorization(true)
+reauthorizationRestart.deferRestart()
+tests.check(
+    reauthorizationRestart.updateAuthorization(false) == .none
+        && reauthorizationRestart.state == .notRequired
+        && reauthorizationRestart.updateAuthorization(true) == .presentAlert,
+    "UT-060 权限撤销后重新授权可再次提示"
+)
+
+let relaunchedAuthorizedRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: true)
+tests.check(
+    relaunchedAuthorizedRestart.state == .notRequired,
+    "UT-061 新进程已授权启动不会继承待重启状态"
+)
+
 tests.check(CrossApplicationTextInsertionOutcome.inserted.didWriteIntoTarget, "UT-032 AX 直写标记为已写入目标")
 tests.check(CrossApplicationTextInsertionOutcome.pasted.didWriteIntoTarget, "UT-053 定向粘贴标记为已写入目标")
 tests.check(CrossApplicationTextInsertionOutcome.typed.didWriteIntoTarget, "UT-032 定向 Unicode 输入标记为已写入目标")
