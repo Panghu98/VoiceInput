@@ -31,7 +31,7 @@ updated_at: 2026-08-14
 
 | 依赖 | 用途 | 环境 / 端点 | 账号或数据 | 权限 | 所需变量 / 配置 | 敏感性 | 确认状态 | 副作用与清理 | 用例 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 火山引擎豆包语音 | 豆包真实协议与转写 | `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async` | 新版控制台 API Key；运行时生成固定中文语音 | 必须开通 `volc.seedasr.sauc.duration` | `VOICEINPUT_DOUBAO_ASR_API_KEY`；非敏感默认地址和资源 ID 固化在脚本 | Key、音频、转写敏感 | 未确认；当前阻塞 API-013、UI-064 | 少量计费额度；会话结束；临时音频删除；无远端持久数据 | API-013、UI-064 |
+| 火山引擎豆包语音 | 豆包真实协议与转写 | `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async` | 新版控制台 API Key；运行时生成固定中文语音 | 已开通 `volc.seedasr.sauc.duration` | `VOICEINPUT_DOUBAO_ASR_API_KEY`；非敏感默认地址和资源 ID 固化在脚本 | Key、音频、转写敏感 | 已确认；API-013 与正式连接验证通过 | 少量计费额度；会话结束；临时音频删除；无远端持久数据 | API-013、UI-064 |
 | DashScope Realtime ASR | 千问回归 | 生产配置 WSS | 本机现有配置 | 既有模型权限 | `~/Library/Application Support/VoiceInput/model-config.json` | Key、音频、正文敏感 | 已确认 | 会话结束，无持久副作用 | API-014 |
 | DashScope 改写 | reasoning 与结构回归 | 生产 HTTPS | 现有固定非敏感测试文本 | 既有模型权限 | `.env.integration.local` 现有 `VOICEINPUT_*` 文本变量 | Key 与正文敏感 | 已确认 | 无持久副作用 | API-015 |
 | macOS 图形、麦克风与音频 | 设置和真实输入 | 当前登录会话、正式安装包 | 运行时固定非敏感语音 | 麦克风、辅助功能；不改 TCC | 无 | 截图和音频敏感 | 已确认；豆包 Key 仍阻塞真实输入 | 退出 App、停止播放、删除临时音频 | UI-063 至 UI-065 |

@@ -4,8 +4,8 @@ requirements:
   - REQ-001
   - REQ-002
   - REQ-003
-status: 已批准
-updated_at: 2026-08-15
+status: 完成
+updated_at: 2026-08-16
 ---
 
 # 豆包 Seed 2.0 Mini 技术设计
@@ -31,8 +31,8 @@ updated_at: 2026-08-15
 
 | 协议类型 | 模型 | 关闭思考字段 |
 | --- | --- | --- |
-| `qwenChatCompletions` | 千问 Plus / Flash | `enable_thinking: false` |
-| `doubaoChatCompletions` | 豆包 Seed 2.0 Mini | `thinking: {"type":"disabled"}` |
+| `qwenChatCompletions` | 千问 Plus / Flash | `enable_thinking: false`；保持既有四字段提示词与排版规则 |
+| `doubaoChatCompletions` | 豆包 Seed 2.0 Mini | `thinking: {"type":"disabled"}`；明确四字段类型、空数组规则和等价精简排版规则 |
 
 禁止在同一个请求中同时发送两个提供方的思考字段。响应继续解析 `choices[0].message.content` 中的 JSON，不改变语义守卫和回退链路。
 
@@ -47,6 +47,7 @@ updated_at: 2026-08-15
 ## 4. 性能与失败处理
 
 - 请求仍为单次、非流式调用，不增加重试或二次校验。
+- 性能入口像正式 `RewriteClient` 一样在顺序请求间复用同一个 `URLSession`，不把每个样本重复 TLS 建连的额外抖动算入模型 RT。
 - 关闭思考以减少首包和完整响应时间；20 秒仅是网络超时上限，不代表性能验收线。
 - HTTP、响应格式或语义保护失败时沿用现有错误和原声回退。
 - 约 1 秒目标必须由真实火山方舟请求统计验证；缺少 API Key 时报告阻塞。

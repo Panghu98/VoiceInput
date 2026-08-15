@@ -187,7 +187,8 @@ private func preservesOrder(_ tokens: [String], in text: String) -> Bool {
 private func executeProbe(
     configuration: LocalModelConfiguration.RewriteStage,
     input: String,
-    protectedTokens: [String]
+    protectedTokens: [String],
+    session: URLSession
 ) async throws -> ProbeResponse {
     guard let model = RewriteModel(rawValue: configuration.model) else {
         throw IntegrationProbeError.invalidConfiguration
@@ -217,12 +218,6 @@ private func executeProbe(
     }
 
     let startedAt = ContinuousClock.now
-    let sessionConfiguration = URLSessionConfiguration.ephemeral
-    sessionConfiguration.timeoutIntervalForRequest = 20
-    sessionConfiguration.timeoutIntervalForResource = 20
-    let session = URLSession(configuration: sessionConfiguration)
-    defer { session.invalidateAndCancel() }
-
     let (data, response) = try await session.data(for: request)
     guard let http = response as? HTTPURLResponse else { throw IntegrationProbeError.invalidHTTPResponse }
     guard (200...299).contains(http.statusCode) else { throw IntegrationProbeError.httpStatus(http.statusCode) }
@@ -233,7 +228,30 @@ private func executeProbe(
         let message = choices.first?["message"] as? [String: Any],
         let content = message["content"] as? String,
         let contentData = content.data(using: .utf8),
-        let resultObject = try JSONSerialization.jsonObject(with: contentData) as? [String: Any],
+        let resultObject = try JSONSerialization.jsonObject(with: contentData) as? [String: Any]
+    else {
+        print("API 响应诊断：envelope/message/content 或 JSON 对象结构无效；未输出正文")
+        throw IntegrationProbeError.invalidResponseSchema
+    }
+    func sanitizedJSONType(_ value: Any?) -> String {
+        guard let value else { return "missing" }
+        switch value {
+        case is String: return "string"
+        case is Bool: return "bool"
+        case is [Any]: return "array"
+        case is [String: Any]: return "object"
+        case is NSNull: return "null"
+        case is NSNumber: return "number"
+        default: return "other"
+        }
+    }
+    let fieldTypes = [
+        "rewritten_text": sanitizedJSONType(resultObject["rewritten_text"]),
+        "removed_tokens": sanitizedJSONType(resultObject["removed_tokens"]),
+        "grammar_valid": sanitizedJSONType(resultObject["grammar_valid"]),
+        "grammar_issues": sanitizedJSONType(resultObject["grammar_issues"]),
+    ]
+    guard
         let rawRewrittenText = resultObject["rewritten_text"] as? String,
         !rawRewrittenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
         let removedTokens = resultObject["removed_tokens"] as? [Any],
@@ -241,7 +259,10 @@ private func executeProbe(
         resultObject["grammar_valid"] is Bool,
         let grammarIssues = resultObject["grammar_issues"] as? [Any],
         grammarIssues.allSatisfy({ $0 is String })
-    else { throw IntegrationProbeError.invalidResponseSchema }
+    else {
+        print("API 响应诊断：content_chars=\(content.count) keys=\(resultObject.keys.sorted()) field_types=\(fieldTypes)；未输出正文")
+        throw IntegrationProbeError.invalidResponseSchema
+    }
 
     let productionResult = try RewriteRequestBuilder.parseResponse(data, sourceText: input)
     let rewrittenText = productionResult.rewrittenText
@@ -277,9 +298,16 @@ private func runLegacyProbe(
 ) async throws {
     let input = try requireText(from: environment, key: "VOICEINPUT_INTEGRATION_TEXT")
     let protectedTokens = try tokens(from: environment, key: "VOICEINPUT_INTEGRATION_PROTECTED_TOKENS")
+    let session = makeProbeSession()
+    defer { session.invalidateAndCancel() }
     print("\(caseID) 输入：model=\(configuration.model) chars=\(input.count) protected=\(protectedTokens.count)")
     print("\(caseID) 预期：HTTP 2xx；四字段 JSON；reasoning 为空；全部保护词保留")
-    let response = try await executeProbe(configuration: configuration, input: input, protectedTokens: protectedTokens)
+    let response = try await executeProbe(
+        configuration: configuration,
+        input: input,
+        protectedTokens: protectedTokens,
+        session: session
+    )
     print("✓ \(caseID) HTTP \(response.httpStatus)")
     print("✓ \(caseID) 请求使用模型对应的关闭思考字段")
     print("✓ \(caseID) 四字段结构与生产解析通过")
@@ -294,6 +322,13 @@ private func percentile(_ percentage: Int, values: [Int64]) -> Int64 {
     return sorted[nearestRank - 1]
 }
 
+private func makeProbeSession() -> URLSession {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = 20
+    configuration.timeoutIntervalForResource = 20
+    return URLSession(configuration: configuration)
+}
+
 private func runPerformanceProbe(
     configuration: LocalModelConfiguration.RewriteStage,
     environment: [String: String],
@@ -303,6 +338,8 @@ private func runPerformanceProbe(
     let protectedTokens = try tokens(from: environment, key: "VOICEINPUT_INTEGRATION_PROTECTED_TOKENS")
     print("PERF-001 输入：model=\(configuration.model) chars=\(input.count) protected=\(protectedTokens.count) iterations=\(iterations)")
     print("PERF-001 目标：p50 <= 800 ms；p95 <= 1200 ms；全部请求满足结构与语义约束")
+    let session = makeProbeSession()
+    defer { session.invalidateAndCancel() }
     let totalStartedAt = ContinuousClock.now
     var durations: [Int64] = []
     durations.reserveCapacity(iterations)
@@ -310,7 +347,8 @@ private func runPerformanceProbe(
         let response = try await executeProbe(
             configuration: configuration,
             input: input,
-            protectedTokens: protectedTokens
+            protectedTokens: protectedTokens,
+            session: session
         )
         durations.append(response.durationMilliseconds)
         print("✓ PERF-001 sample=\(index) HTTP=\(response.httpStatus) duration_ms=\(response.durationMilliseconds)")
@@ -382,13 +420,20 @@ private func runFormattingProbe(
         FormattingCase(kind: .unordered, textKey: "VOICEINPUT_FORMAT_UNORDERED_TEXT", tokensKey: "VOICEINPUT_FORMAT_UNORDERED_TOKENS", leadInKey: "VOICEINPUT_FORMAT_UNORDERED_LEAD_IN"),
         FormattingCase(kind: .single, textKey: "VOICEINPUT_FORMAT_SINGLE_TEXT", tokensKey: "VOICEINPUT_FORMAT_SINGLE_TOKENS", leadInKey: nil),
     ]
+    let session = makeProbeSession()
+    defer { session.invalidateAndCancel() }
     let totalStartedAt = ContinuousClock.now
     for formattingCase in cases {
         let input = try requireText(from: environment, key: formattingCase.textKey)
         let protectedTokens = try tokens(from: environment, key: formattingCase.tokensKey)
         let expectedLeadIn = try formattingCase.leadInKey.map { try requireText(from: environment, key: $0) }
         print("API-004 输入：kind=\(formattingCase.kind.rawValue) model=\(configuration.model) chars=\(input.count) protected=\(protectedTokens.count)")
-        let response = try await executeProbe(configuration: configuration, input: input, protectedTokens: protectedTokens)
+        let response = try await executeProbe(
+            configuration: configuration,
+            input: input,
+            protectedTokens: protectedTokens,
+            session: session
+        )
         if formattingCase.kind == .ordered {
             print(
                 "API-004 ordered 生产诊断：semantic_guard_applied=\(response.semanticGuardApplied) lead_in_present=\(expectedLeadIn.map(response.rewrittenText.contains) ?? false) numeric_markers=\([1, 2, 3].map { response.rewrittenText.contains("\($0).") }) spoken_markers=\(["第一", "第二", "第三"].map(response.rewrittenText.contains))"

@@ -5,8 +5,8 @@ requirements:
   - REQ-002
   - REQ-003
   - REQ-004
-status: 实施中
-updated_at: 2026-08-15
+status: 完成
+updated_at: 2026-08-16
 ---
 
 # 豆包 ASR 配置与模型具体名称实施任务
@@ -74,14 +74,14 @@ updated_at: 2026-08-15
   - 修改：`mac-app/Tests/VoiceInputCoreTests/main.swift`
   - 验证入口：`swift run --package-path mac-app -c release VoiceInputCoreTests`
 
-- [ ] `TEST-002` 执行真实模型回归
+- [x] `TEST-002` 执行真实模型回归
   - 需求：REQ-001、REQ-002、REQ-004
   - 依赖：BE-001 至 BE-003
   - 设计：`test.md` API-013 至 API-015
   - 报告：`test-report.md`
   - 验证：豆包缺少确认时记阻塞；千问 ASR 与改写必须新鲜回归
 
-- [ ] `TEST-003` 使用 Computer Use 验证正式安装包
+- [x] `TEST-003` 使用 Computer Use 验证正式安装包
   - 需求：REQ-001 至 REQ-004
   - 依赖：FE-001、BE-002、INT-001
   - 设计：`test.md` UI-063 至 UI-065
@@ -100,9 +100,8 @@ updated_at: 2026-08-15
 ## 当前状态
 
 - 产品、交互、技术和测试契约已固定。
-- 当前工作区：独立分支 `codex/feat-doubao-asr-models`，已同步到 `origin/main` 的 `f9c689c`。
+- 当前工作区：整合分支 `codex/integrate-doubao-accessibility`，基线为 `origin/main@f9c689c`。
 - 豆包真实依赖：已从本机生产配置确认小时版模型和非空 Key，并通过仅存于受限临时目录的运行时环境文件执行 API-013；临时文件已自动清理。
-- 已完成核心协议、运行时分派、连接验证、模型列表和真实豆包测试入口；核心测试 220/220 通过，完整 App 与集成测试目标可编译。
-- API-013 已真实通过：初始化响应 `227ms`、最终结果 `2742ms`、最终文本 `9` 个字符；全程未输出 Key、音频或正文。API-014 千问 ASR 与 API-015 千问 Flash 先前已通过，合并构建仍需新鲜回归。
-- UI-063 已通过真实 AX 窗口验证，但截图能力不可用；UI-064 留待合并后的正式安装包执行。
-- 用户解锁登录钥匙串后，稳定签名、发布验证、ZIP 解包验证、正式安装及三方 SHA-256 一致性均已通过；当前正式安装版本为 `0.1.18 (19)`。
+- 最终整合核心测试 `249/249` 通过；API-013 初始化 `220ms`、总耗时 `2786ms`、最终 `9` 个字符。
+- 最终正式安装包模型页显示豆包小时版 ASR 已保存且连接可用；证据已保存并内联报告。
+- 稳定签名、发布验证、ZIP 解包、正式安装及三方 SHA-256 一致性均已通过；当前版本为 `0.1.20 (21)`。

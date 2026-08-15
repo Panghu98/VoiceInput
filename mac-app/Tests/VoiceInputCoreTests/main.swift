@@ -873,6 +873,13 @@ tests.check(
 )
 let processingBodyObject = try JSONSerialization.jsonObject(with: processingRequest.httpBody ?? Data()) as? [String: Any]
 let processingResponseFormat = processingBodyObject?["response_format"] as? [String: Any]
+let processingMessages = processingBodyObject?["messages"] as? [[String: String]]
+let processingPrompt = processingMessages?.compactMap { $0["content"] }.joined(separator: "\n") ?? ""
+tests.check(
+    processingPrompt.contains("字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues")
+        && !processingPrompt.contains("grammar_issues 必须是字符串数组"),
+    "UT-054 千问正式改写保持既有四字段提示词"
+)
 tests.check(processingBodyObject?["enable_thinking"] as? Bool == false, "UT-038 正式改写显式关闭千问思考模式")
 tests.check(processingBodyObject?["thinking"] == nil, "UT-054 千问正式改写不发送豆包思考字段")
 tests.check(processingBodyObject?["temperature"] as? Int == 0, "UT-038 关闭思考后保持确定性温度")
@@ -888,6 +895,22 @@ let doubaoProcessingRequest = try RewriteRequestBuilder.request(
 )
 let doubaoProcessingBody = try JSONSerialization.jsonObject(with: doubaoProcessingRequest.httpBody ?? Data()) as? [String: Any]
 let doubaoProcessingThinking = doubaoProcessingBody?["thinking"] as? [String: Any]
+let doubaoProcessingMessages = doubaoProcessingBody?["messages"] as? [[String: String]]
+let doubaoProcessingPrompt = doubaoProcessingMessages?.compactMap { $0["content"] }.joined(separator: "\n") ?? ""
+tests.check(
+    doubaoProcessingPrompt.contains("rewritten_text 必须是非空字符串")
+        && doubaoProcessingPrompt.contains("removed_tokens 必须是字符串数组")
+        && doubaoProcessingPrompt.contains("grammar_valid 必须是布尔值")
+        && doubaoProcessingPrompt.contains("grammar_issues 必须是字符串数组")
+        && doubaoProcessingPrompt.contains("没有内容时返回空数组 []"),
+    "UT-054 豆包正式改写提示词固定四字段类型与空数组规则"
+)
+tests.check(
+    doubaoProcessingPrompt.contains("只在关系明确时采用最小结构")
+        && doubaoProcessingPrompt.contains("不新增标题、事实、事项")
+        && !doubaoProcessingPrompt.contains("尤其不得删除其中的目的、动作、范围、对象、数量和条件"),
+    "UT-054 豆包正式改写使用等价精简排版规则"
+)
 tests.check(
     doubaoProcessingThinking?["type"] as? String == "disabled"
         && doubaoProcessingBody?["enable_thinking"] == nil,

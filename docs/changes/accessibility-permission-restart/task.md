@@ -7,7 +7,7 @@ requirements:
   - REQ-004
   - REQ-005
 status: 完成
-updated_at: 2026-08-15
+updated_at: 2026-08-16
 ---
 
 # 辅助功能授权完成后的重启提示实施任务
@@ -83,3 +83,10 @@ updated_at: 2026-08-15
   - 文件：更新 `test-report.md`，可用时创建 `evidence/UI-063-physical-fn-after-restart.png`
   - 测试：UI-063
   - 验证：用户在其他应用前台手按物理 Fn，正式安装包出现录音浮层或明确门禁；取消后无音频、正文、历史和统计副作用
+
+## 整合发布复验
+
+- 最终整合分支：`codex/integrate-doubao-accessibility`。
+- 正式版本：`0.1.20 (21)`；核心测试 `249 通过，0 失败`。
+- `/Applications/VoiceInput.app` 系统页显示辅助功能“可监听 Fn 并写入其他应用”，没有待重启状态；版本显示 `0.1.20 (21)`。
+- 最终 ZIP、稳定签名、发布验证和三方主程序 SHA-256 一致性通过。
