@@ -25,8 +25,8 @@ bundle_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST_PAT
 multiple_instances=$(/usr/libexec/PlistBuddy -c 'Print :LSMultipleInstancesProhibited' "$PLIST_PATH" 2>/dev/null || true)
 icon_file=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$PLIST_PATH" 2>/dev/null || true)
 
-[[ "$short_version" == "0.1.17" ]] || fail "CFBundleShortVersionString 不是 0.1.17"
-[[ "$bundle_version" == "18" ]] || fail "CFBundleVersion 不是 18"
+[[ "$short_version" == "0.1.19" ]] || fail "CFBundleShortVersionString 不是 0.1.19"
+[[ "$bundle_version" == "20" ]] || fail "CFBundleVersion 不是 20"
 [[ "$multiple_instances" == "true" ]] || fail "未声明 LSMultipleInstancesProhibited=true"
 [[ "$icon_file" == "VoiceInput.icns" ]] || fail "CFBundleIconFile 未指向 VoiceInput.icns"
 [[ -f "$ICON_PATH" ]] || fail "发布包未携带 VoiceInput.icns"

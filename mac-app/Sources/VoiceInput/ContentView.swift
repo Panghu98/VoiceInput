@@ -59,7 +59,37 @@ struct ContentView: View {
             }
         }
         .animation(.easeOut(duration: 0.16), value: model.feedbackMessage)
-        .onExitCommand { model.handleEscape() }
+        .onExitCommand {
+            if model.accessibilityRestartAlert != nil {
+                model.deferAccessibilityRestart()
+            } else {
+                model.handleEscape()
+            }
+        }
+        .alert(item: $model.accessibilityRestartAlert) { alert in
+            switch alert {
+            case .restartRequired:
+                Alert(
+                    title: Text("辅助功能权限已开启"),
+                    message: Text("需要重启声流，Fn 全局快捷键才能稳定生效。重启前请先保存正在编辑的设置。"),
+                    primaryButton: .default(Text("立即重启")) {
+                        model.restartApplication()
+                    },
+                    secondaryButton: .cancel(Text("稍后")) {
+                        model.deferAccessibilityRestart()
+                    }
+                )
+            case .restartFailed:
+                Alert(
+                    title: Text("未能重新打开声流"),
+                    message: Text("当前应用仍在运行。你可以重试重启，或稍后从系统页再次操作。"),
+                    primaryButton: .default(Text("重试重启")) {
+                        model.restartApplication()
+                    },
+                    secondaryButton: .cancel(Text("稍后"))
+                )
+            }
+        }
     }
 
     private func navigationRow(_ page: AppPage) -> some View {
