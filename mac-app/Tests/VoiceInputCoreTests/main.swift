@@ -192,8 +192,48 @@ tests.check(ModelEndpointConfiguration.isValidBaseURL(endpointConfiguration.asrB
 tests.check(ModelEndpointConfiguration.isValidBaseURL(endpointConfiguration.rewriteBaseURL), "UT-017 接受 https 改写地址")
 tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://example.com"), "UT-017 拒绝不安全 http 地址")
 tests.check(!ModelEndpointConfiguration.isValidBaseURL("/relative/path"), "UT-017 拒绝相对地址")
-tests.check(ModelConfiguration.default.rewrite == .qwenFlash, "UT-039 新安装默认使用千问 Flash 改写")
-tests.check(LocalModelConfiguration.default.rewrite.model == .qwenFlash, "UT-039 缺少配置文件时默认使用千问 Flash 改写")
+tests.check(ModelConfiguration.default.rewrite == .doubaoSeed20Mini, "UT-053 新安装默认使用豆包 Seed 2.0 Mini 改写")
+tests.check(LocalModelConfiguration.default.rewrite.model == .doubaoSeed20Mini, "UT-053 缺少配置文件时默认使用豆包 Seed 2.0 Mini 改写")
+tests.check(
+    ModelEndpointConfiguration.default.rewriteBaseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL,
+    "UT-053 全新端点配置与默认豆包模型一致"
+)
+tests.check(RewriteModel.doubaoSeed20Mini.provider == "火山方舟", "UT-053 豆包模型展示火山方舟提供方")
+tests.check(
+    RewriteModel.doubaoSeed20Mini.defaultBaseURL == "https://ark.cn-beijing.volces.com/api/v3",
+    "UT-053 豆包模型使用火山方舟默认地址"
+)
+tests.check(RewriteModel.qwenFlash.provider == "阿里云百炼", "UT-053 千问模型继续展示阿里云百炼提供方")
+let savedQwenRewrite = RewriteModelConnectionConfiguration(
+    model: .qwenFlash,
+    baseURL: "https://saved.example.com/compatible-mode/v1",
+    apiKey: "saved-qwen-key"
+)
+let switchedToDoubao = RewriteModelSwitchPolicy.configuration(
+    selecting: .doubaoSeed20Mini,
+    saved: savedQwenRewrite
+)
+tests.check(
+    switchedToDoubao.model == .doubaoSeed20Mini
+        && switchedToDoubao.baseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL
+        && switchedToDoubao.apiKey.isEmpty,
+    "UT-056 选择未保存豆包模型时使用默认地址并清空跨提供方密钥"
+)
+let switchedBackToQwen = RewriteModelSwitchPolicy.configuration(
+    selecting: .qwenFlash,
+    saved: savedQwenRewrite
+)
+tests.check(switchedBackToQwen == savedQwenRewrite, "UT-056 切回已保存千问模型时恢复地址与密钥")
+let switchedWithinQwen = RewriteModelSwitchPolicy.configuration(
+    selecting: .qwenPlus,
+    saved: savedQwenRewrite
+)
+tests.check(
+    switchedWithinQwen.model == .qwenPlus
+        && switchedWithinQwen.baseURL == savedQwenRewrite.baseURL
+        && switchedWithinQwen.apiKey == savedQwenRewrite.apiKey,
+    "UT-056 同一提供方切换模型时复用兼容地址与密钥"
+)
 
 let localConfigurationRoot = FileManager.default.temporaryDirectory
     .appendingPathComponent("VoiceInputCoreTests.local-config.\(UUID().uuidString)", isDirectory: true)
@@ -529,7 +569,7 @@ tests.check(
 
 let rewriteValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
     baseURL: "https://example.com/compatible-mode/v1/",
-    modelID: "qwen-plus",
+    model: .qwenPlus,
     apiKey: "rewrite-request-key"
 )
 tests.check(rewriteValidationRequest.httpMethod == "POST", "UT-020 改写验证使用 POST")
@@ -539,6 +579,24 @@ let rewriteBody = try JSONSerialization.jsonObject(with: rewriteValidationReques
 tests.check(rewriteBody?["model"] as? String == "qwen-plus", "UT-020 改写验证请求包含模型 ID")
 tests.check(rewriteBody?["max_tokens"] as? Int == 1, "UT-020 改写验证只请求一个 token")
 tests.check(rewriteBody?["enable_thinking"] as? Bool == false, "UT-038 改写验证显式关闭千问思考模式")
+tests.check(rewriteBody?["thinking"] == nil, "UT-055 千问验证不发送豆包思考字段")
+let doubaoValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
+    baseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL,
+    model: .doubaoSeed20Mini,
+    apiKey: "doubao-request-key"
+)
+let doubaoValidationBody = try JSONSerialization.jsonObject(with: doubaoValidationRequest.httpBody ?? Data()) as? [String: Any]
+let doubaoValidationThinking = doubaoValidationBody?["thinking"] as? [String: Any]
+tests.check(
+    doubaoValidationRequest.url?.path == "/api/v3/chat/completions"
+        && doubaoValidationBody?["model"] as? String == RewriteModel.doubaoSeed20Mini.rawValue,
+    "UT-055 豆包验证使用火山方舟 Chat Completions 地址和固定模型 ID"
+)
+tests.check(
+    doubaoValidationThinking?["type"] as? String == "disabled"
+        && doubaoValidationBody?["enable_thinking"] == nil,
+    "UT-055 豆包验证只发送火山方舟关闭思考字段"
+)
 let validRewriteResponse = Data(#"{"id":"chatcmpl-test","object":"chat.completion","choices":[]}"#.utf8)
 let invalidRewriteResponse = Data(#"{"ok":true}"#.utf8)
 tests.check(ModelValidationRequestBuilder.isValidRewriteResponse(validRewriteResponse), "UT-020 接受真实 chat.completion 响应结构")
@@ -702,7 +760,7 @@ let validGrammarInput = GrammarInputValidator.validate("嗯，我今天去过北
 tests.check(validGrammarInput.isValid, "UT-023 接受正常中文 ASR 文本")
 let processingRequest = try RewriteRequestBuilder.request(
     baseURL: "https://example.com/compatible-mode/v1",
-    modelID: "qwen-plus",
+    model: .qwenPlus,
     apiKey: "rewrite-key",
     rawText: "嗯，我昨天去北京明天回来",
     writingMode: .rewrite,
@@ -732,8 +790,30 @@ tests.check(
 let processingBodyObject = try JSONSerialization.jsonObject(with: processingRequest.httpBody ?? Data()) as? [String: Any]
 let processingResponseFormat = processingBodyObject?["response_format"] as? [String: Any]
 tests.check(processingBodyObject?["enable_thinking"] as? Bool == false, "UT-038 正式改写显式关闭千问思考模式")
+tests.check(processingBodyObject?["thinking"] == nil, "UT-054 千问正式改写不发送豆包思考字段")
 tests.check(processingBodyObject?["temperature"] as? Int == 0, "UT-038 关闭思考后保持确定性温度")
 tests.check(processingResponseFormat?["type"] as? String == "json_object", "UT-038 关闭思考后保持 JSON 对象输出")
+let doubaoProcessingRequest = try RewriteRequestBuilder.request(
+    baseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL,
+    model: .doubaoSeed20Mini,
+    apiKey: "doubao-rewrite-key",
+    rawText: "请把这句口语整理得更清楚",
+    writingMode: .rewrite,
+    grammarValidationEnabled: true,
+    dictionaryWords: []
+)
+let doubaoProcessingBody = try JSONSerialization.jsonObject(with: doubaoProcessingRequest.httpBody ?? Data()) as? [String: Any]
+let doubaoProcessingThinking = doubaoProcessingBody?["thinking"] as? [String: Any]
+tests.check(
+    doubaoProcessingThinking?["type"] as? String == "disabled"
+        && doubaoProcessingBody?["enable_thinking"] == nil,
+    "UT-054 豆包正式改写只发送火山方舟关闭思考字段"
+)
+tests.check(
+    (doubaoProcessingBody?["response_format"] as? [String: Any])?["type"] as? String == "json_object"
+        && doubaoProcessingBody?["stream"] as? Bool == false,
+    "UT-054 豆包正式改写保持结构化非流式单请求"
+)
 let processingResponse = Data(#"{"choices":[{"message":{"content":"{\"rewritten_text\":\"我昨天去了北京，明天回来。\",\"removed_tokens\":[\"嗯\"],\"grammar_valid\":false,\"grammar_issues\":[\"缺少助词和标点\"]}"}}]}"#.utf8)
 let parsedRewrite = try RewriteRequestBuilder.parseResponse(processingResponse)
 tests.check(parsedRewrite.rewrittenText == "我昨天去了北京，明天回来。", "UT-023 解析本次结构化改写正文")

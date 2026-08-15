@@ -19,7 +19,7 @@ public struct ModelEndpointConfiguration: Equatable, Sendable {
 
     public static let `default` = ModelEndpointConfiguration(
         asrBaseURL: "wss://dashscope.aliyuncs.com/api-ws/v1/realtime",
-        rewriteBaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        rewriteBaseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL
     )
 
     public func baseURL(for stage: ModelStage) -> String {
