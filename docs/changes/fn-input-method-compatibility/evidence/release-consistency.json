@@ -1,0 +1,32 @@
+{
+  "dist": {
+    "path": "/Users/panghu/.codex/worktrees/voice-input-fn-global/voice-input/mac-app/dist/VoiceInput.app",
+    "version": "0.1.37",
+    "build": "38",
+    "binary_sha256": "7c9ded8e3698b96480e170561618c64040cbd62ab60e3921a8c2985ec486e048"
+  },
+  "unpacked": {
+    "path": "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-fn-install-check-yudxawd1.noindex/VoiceInput.app",
+    "version": "0.1.37",
+    "build": "38",
+    "binary_sha256": "7c9ded8e3698b96480e170561618c64040cbd62ab60e3921a8c2985ec486e048"
+  },
+  "installed_before": {
+    "path": "/Applications/VoiceInput.app",
+    "version": "0.1.36",
+    "build": "37",
+    "binary_sha256": "bb98a873b899ae3471781b7882533256bcfa634754c0daf0c2e5c4e2e75eaae1"
+  },
+  "archive": {
+    "path": "/Users/panghu/.codex/worktrees/voice-input-fn-global/voice-input/mac-app/dist/VoiceInput-0.1.37-38.zip",
+    "sha256": "8364b840cf656cec20c6b19cd5389ae00fb2cfd27acd9bea2fa122bde6ab4530",
+    "bytes": 1026657
+  },
+  "installed_after": {
+    "path": "/Applications/VoiceInput.app",
+    "version": "0.1.37",
+    "build": "38",
+    "binary_sha256": "7c9ded8e3698b96480e170561618c64040cbd62ab60e3921a8c2985ec486e048"
+  },
+  "verified_at": "2026-09-26T10:39:51.436075+08:00"
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "core-final",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "seconds": 511.22,
+    "exit_code": 0
+  },
+  {
+    "name": "fn-final",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-function-key.sh"
+    ],
+    "seconds": 7.46,
+    "exit_code": 0
+  },
+  {
+    "name": "signing",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "seconds": 0.55,
+    "exit_code": 0
+  },
+  {
+    "name": "release-build",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "seconds": 460.2,
+    "exit_code": 0
+  },
+  {
+    "name": "release-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh"
+    ],
+    "seconds": 0.83,
+    "exit_code": 0
+  }
+]

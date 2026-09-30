@@ -347,6 +347,22 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         hotKey.onEvent = { [weak self] event in
             DispatchQueue.main.async { self?.handleShortcut(event) }
         }
+        hotKey.onFunctionKeyAvailabilityChanged = { [weak self] error in
+            DispatchQueue.main.async {
+                guard let self, self.shortcutConfiguration.isStandaloneFunctionKey else { return }
+                if let error {
+                    self.cancelFunctionKeySelfTest(reason: "listener_unavailable")
+                    self.isShortcutAccessibilityPermissionRequired = !GlobalHotKeyController.isAccessibilityAuthorized
+                    self.functionKeyListenerFeedback = self.isShortcutAccessibilityPermissionRequired
+                        ? .permissionRequired : .unregistered
+                    self.shortcutError = error.localizedDescription
+                } else {
+                    self.isShortcutAccessibilityPermissionRequired = false
+                    self.functionKeyListenerFeedback = .registered(lastDetectedAt: nil)
+                    self.shortcutError = ""
+                }
+            }
+        }
         recordingEscapeMonitor.onEscape = { [weak self] in
             DispatchQueue.main.async { self?.handleEscape() }
         }
@@ -432,6 +448,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             self.accessibilityRestartEscapeMonitor = nil
         }
         hotKey.onEvent = nil
+        hotKey.onFunctionKeyAvailabilityChanged = nil
         hotKey.unregister()
         _ = shortcutMachine.cancel()
     }

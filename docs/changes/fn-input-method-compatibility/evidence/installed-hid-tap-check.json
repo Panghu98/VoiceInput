@@ -1,0 +1,12 @@
+{
+  "checked_at": "2026-09-26T10:38:45.561783+08:00",
+  "command": [
+    "swift",
+    "mac-app/scripts/inspect-function-key.swift",
+    "--expect-hid"
+  ],
+  "elapsed_seconds": 7.001,
+  "exit_code": 0,
+  "stdout": "{\n  \"input_source\" : \"com.tencent.inputmethod.wetype.pinyin\",\n  \"physical_fn_verified\" : false,\n  \"query_status\" : 0,\n  \"secure_input\" : false,\n  \"taps\" : [\n    {\n      \"bundle\" : \"com.panghu.voiceinput\",\n      \"enabled\" : true,\n      \"flags_changed\" : true,\n      \"listen_only\" : true,\n      \"location\" : 0,\n      \"pid\" : 85581\n    },\n    {\n      \"bundle\" : \"com.tencent.inputmethod.wetype\",\n      \"enabled\" : true,\n      \"flags_changed\" : true,\n      \"listen_only\" : false,\n      \"location\" : 0,\n      \"pid\" : 58345\n    }\n  ],\n  \"voiceinput_hid_registered\" : true\n}\n",
+  "stderr": ""
+}
