@@ -18,8 +18,15 @@ private func globalHotKeyHandler(
     return noErr
 }
 
+enum GlobalHotKeyRegistrationState: String {
+    case unregistered
+    case combination
+    case functionKey = "function_key"
+}
+
 final class GlobalHotKeyController {
     var onEvent: ((ShortcutEvent) -> Void)?
+    private(set) var registrationState: GlobalHotKeyRegistrationState = .unregistered
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
     private var globalFunctionKeyMonitor: Any?
@@ -59,9 +66,11 @@ final class GlobalHotKeyController {
         guard status == noErr else {
             throw GlobalHotKeyError.registrationFailed(status)
         }
+        registrationState = .combination
     }
 
     func unregister() {
+        registrationState = .unregistered
         if let hotKeyRef {
             UnregisterEventHotKey(hotKeyRef)
             self.hotKeyRef = nil
@@ -125,6 +134,7 @@ final class GlobalHotKeyController {
             unregister()
             throw GlobalHotKeyError.functionKeyMonitorUnavailable
         }
+        registrationState = .functionKey
     }
 
     private func handleFunctionKeyEvent(_ event: NSEvent) {

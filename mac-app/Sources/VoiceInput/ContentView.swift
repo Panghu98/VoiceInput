@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var model: ApplicationModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationSplitView {
@@ -18,16 +19,17 @@ struct ContentView: View {
                     navigationRow(.system)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 210)
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 9) {
                     Circle()
                         .fill(model.microphoneState == .authorized ? Color.green : Color.orange)
                         .frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("云端模型").font(.caption.weight(.semibold))
+                        Text("云端模型").font(AppTypography.primary)
                         Text(model.isModelConfigurationComplete ? "配置完整" : "待配置")
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(AppTypography.primary).foregroundStyle(.secondary)
                     }
                     Spacer()
                 }
@@ -44,26 +46,58 @@ struct ContentView: View {
             case .system: SettingsView(page: .system)
             }
         }
+        .font(AppTypography.primary)
         .frame(minWidth: 980, minHeight: 700)
         .overlay(alignment: .top) {
             if !model.feedbackMessage.isEmpty {
                 Label(model.feedbackMessage, systemImage: "checkmark.circle.fill")
-                    .font(.callout.weight(.medium))
+                    .font(AppTypography.primary)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(.black.opacity(0.82), in: Capsule())
+                    .background(Color.black, in: Capsule())
                     .padding(.top, 14)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                     .accessibilityLabel(model.feedbackMessage)
             }
         }
-        .animation(.easeOut(duration: 0.16), value: model.feedbackMessage)
-        .onExitCommand { model.handleEscape() }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: model.feedbackMessage)
+        .onExitCommand {
+            if model.accessibilityRestartAlert != nil {
+                model.deferAccessibilityRestart()
+            } else {
+                model.handleEscape()
+            }
+        }
+        .alert(item: $model.accessibilityRestartAlert) { alert in
+            switch alert {
+            case .restartRequired:
+                Alert(
+                    title: Text("重启以启用 Fn"),
+                    message: Text("请先保存设置。"),
+                    primaryButton: .default(Text("立即重启")) {
+                        model.restartApplication()
+                    },
+                    secondaryButton: .cancel(Text("稍后")) {
+                        model.deferAccessibilityRestart()
+                    }
+                )
+            case .restartFailed:
+                Alert(
+                    title: Text("重启失败"),
+                    message: Text("声流仍在运行，可重试或稍后处理。"),
+                    primaryButton: .default(Text("重试重启")) {
+                        model.restartApplication()
+                    },
+                    secondaryButton: .cancel(Text("稍后"))
+                )
+            }
+        }
     }
 
     private func navigationRow(_ page: AppPage) -> some View {
         Label(page.title, systemImage: page.systemImage)
+            .font(AppTypography.primary)
             .tag(page)
     }
 }

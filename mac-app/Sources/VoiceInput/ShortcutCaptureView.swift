@@ -145,8 +145,8 @@ struct ShortcutCaptureSheet: View {
                 .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("设置录音快捷键").font(.title3.weight(.semibold))
-                Text("请按组合键、F1–F12，或单独按 Fn。Esc 取消。")
+                Text("录音快捷键").font(.title3.weight(.semibold))
+                Text("按下新的快捷键，Esc 取消。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -156,14 +156,13 @@ struct ShortcutCaptureSheet: View {
                     .fill(Color.blue.opacity(0.06))
                     .stroke(Color.blue.opacity(0.35), lineWidth: 1)
                 VStack(spacing: 8) {
-                    Text(captured == nil ? "当前快捷键" : "新的快捷键")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                     Text(captured?.displayName ?? model.shortcutConfiguration.displayName)
                         .font(.system(size: 18, weight: .semibold))
-                    Text(captured == nil ? "请按下新的快捷键" : "可以保存，也可以直接重新按键")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if captured != nil {
+                        Label("已选择", systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
                     if captured?.isStandaloneFunctionKey == true {
                         Text("若 Fn 同时触发输入源、表情或听写，请先在 macOS 键盘设置中关闭对应动作")
                             .font(.caption2)
@@ -179,8 +178,15 @@ struct ShortcutCaptureSheet: View {
                     onCancel: { model.cancelShortcutCapture() }
                 )
                 .opacity(0.01)
+                .accessibilityHidden(true)
             }
-            .accessibilityLabel("快捷键捕获区")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                captured == nil
+                    ? "当前快捷键 \(model.shortcutConfiguration.displayName)"
+                    : "新快捷键 \(captured?.displayName ?? "")，已选择"
+            )
+            .accessibilityHint("按下组合键、F1 到 F12，或单独按 Fn")
 
             if !model.shortcutError.isEmpty {
                 HStack(alignment: .firstTextBaseline) {
@@ -201,7 +207,7 @@ struct ShortcutCaptureSheet: View {
                 Spacer()
                 Button("取消") { model.cancelShortcutCapture() }
                     .keyboardShortcut(.cancelAction)
-                Button("保存快捷键") {
+                Button("保存") {
                     if let captured { model.saveShortcut(captured) }
                 }
                 .buttonStyle(.borderedProminent)

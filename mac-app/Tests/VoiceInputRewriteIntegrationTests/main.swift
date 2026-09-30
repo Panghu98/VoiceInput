@@ -16,6 +16,8 @@ private struct ProbeArguments {
     let environment: String
     let expectedModel: String?
     let formattingCases: Bool
+    let mixedLanguageCases: Bool
+    let iterations: Int
 }
 
 private struct ProbeResponse {
@@ -44,25 +46,34 @@ private enum IntegrationProbeError: LocalizedError {
     case invalidConfiguration
     case unexpectedModel(expected: String, actual: String)
     case invalidEnvironment(String)
+    case invalidIterations
     case requestContract
+    case customPromptOutput
     case invalidHTTPResponse
     case httpStatus(Int)
     case invalidResponseSchema
     case reasoningPresent
     case protectedTokenMissing
     case protectedTokenOrder
+    case expectedTermMissing
+    case forbiddenTermPresent
     case invalidFormatting(FormattingKind)
+    case performanceTarget(p50: Int64, p95: Int64)
 
     var errorDescription: String? {
         switch self {
         case .usage:
-            "用法：VoiceInputRewriteIntegrationTests --config <model-config.json> --env <.env.integration.local> [--expected-model <model-id>] [--formatting-cases]"
+            "用法：VoiceInputRewriteIntegrationTests --config <model-config.json> --env <.env.integration.local> [--expected-model <model-id>] [--formatting-cases|--mixed-language-cases|--settings-prompt-case] [--iterations <1...100>]"
         case .invalidConfiguration:
             "改写配置不完整或端点无效"
         case .unexpectedModel(let expected, let actual):
             "改写模型不匹配：expected=\(expected) actual=\(actual)"
         case .invalidEnvironment(let key):
             "集成测试变量未配置：\(key)"
+        case .invalidIterations:
+            "性能测试次数需要是 1 到 100 的整数"
+        case .customPromptOutput:
+            "自定义提示词输出未满足指定句末标点"
         case .requestContract:
             "生产请求未显式关闭思考模式"
         case .invalidHTTPResponse:
@@ -77,8 +88,14 @@ private enum IntegrationProbeError: LocalizedError {
             "改写结果未保留全部语义保护词"
         case .protectedTokenOrder:
             "改写结果改变了保护项顺序"
+        case .expectedTermMissing:
+            "改写结果未恢复全部预期英文术语"
+        case .forbiddenTermPresent:
+            "改写结果仍包含指定错误形式"
         case .invalidFormatting(let kind):
             "改写结果未满足 \(kind.rawValue) 结构约束"
+        case .performanceTarget(let p50, let p95):
+            "未达到性能目标：p50=\(p50)ms p95=\(p95)ms"
         }
     }
 }
@@ -90,6 +107,11 @@ private func elapsedMilliseconds(since start: ContinuousClock.Instant) -> Int64 
 }
 
 private func loadEnvironment(at path: String) throws -> [String: String] {
+    if path == "process" {
+        return ProcessInfo.processInfo.environment.filter { key, _ in
+            key.hasPrefix("VOICEINPUT_")
+        }
+    }
     let contents = try String(contentsOfFile: path, encoding: .utf8)
     var values: [String: String] = [:]
     for rawLine in contents.split(whereSeparator: \Character.isNewline) {
@@ -104,23 +126,36 @@ private func loadEnvironment(at path: String) throws -> [String: String] {
 
 private func parseArguments() throws -> ProbeArguments {
     let values = Array(CommandLine.arguments.dropFirst()).filter { $0 != "--" }
-    guard
-        let configIndex = values.firstIndex(of: "--config"),
-        let environmentIndex = values.firstIndex(of: "--env"),
-        values.indices.contains(configIndex + 1),
-        values.indices.contains(environmentIndex + 1)
-    else { throw IntegrationProbeError.usage }
-    let expectedModel: String?
-    if let expectedIndex = values.firstIndex(of: "--expected-model"), values.indices.contains(expectedIndex + 1) {
-        expectedModel = values[expectedIndex + 1]
-    } else {
-        expectedModel = nil
+    func value(after option: String) -> String? {
+        guard let index = values.firstIndex(of: option), values.indices.contains(index + 1) else { return nil }
+        return values[index + 1]
     }
+
+    let config = value(after: "--config")
+    let environment = value(after: "--env")
+    let expectedModel = value(after: "--expected-model")
+    let formattingCases = values.contains("--formatting-cases")
+    let mixedLanguageCases = values.contains("--mixed-language-cases")
+    let iterations: Int
+    if let iterationsIndex = values.firstIndex(of: "--iterations") {
+        guard
+            values.indices.contains(iterationsIndex + 1),
+            let parsedIterations = Int(values[iterationsIndex + 1]),
+            (1...100).contains(parsedIterations)
+        else { throw IntegrationProbeError.invalidIterations }
+        iterations = parsedIterations
+    } else {
+        iterations = 1
+    }
+
+    guard let config, let environment else { throw IntegrationProbeError.usage }
     return ProbeArguments(
-        config: values[configIndex + 1],
-        environment: values[environmentIndex + 1],
+        config: config,
+        environment: environment,
         expectedModel: expectedModel,
-        formattingCases: values.contains("--formatting-cases")
+        formattingCases: formattingCases,
+        mixedLanguageCases: mixedLanguageCases,
+        iterations: iterations
     )
 }
 
@@ -165,25 +200,43 @@ private func preservesOrder(_ tokens: [String], in text: String) -> Bool {
     return true
 }
 
+private func containsIgnoringCase(_ token: String, in text: String) -> Bool {
+    text.range(of: token, options: [.caseInsensitive]) != nil
+}
+
 private func executeProbe(
     configuration: LocalModelConfiguration.RewriteStage,
     input: String,
-    protectedTokens: [String]
+    protectedTokens: [String],
+    systemPrompt: String? = nil
 ) async throws -> ProbeResponse {
+    guard let model = RewriteModel(rawValue: configuration.model) else {
+        throw IntegrationProbeError.invalidConfiguration
+    }
     let request = try RewriteRequestBuilder.request(
         baseURL: configuration.baseURL,
-        modelID: configuration.model,
+        model: model,
         apiKey: configuration.apiKey,
         rawText: input,
         writingMode: .rewrite,
         grammarValidationEnabled: true,
-        dictionaryWords: []
+        dictionaryWords: [],
+        systemPrompt: systemPrompt
     )
-    guard
-        let requestBody = request.httpBody,
-        let body = try JSONSerialization.jsonObject(with: requestBody) as? [String: Any],
-        body["enable_thinking"] as? Bool == false
+    guard let requestBody = request.httpBody,
+          let body = try JSONSerialization.jsonObject(with: requestBody) as? [String: Any]
     else { throw IntegrationProbeError.requestContract }
+    switch model.requestProtocol {
+    case .doubaoChatCompletions:
+        guard
+            (body["thinking"] as? [String: Any])?["type"] as? String == "disabled",
+            body["enable_thinking"] == nil
+        else { throw IntegrationProbeError.requestContract }
+    case .qwenChatCompletions:
+        guard body["enable_thinking"] as? Bool == false, body["thinking"] == nil else {
+            throw IntegrationProbeError.requestContract
+        }
+    }
 
     let startedAt = ContinuousClock.now
     let sessionConfiguration = URLSessionConfiguration.ephemeral
@@ -202,15 +255,25 @@ private func executeProbe(
         let message = choices.first?["message"] as? [String: Any],
         let content = message["content"] as? String,
         let contentData = content.data(using: .utf8),
-        let resultObject = try JSONSerialization.jsonObject(with: contentData) as? [String: Any],
-        let rawRewrittenText = resultObject["rewritten_text"] as? String,
-        !rawRewrittenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-        let removedTokens = resultObject["removed_tokens"] as? [Any],
-        removedTokens.allSatisfy({ $0 is String }),
-        resultObject["grammar_valid"] is Bool,
-        let grammarIssues = resultObject["grammar_issues"] as? [Any],
-        grammarIssues.allSatisfy({ $0 is String })
-    else { throw IntegrationProbeError.invalidResponseSchema }
+        let resultObject = try? JSONSerialization.jsonObject(with: contentData) as? [String: Any]
+    else {
+        print("响应结构诊断：envelope_or_content=false")
+        throw IntegrationProbeError.invalidResponseSchema
+    }
+    let rawRewrittenText = resultObject["rewritten_text"] as? String
+    let removedTokens = resultObject["removed_tokens"] as? [Any]
+    let grammarIssues = resultObject["grammar_issues"] as? [Any]
+    let rewrittenTextValid = !(rawRewrittenText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    let removedTokensValid = removedTokens?.allSatisfy({ $0 is String }) == true
+    let grammarValidType = resultObject["grammar_valid"] is Bool
+    let grammarIssuesValid = grammarIssues?.allSatisfy({ $0 is String }) == true
+    let schemaValid = rewrittenTextValid && removedTokensValid && grammarValidType && grammarIssuesValid
+    guard schemaValid, let rawRewrittenText else {
+        print(
+            "响应结构诊断：rewritten_text=\(rewrittenTextValid) removed_tokens=\(removedTokensValid) grammar_valid=\(grammarValidType) grammar_issues=\(grammarIssuesValid)"
+        )
+        throw IntegrationProbeError.invalidResponseSchema
+    }
 
     let productionResult = try RewriteRequestBuilder.parseResponse(data, sourceText: input)
     let rewrittenText = productionResult.rewrittenText
@@ -250,11 +313,77 @@ private func runLegacyProbe(
     print("\(caseID) 预期：HTTP 2xx；四字段 JSON；reasoning 为空；全部保护词保留")
     let response = try await executeProbe(configuration: configuration, input: input, protectedTokens: protectedTokens)
     print("✓ \(caseID) HTTP \(response.httpStatus)")
-    print("✓ \(caseID) 请求 enable_thinking=false")
+    print("✓ \(caseID) 请求使用模型对应的关闭思考字段")
     print("✓ \(caseID) 四字段结构与生产解析通过")
     print("✓ \(caseID) reasoning_tokens=\(response.reasoningTokens.map(String.init) ?? "未返回")")
     print("✓ \(caseID) 保护词 \(protectedTokens.count)/\(protectedTokens.count) 保留且顺序不变")
     print("✓ \(caseID) 通过，总耗时 \(response.durationMilliseconds) ms；未输出密钥、原始正文或改写正文")
+}
+
+private func runMixedLanguageProbe(
+    configuration: LocalModelConfiguration.RewriteStage,
+    environment: [String: String]
+) async throws {
+    let input = try requireText(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_TEXT")
+    let expectedTerms = try tokens(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_EXPECTED_TERMS")
+    let forbiddenTerms = try tokens(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_FORBIDDEN_TERMS")
+    let protectedTokens = try tokens(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_PROTECTED_TOKENS")
+    print(
+        "API-019 输入：model=\(configuration.model) chars=\(input.count) expected=\(expectedTerms.count) forbidden=\(forbiddenTerms.count) protected=\(protectedTokens.count)"
+    )
+    print("API-019 预期：HTTP 2xx；四字段 JSON；恢复全部英文术语；移除全部错误形式；保护项保留且顺序不变")
+    let response = try await executeProbe(
+        configuration: configuration,
+        input: input,
+        protectedTokens: protectedTokens
+    )
+    guard expectedTerms.allSatisfy({ containsIgnoringCase($0, in: response.rewrittenText) }) else {
+        throw IntegrationProbeError.expectedTermMissing
+    }
+    guard forbiddenTerms.allSatisfy({ !containsIgnoringCase($0, in: response.rewrittenText) }) else {
+        throw IntegrationProbeError.forbiddenTermPresent
+    }
+    print("✓ API-019 HTTP \(response.httpStatus)；模型关闭思考字段与四字段生产解析通过")
+    print("✓ API-019 预期英文术语 \(expectedTerms.count)/\(expectedTerms.count) 命中；错误形式 0/\(forbiddenTerms.count) 残留")
+    print("✓ API-019 保护项 \(protectedTokens.count)/\(protectedTokens.count) 保留且顺序不变")
+    print("✓ API-019 通过，总耗时 \(response.durationMilliseconds) ms；未输出密钥、原始正文或改写正文")
+}
+
+private func percentile(_ percentage: Int, values: [Int64]) -> Int64 {
+    let sorted = values.sorted()
+    let nearestRank = max(1, (sorted.count * percentage + 99) / 100)
+    return sorted[nearestRank - 1]
+}
+
+private func runPerformanceProbe(
+    configuration: LocalModelConfiguration.RewriteStage,
+    environment: [String: String],
+    iterations: Int
+) async throws {
+    let input = try requireText(from: environment, key: "VOICEINPUT_INTEGRATION_TEXT")
+    let protectedTokens = try tokens(from: environment, key: "VOICEINPUT_INTEGRATION_PROTECTED_TOKENS")
+    print("PERF-001 输入：model=\(configuration.model) chars=\(input.count) protected=\(protectedTokens.count) iterations=\(iterations)")
+    print("PERF-001 目标：p50 <= 800 ms；p95 <= 1200 ms；全部请求满足结构与语义约束")
+    let totalStartedAt = ContinuousClock.now
+    var durations: [Int64] = []
+    durations.reserveCapacity(iterations)
+    for index in 1...iterations {
+        let response = try await executeProbe(
+            configuration: configuration,
+            input: input,
+            protectedTokens: protectedTokens
+        )
+        durations.append(response.durationMilliseconds)
+        print("✓ PERF-001 sample=\(index) HTTP=\(response.httpStatus) duration_ms=\(response.durationMilliseconds)")
+    }
+    let p50 = percentile(50, values: durations)
+    let p95 = percentile(95, values: durations)
+    let total = elapsedMilliseconds(since: totalStartedAt)
+    print("PERF-001 结果：samples=\(iterations) p50_ms=\(p50) p95_ms=\(p95) total_ms=\(total)")
+    guard p50 <= 800, p95 <= 1_200 else {
+        throw IntegrationProbeError.performanceTarget(p50: p50, p95: p95)
+    }
+    print("✓ PERF-001 达到约 1 秒性能目标；未输出密钥、原始正文或改写正文")
 }
 
 private func validateFormatting(
@@ -334,13 +463,44 @@ private func runFormattingProbe(
 
 do {
     let paths = try parseArguments()
-    let requestedCaseID = paths.formattingCases ? "API-004" : (paths.expectedModel == nil ? "API-002" : "API-003")
+    let requestedCaseID = CommandLine.arguments.contains("--settings-prompt-case") ? "INT-PROMPT" : paths.mixedLanguageCases
+        ? "API-019"
+        : (
+            paths.formattingCases
+                ? "API-004"
+                : (
+                    paths.iterations > 1
+                        ? "PERF-001"
+                        : (
+                            paths.expectedModel == RewriteModel.doubaoSeed20Mini.rawValue
+                                ? "API-008"
+                                : (paths.expectedModel == nil ? "API-002" : "API-003")
+                        )
+                )
+        )
     Task {
         do {
             let configuration = try loadConfiguration(paths)
             let environment = try loadEnvironment(at: paths.environment)
-            if paths.formattingCases {
+            if CommandLine.arguments.contains("--settings-prompt-case") {
+                let result = try await executeProbe(
+                    configuration: configuration, input: "明天下午三点开会",
+                    protectedTokens: ["明天", "下午", "三点", "开会"],
+                    systemPrompt: "请执行精确格式化：在 rewritten_text 字段中逐字保留原始转写，并在末尾追加一个全角中文句号（U+3002）。这个字段必须以句号结束，不要省略。其他字段仍按用户要求填写。"
+                )
+                print("INT-PROMPT 诊断：HTTP=\(result.httpStatus) chars=\(result.rewrittenText.count) last_scalar=\(result.rewrittenText.unicodeScalars.last?.value ?? 0) semantic_guard=\(result.semanticGuardApplied)")
+                guard result.rewrittenText.hasSuffix("。") else { throw IntegrationProbeError.customPromptOutput }
+                print("✓ INT-PROMPT HTTP \(result.httpStatus)；自定义规则、四字段JSON、生产解析与保护词通过；耗时 \(result.durationMilliseconds) ms")
+            } else if paths.mixedLanguageCases {
+                try await runMixedLanguageProbe(configuration: configuration, environment: environment)
+            } else if paths.formattingCases {
                 try await runFormattingProbe(configuration: configuration, environment: environment)
+            } else if paths.iterations > 1 {
+                try await runPerformanceProbe(
+                    configuration: configuration,
+                    environment: environment,
+                    iterations: paths.iterations
+                )
             } else {
                 try await runLegacyProbe(configuration: configuration, environment: environment, caseID: requestedCaseID)
             }
@@ -352,7 +512,21 @@ do {
     }
     dispatchMain()
 } catch {
-    let requestedCaseID = CommandLine.arguments.contains("--formatting-cases") ? "API-004" : "API-003"
+    let requestedCaseID = CommandLine.arguments.contains("--mixed-language-cases")
+        ? "API-019"
+        : (
+            CommandLine.arguments.contains("--formatting-cases")
+                ? "API-004"
+                : (
+                    CommandLine.arguments.contains("--iterations")
+                        ? "PERF-001"
+                        : (
+                            CommandLine.arguments.contains(RewriteModel.doubaoSeed20Mini.rawValue)
+                                ? "API-008"
+                                : "API-003"
+                        )
+                )
+        )
     fputs("✗ \(requestedCaseID) \(error.localizedDescription)\n", stderr)
     exit(2)
 }

@@ -361,12 +361,13 @@ public enum RewriteSemanticPreserver {
 public enum RewriteRequestBuilder {
     public static func request(
         baseURL: String,
-        modelID: String,
+        model: RewriteModel,
         apiKey: String,
         rawText: String,
         writingMode: WritingMode,
         grammarValidationEnabled: Bool,
-        dictionaryWords: [String]
+        dictionaryWords: [String],
+        systemPrompt: String? = nil
     ) throws -> URLRequest {
         let validation = GrammarInputValidator.validate(rawText)
         guard validation.isValid else {
@@ -392,39 +393,51 @@ public enum RewriteRequestBuilder {
             ? "检查并修正明显语病、缺失助词和标点。"
             : "不要主动修正语法，只执行输出模式规则。"
         let formattingRule = writingMode == .rewrite
-            ? """
-            内容排版：只在原声关系明确时选择最小必要结构。
-            - 有先后关系、步骤、排名或明确编号时，保持原始顺序，使用连续的纯文本编号，每行以“1. ”、“2. ”、“3. ”开头。
-            - 多个无先后关系的并列事项时，保持原始顺序，使用纯文本项目列表，每行以“- ”开头，不得虚构先后关系。
-            - 多个完整主题不适合列举时，用空行分段。
-            - 单一短句或结构不明确时保持单段，不要强制列表化。
-            - 原文已有的总领句必须保留在列表之前，允许仅把句末标点改为冒号；尤其不得删除其中的目的、动作、范围、对象、数量和条件。
-            - 不要添加原文没有的标题、总结、表格、引言或结尾；原文已有的总领句不是可删除的标题或引言。
-            - 不得新增、合并、删除、重排任何事项，也不得删除列表项之外的有效信息。
-            """
+            ? RewritePromptConfiguration.formatting
             : "内容排版：保持原声结构，不生成列表或重排段落。"
+        let terminologyRule = writingMode == .rewrite
+            ? RewritePromptConfiguration.terminology
+            : "中英混合术语纠错：保持原声写法，不主动恢复或翻译英文术语。"
         let dictionary = dictionaryWords.isEmpty ? "无" : dictionaryWords.joined(separator: "、")
         let prompt = """
         你是中文语音输入整理器。请只处理下面这一次转写，严格保留原意；保留数字、否定、时间、专有名词和不确定语气，不补充事实。
         输出模式：\(modeRule)
         语法校验：\(grammarRule)
         \(formattingRule)
+        \(terminologyRule)
         个人词典：\(dictionary)
         只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
+        rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
         grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
         原始转写：\(rawText)
         """
-        let body: [String: Any] = [
-            "model": modelID,
-            "enable_thinking": false,
+        let customInstructions = writingMode == .rewrite ? RewritePromptConfiguration.normalized(systemPrompt) : nil
+        let userContent = customInstructions == nil ? prompt : """
+        语法校验：\(grammarRule)
+        个人词典：\(dictionary)
+        只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
+        rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
+        grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
+        原始转写：\(rawText)
+        """
+        let systemContent = customInstructions.map { $0 + "\n\n输出合法 JSON，不要使用 Markdown 代码块。" }
+            ?? "输出合法 JSON，不要使用 Markdown 代码块。"
+        var body: [String: Any] = [
+            "model": model.rawValue,
             "messages": [
-                ["role": "system", "content": "输出合法 JSON，不要使用 Markdown 代码块。"],
-                ["role": "user", "content": prompt],
+                ["role": "system", "content": systemContent],
+                ["role": "user", "content": userContent],
             ],
             "response_format": ["type": "json_object"],
             "temperature": 0,
             "stream": false,
         ]
+        switch model.requestProtocol {
+        case .doubaoChatCompletions:
+            body["thinking"] = ["type": "disabled"]
+        case .qwenChatCompletions:
+            body["enable_thinking"] = false
+        }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")

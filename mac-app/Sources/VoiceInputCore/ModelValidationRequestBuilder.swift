@@ -6,44 +6,78 @@ public enum ModelValidationRequestBuilder {
         modelID: String,
         apiKey: String
     ) throws -> URLRequest {
+        guard let model = ASRModel(rawValue: modelID) else {
+            throw ModelValidationRequestError.unsupportedRealtimeASRModel
+        }
+        return try asrRequest(baseURL: baseURL, model: model, apiKey: apiKey)
+    }
+
+    public static func asrRequest(
+        baseURL: String,
+        model: ASRModel,
+        apiKey: String
+    ) throws -> URLRequest {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw ModelValidationRequestError.missingAPIKey }
-        let normalizedBaseURL = try normalizedASRBaseURL(baseURL: baseURL, modelID: modelID)
+        let normalizedBaseURL = try normalizedASRBaseURL(baseURL: baseURL, model: model)
         guard var components = URLComponents(string: normalizedBaseURL) else {
             throw ModelValidationRequestError.invalidASRURL
         }
-        var queryItems = components.queryItems ?? []
-        if let index = queryItems.firstIndex(where: { $0.name == "model" }) {
-            queryItems[index] = URLQueryItem(name: "model", value: modelID)
-        } else {
-            queryItems.append(URLQueryItem(name: "model", value: modelID))
+        if model.protocolKind == .qwenRealtime {
+            var queryItems = components.queryItems ?? []
+            if let index = queryItems.firstIndex(where: { $0.name == "model" }) {
+                queryItems[index] = URLQueryItem(name: "model", value: model.rawValue)
+            } else {
+                queryItems.append(URLQueryItem(name: "model", value: model.rawValue))
+            }
+            components.queryItems = queryItems
         }
-        components.queryItems = queryItems
         guard let url = components.url else { throw ModelValidationRequestError.invalidASRURL }
 
         var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("realtime=v1", forHTTPHeaderField: "OpenAI-Beta")
+        switch model.protocolKind {
+        case .qwenRealtime:
+            request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")
+            request.setValue("realtime=v1", forHTTPHeaderField: "OpenAI-Beta")
+        case .doubaoBigModel:
+            request.setValue(trimmedKey, forHTTPHeaderField: "X-Api-Key")
+            request.setValue(model.rawValue, forHTTPHeaderField: "X-Api-Resource-Id")
+            request.setValue(UUID().uuidString, forHTTPHeaderField: "X-Api-Request-Id")
+            request.setValue(UUID().uuidString, forHTTPHeaderField: "X-Api-Connect-Id")
+            request.setValue("-1", forHTTPHeaderField: "X-Api-Sequence")
+        }
         request.setValue("VoiceInput/1", forHTTPHeaderField: "User-Agent")
         return request
     }
 
     public static func normalizedASRBaseURL(baseURL: String, modelID: String) throws -> String {
-        guard modelID.hasPrefix("qwen3-asr-flash-realtime") else {
+        guard let model = ASRModel(rawValue: modelID) else {
             throw ModelValidationRequestError.unsupportedRealtimeASRModel
         }
+        return try normalizedASRBaseURL(baseURL: baseURL, model: model)
+    }
+
+    public static func normalizedASRBaseURL(baseURL: String, model: ASRModel) throws -> String {
         guard var components = URLComponents(string: baseURL), components.scheme?.lowercased() == "wss" else {
             throw ModelValidationRequestError.invalidASRURL
         }
-        let normalizedPath = components.path.hasSuffix("/api-ws/v1/inference")
-            ? String(components.path.dropLast("/inference".count)) + "/realtime"
-            : components.path
-        guard normalizedPath.hasSuffix("/api-ws/v1/realtime") else {
-            throw ModelValidationRequestError.incompatibleASREndpoint
+        switch model.protocolKind {
+        case .qwenRealtime:
+            let normalizedPath = components.path.hasSuffix("/api-ws/v1/inference")
+                ? String(components.path.dropLast("/inference".count)) + "/realtime"
+                : components.path
+            guard normalizedPath.hasSuffix("/api-ws/v1/realtime") else {
+                throw ModelValidationRequestError.incompatibleASREndpoint
+            }
+            components.path = normalizedPath
+            let retainedQueryItems = (components.queryItems ?? []).filter { $0.name != "model" }
+            components.queryItems = retainedQueryItems.isEmpty ? nil : retainedQueryItems
+        case .doubaoBigModel:
+            guard components.path.hasSuffix("/api/v3/sauc/bigmodel_async") else {
+                throw ModelValidationRequestError.incompatibleDoubaoASREndpoint
+            }
+            components.queryItems = nil
         }
-        components.path = normalizedPath
-        let retainedQueryItems = (components.queryItems ?? []).filter { $0.name != "model" }
-        components.queryItems = retainedQueryItems.isEmpty ? nil : retainedQueryItems
         guard let value = components.url?.absoluteString else {
             throw ModelValidationRequestError.invalidASRURL
         }
@@ -52,7 +86,7 @@ public enum ModelValidationRequestBuilder {
 
     public static func rewriteRequest(
         baseURL: String,
-        modelID: String,
+        model: RewriteModel,
         apiKey: String
     ) throws -> URLRequest {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -68,14 +102,19 @@ public enum ModelValidationRequestBuilder {
         components.path = path
         guard let url = components.url else { throw ModelValidationRequestError.invalidRewriteURL }
 
-        let body: [String: Any] = [
-            "model": modelID,
+        var body: [String: Any] = [
+            "model": model.rawValue,
             "messages": [["role": "user", "content": "ping"]],
-            "enable_thinking": false,
             "max_tokens": 1,
             "temperature": 0,
             "stream": false,
         ]
+        switch model.requestProtocol {
+        case .doubaoChatCompletions:
+            body["thinking"] = ["type": "disabled"]
+        case .qwenChatCompletions:
+            body["enable_thinking"] = false
+        }
         var request = URLRequest(url: url, timeoutInterval: 15)
         request.httpMethod = "POST"
         request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")
@@ -111,6 +150,7 @@ public enum ModelValidationRequestError: LocalizedError, Equatable {
     case missingAPIKey
     case invalidASRURL
     case incompatibleASREndpoint
+    case incompatibleDoubaoASREndpoint
     case unsupportedRealtimeASRModel
     case invalidRewriteURL
 
@@ -119,7 +159,8 @@ public enum ModelValidationRequestError: LocalizedError, Equatable {
         case .missingAPIKey: "请先填写并保存 API Key"
         case .invalidASRURL: "ASR 验证需要 wss 地址"
         case .incompatibleASREndpoint: "Qwen3 实时 ASR 地址需要以 /api-ws/v1/realtime 结尾"
-        case .unsupportedRealtimeASRModel: "当前实时输入链路仅支持 Qwen3 ASR Realtime"
+        case .incompatibleDoubaoASREndpoint: "豆包实时 ASR 地址需要以 /api/v3/sauc/bigmodel_async 结尾"
+        case .unsupportedRealtimeASRModel: "当前实时输入链路不支持所选 ASR 模型"
         case .invalidRewriteURL: "改写验证需要 https 地址"
         }
     }

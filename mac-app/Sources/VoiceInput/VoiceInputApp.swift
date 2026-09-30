@@ -28,9 +28,29 @@ struct VoiceInputApp: App {
         }
         .defaultSize(width: 1100, height: 760)
         .windowStyle(.hiddenTitleBar)
+        .commands {
+            VoiceInputSettingsCommands(model: coordinator.model)
+        }
 
         MenuBarExtra("声流", systemImage: "waveform") {
             MenuBarContent().environmentObject(coordinator.model)
+        }
+    }
+}
+
+private struct VoiceInputSettingsCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    @ObservedObject var model: ApplicationModel
+
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("设置…") {
+                model.showSettings()
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            .keyboardShortcut(",", modifiers: .command)
+            .disabled(model.isShortcutSheetPresented)
         }
     }
 }
@@ -44,6 +64,12 @@ private struct MenuBarContent: View {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
+        Button("设置…") {
+            model.showSettings()
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        .disabled(model.isShortcutSheetPresented)
         Divider()
         Text(model.microphoneState.title)
         Text("快捷键：\(model.shortcutConfiguration.displayName)")

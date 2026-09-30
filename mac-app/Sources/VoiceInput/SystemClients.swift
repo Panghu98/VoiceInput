@@ -64,3 +64,39 @@ final class LaunchAtLoginClient {
     }
 }
 
+final class ApplicationRelaunchClient {
+    func relaunchCurrentApplication(completion: @escaping (Result<Void, Error>) -> Void) {
+        let bundleURL = Bundle.main.bundleURL.standardizedFileURL
+        guard bundleURL.pathExtension == "app",
+              FileManager.default.isExecutableFile(atPath: Bundle.main.executablePath ?? "") else {
+            completion(.failure(ApplicationRelaunchError.invalidApplicationBundle))
+            return
+        }
+
+        let helper = Process()
+        helper.executableURL = URL(fileURLWithPath: "/bin/sh")
+        helper.arguments = [
+            "-c",
+            "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.1; done; exec /usr/bin/open \"$2\"",
+            "voiceinput-relaunch",
+            String(ProcessInfo.processInfo.processIdentifier),
+            bundleURL.path,
+        ]
+        helper.standardOutput = FileHandle.nullDevice
+        helper.standardError = FileHandle.nullDevice
+        do {
+            try helper.run()
+            completion(.success(()))
+        } catch {
+            completion(.failure(error))
+        }
+    }
+}
+
+private enum ApplicationRelaunchError: LocalizedError {
+    case invalidApplicationBundle
+
+    var errorDescription: String? {
+        "当前应用包不可重新启动"
+    }
+}

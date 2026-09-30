@@ -13,7 +13,7 @@ struct DictionaryView: View {
 
                 HStack {
                     Text("\(model.productPreferences.dictionaryWords.count) 个词条")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(AppTypography.primary).foregroundStyle(.secondary)
                     Spacer()
                     Button("添加词条", systemImage: "plus") {
                         newWord = ""
@@ -35,9 +35,9 @@ struct DictionaryView: View {
                         ForEach(Array(model.productPreferences.dictionaryWords.enumerated()), id: \.element) { index, word in
                             HStack(spacing: 12) {
                                 Image(systemName: "book.closed").foregroundStyle(.secondary)
-                                Text(word).font(.callout.weight(.medium))
+                                Text(word).font(AppTypography.primary)
                                 Spacer()
-                                Text("保持原样").font(.caption).foregroundStyle(.secondary)
+                                Text("保持原样").font(AppTypography.primary).foregroundStyle(.secondary)
                                 Button("删除 \(word)", systemImage: "trash") { model.removeDictionaryWord(word) }
                                     .labelStyle(.iconOnly)
                                     .buttonStyle(.plain)
@@ -69,7 +69,7 @@ struct DictionaryView: View {
                 .accessibilityLabel("新词条")
             if !addError.isEmpty {
                 Label(addError, systemImage: "exclamationmark.circle")
-                    .font(.caption).foregroundStyle(.red)
+                    .font(AppTypography.primary).foregroundStyle(.red)
             }
             HStack {
                 Spacer()

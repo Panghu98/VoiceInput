@@ -17,13 +17,13 @@ struct ModesView: View {
                                     .font(.title3)
                                     .foregroundStyle(model.productPreferences.writingMode == mode ? Color.blue : Color.secondary)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(mode.displayName).font(.headline)
-                                    Text(mode.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                    Text(mode.displayName).font(AppTypography.sectionTitle)
+                                    Text(mode.detail).font(AppTypography.primary).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer()
                                 if mode == .rewrite {
                                     Text("默认")
-                                        .font(.caption.weight(.semibold))
+                                        .font(AppTypography.primary)
                                         .foregroundStyle(.blue)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 4)
@@ -46,9 +46,9 @@ struct ModesView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "checkmark.shield.fill").foregroundStyle(.blue)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("语义保护始终生效").font(.callout.weight(.semibold))
+                        Text("语义保护始终生效").font(AppTypography.primary)
                         Text("任何模式都不会补充没有说过的事实，也不会把“可能”改成确定表达。")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(AppTypography.primary).foregroundStyle(.secondary)
                     }
                 }
                 .padding(16)
@@ -68,8 +68,8 @@ struct PageHeading: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 28, weight: .bold))
-            Text(description).foregroundStyle(.secondary)
+            Text(title).font(AppTypography.pageTitle)
+            Text(description).font(AppTypography.primary).foregroundStyle(.secondary)
         }
     }
 }

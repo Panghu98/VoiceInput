@@ -47,19 +47,25 @@ public struct ProductPreferences: Equatable, Sendable {
     public var historyEnabled: Bool
     public var grammarValidationEnabled: Bool
     public var waveformSensitivity: WaveformSensitivity
+    public var completionSoundEnabled: Bool
+    public var rewriteSystemPrompt: String?
 
     public init(
         writingMode: WritingMode,
         dictionaryWords: [String],
         historyEnabled: Bool,
         grammarValidationEnabled: Bool = true,
-        waveformSensitivity: WaveformSensitivity = .low
+        waveformSensitivity: WaveformSensitivity = .low,
+        completionSoundEnabled: Bool = true,
+        rewriteSystemPrompt: String? = nil
     ) {
         self.writingMode = writingMode
         self.dictionaryWords = dictionaryWords
         self.historyEnabled = historyEnabled
         self.grammarValidationEnabled = grammarValidationEnabled
         self.waveformSensitivity = waveformSensitivity
+        self.completionSoundEnabled = completionSoundEnabled
+        self.rewriteSystemPrompt = RewritePromptConfiguration.normalized(rewriteSystemPrompt)
     }
 
     public static let `default` = ProductPreferences(
@@ -90,6 +96,8 @@ public struct ProductPreferencesStore: @unchecked Sendable {
     public static let historyEnabledKey = "history.enabled"
     public static let grammarValidationEnabledKey = "grammar.validation.enabled"
     public static let waveformSensitivityKey = "waveform.sensitivity"
+    public static let rewriteSystemPromptKey = "rewrite.systemPrompt"
+    public static let completionSoundEnabledKey = "feedback.completionSound.enabled"
 
     private let defaults: UserDefaults
 
@@ -118,7 +126,10 @@ public struct ProductPreferencesStore: @unchecked Sendable {
                 ? true
                 : defaults.bool(forKey: Self.grammarValidationEnabledKey),
             waveformSensitivity: defaults.string(forKey: Self.waveformSensitivityKey)
-                .flatMap(WaveformSensitivity.init(rawValue:)) ?? .low
+                .flatMap(WaveformSensitivity.init(rawValue:)) ?? .low,
+            completionSoundEnabled: defaults.object(forKey: Self.completionSoundEnabledKey) == nil
+                ? true : defaults.bool(forKey: Self.completionSoundEnabledKey),
+            rewriteSystemPrompt: defaults.string(forKey: Self.rewriteSystemPromptKey)
         )
     }
 
@@ -128,5 +139,7 @@ public struct ProductPreferencesStore: @unchecked Sendable {
         defaults.set(preferences.historyEnabled, forKey: Self.historyEnabledKey)
         defaults.set(preferences.grammarValidationEnabled, forKey: Self.grammarValidationEnabledKey)
         defaults.set(preferences.waveformSensitivity.rawValue, forKey: Self.waveformSensitivityKey)
+        defaults.set(preferences.completionSoundEnabled, forKey: Self.completionSoundEnabledKey)
+        defaults.set(RewritePromptConfiguration.normalized(preferences.rewriteSystemPrompt), forKey: Self.rewriteSystemPromptKey)
     }
 }

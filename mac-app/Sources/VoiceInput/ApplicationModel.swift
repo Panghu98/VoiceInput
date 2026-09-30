@@ -13,6 +13,12 @@ enum AppPage: String, CaseIterable, Identifiable {
     case system
 
     var id: String { rawValue }
+    var isSettingsPage: Bool {
+        switch self {
+        case .models, .input, .privacy, .system: true
+        case .home, .dictionary, .history: false
+        }
+    }
     var title: String {
         switch self {
         case .home: "主页"
@@ -42,17 +48,56 @@ enum RecorderUIState: Equatable {
     case idle
     case recording
     case processing
+    case completed
     case cancelled
     case blocked
 }
 
+enum FunctionKeyListenerFeedback: Equatable {
+    case notApplicable
+    case permissionRequired
+    case unregistered
+    case registered(lastDetectedAt: Date?)
+    case unavailable(detail: String)
+
+    var isRegistered: Bool {
+        if case .registered = self { return true }
+        return false
+    }
+}
+
+enum AccessibilityRestartAlert: String, Identifiable {
+    case restartRequired
+    case restartFailed
+
+    var id: String { rawValue }
+}
+
+private enum SystemPermissionKind: String {
+    case microphone
+    case accessibility
+}
+
 final class ApplicationModel: ObservableObject, @unchecked Sendable {
-    @Published var selectedPage: AppPage? = .home
+    @Published var selectedPage: AppPage? = .home {
+        didSet {
+            if let selectedPage, selectedPage.isSettingsPage {
+                lastSettingsPage = selectedPage
+            }
+        }
+    }
+    private var lastSettingsPage: AppPage = .models
+
+    func showSettings() {
+        guard !isShortcutSheetPresented else { return }
+        selectedPage = lastSettingsPage
+    }
     @Published var draftASR: ASRModel
     @Published var draftRewrite: RewriteModel
     @Published var draftEndpoints: ModelEndpointConfiguration
     @Published var pendingASRAPIKey = ""
     @Published var pendingRewriteAPIKey = ""
+    @Published var draftRewritePrompt = RewritePromptConfiguration.defaultText
     @Published private(set) var hasASRAPIKey: Bool
     @Published private(set) var hasRewriteAPIKey: Bool
     @Published var modelConfigurationErrors: [ModelStage: String] = [:]
@@ -71,6 +116,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var audioLevel: Double = 0.04
     @Published private(set) var audioLevels: [Double] = []
     @Published private(set) var elapsedSeconds = 0
+    @Published private(set) var processingElapsedSeconds = 0.0
+    @Published private(set) var hasProcessingElapsed = false
+    @Published private(set) var processingFeedback = ProcessingFeedback.finalizingRecognition
     @Published private(set) var liveTranscript = ""
     @Published private(set) var grammarStatus = ""
     @Published private(set) var recorderStatusMessage = ""
@@ -81,6 +129,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published var shortcutError = ""
     @Published private(set) var isShortcutAccessibilityPermissionRequired = false
     @Published private(set) var isAccessibilityAuthorized: Bool
+    @Published private(set) var accessibilityRestartState: AccessibilityPermissionRestartState
+    @Published private(set) var microphonePermissionFeedback = PermissionCheckFeedback.idle
+    @Published private(set) var accessibilityPermissionFeedback = PermissionCheckFeedback.idle
+    @Published private(set) var functionKeyListenerFeedback = FunctionKeyListenerFeedback.unregistered
+    @Published private(set) var functionKeySelfTestState = FunctionKeySelfTestState.idle
+    @Published private(set) var functionKeySelfTestRemainingSeconds = 0.0
+    @Published var accessibilityRestartAlert: AccessibilityRestartAlert?
     @Published var historyUsingRaw = false
     @Published var isOriginalExpanded = true
     @Published var isUndoConfirmationPresented = false
@@ -100,6 +155,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private let shortcutStore: ShortcutConfigurationStore
     private let microphoneClient: MicrophonePermissionClient
     private let launchClient: LaunchAtLoginClient
+    private let relaunchClient: ApplicationRelaunchClient
     private let recorder: AudioRecorder
     private let hotKey: GlobalHotKeyController
     private let recordingEscapeMonitor: RecordingEscapeMonitor
@@ -112,6 +168,14 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var capturedTextInputTarget: CapturedTextInputTarget?
     private var waveform = WaveformBuffer(capacity: 32)
     private var timer: Timer?
+    private var processingTimer: Timer?
+    private var processingStartedAt: ContinuousClock.Instant?
+    private var completionFeedbackTask: Task<Void, Never>?
+    private let completionSoundPlayer = CompletionSoundPlayer()
+    private var completionSoundGate = CompletionSoundGate()
+    private var functionKeySelfTestMachine = FunctionKeySelfTestStateMachine()
+    private var functionKeySelfTestTimer: Timer?
+    private var functionKeySelfTestSuccessTask: Task<Void, Never>?
     private var waveformPreviewTimer: Timer?
     private var historyExpiryTask: Task<Void, Never>?
     private var validationTasks: [ModelStage: Task<Void, Never>] = [:]
@@ -122,6 +186,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var displayedStatisticsDayKey = DailyCharacterDay.key(for: Date())
     private var hasPreparedForTermination = false
     private var hasRequestedApplicationTermination = false
+    private var accessibilityRestartEscapeMonitor: Any?
+    private var accessibilityRestartCoordinator: AccessibilityPermissionRestartCoordinator
     private var isQASimulatedRecording = false
     private let isWaveformPreviewMode = ProcessInfo.processInfo.arguments.contains("--waveform-preview")
     private let isQACompletionMode = ProcessInfo.processInfo.arguments.contains("--qa-complete-input")
@@ -146,6 +212,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         shortcutStore: ShortcutConfigurationStore = ShortcutConfigurationStore.forCurrentProcess(),
         microphoneClient: MicrophonePermissionClient = MicrophonePermissionClient(),
         launchClient: LaunchAtLoginClient = LaunchAtLoginClient(),
+        relaunchClient: ApplicationRelaunchClient = ApplicationRelaunchClient(),
         recorder: AudioRecorder = AudioRecorder(),
         hotKey: GlobalHotKeyController = GlobalHotKeyController(),
         recordingEscapeMonitor: RecordingEscapeMonitor = RecordingEscapeMonitor(),
@@ -160,6 +227,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         self.shortcutStore = shortcutStore
         self.microphoneClient = microphoneClient
         self.launchClient = launchClient
+        self.relaunchClient = relaunchClient
         self.recorder = recorder
         self.hotKey = hotKey
         self.recordingEscapeMonitor = recordingEscapeMonitor
@@ -188,7 +256,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                         .warning,
                         component: "configuration",
                         event: "asr_endpoint.migration_save_failed",
-                        metadata: ["error_category": Self.errorCategory(error)]
+                        metadata: DiagnosticErrorMetadata.make(
+                            error: error,
+                            category: Self.errorCategory(error),
+                            safeMessage: "迁移后的 ASR 地址保存失败"
+                        )
                     )
                 }
             }
@@ -198,7 +270,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 .error,
                 component: "configuration",
                 event: "load.failed",
-                metadata: ["error_category": Self.errorCategory(error)]
+                metadata: DiagnosticErrorMetadata.make(
+                    error: error,
+                    category: Self.errorCategory(error),
+                    safeMessage: "模型配置加载失败"
+                )
             )
         }
         let configuration = localConfiguration.modelConfiguration()
@@ -214,7 +290,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         savedRewriteAPIKey = localConfiguration.rewrite.apiKey
         hasASRAPIKey = !localConfiguration.asr.apiKey.isEmpty
         hasRewriteAPIKey = !localConfiguration.rewrite.apiKey.isEmpty
-        productPreferences = preferenceStore.load()
+        let loadedPreferences = preferenceStore.load()
+        productPreferences = loadedPreferences
+        draftRewritePrompt = loadedPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText
         let persistedHistory = LegacySyntheticHistoryPolicy.visibleEntries((try? historyStore.load()) ?? [])
         historyEntries = persistedHistory
         lastInput = persistedHistory.first
@@ -227,12 +305,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 .error,
                 component: "daily_statistics",
                 event: "load.failed",
-                metadata: ["error_category": Self.errorCategory(error)]
+                metadata: DiagnosticErrorMetadata.make(
+                    error: error,
+                    category: Self.errorCategory(error),
+                    safeMessage: "当日字符统计加载失败"
+                )
             )
         }
         microphoneState = microphoneClient.currentState()
         launchAtLoginState = launchClient.currentState()
-        isAccessibilityAuthorized = textInputClient.isAccessibilityAuthorized
+        let initialAccessibilityAuthorization = textInputClient.isAccessibilityAuthorized
+        isAccessibilityAuthorized = initialAccessibilityAuthorization
+        accessibilityRestartCoordinator = AccessibilityPermissionRestartCoordinator(
+            isAuthorized: initialAccessibilityAuthorization
+        )
+        accessibilityRestartState = accessibilityRestartCoordinator.state
         let loadedShortcutConfiguration = shortcutStore.loadConfiguration()
         shortcutConfiguration = loadedShortcutConfiguration
         let storedShortcutMode = shortcutStore.loadMode()
@@ -263,15 +350,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         recordingEscapeMonitor.onEscape = { [weak self] in
             DispatchQueue.main.async { self?.handleEscape() }
         }
-        do {
-            try hotKey.register(shortcutConfiguration)
-            isShortcutAccessibilityPermissionRequired = false
-        } catch GlobalHotKeyError.accessibilityPermissionRequired {
-            isShortcutAccessibilityPermissionRequired = true
-            shortcutError = GlobalHotKeyError.accessibilityPermissionRequired.localizedDescription
-        } catch {
-            shortcutError = error.localizedDescription
+        accessibilityRestartEscapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, self?.accessibilityRestartAlert != nil else { return event }
+            self?.deferAccessibilityRestart()
+            return nil
         }
+        _ = registerShortcut(shortcutConfiguration, trigger: .startup)
 
         NotificationCenter.default.addObserver(
             self,
@@ -320,6 +404,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         hasPreparedForTermination = true
         timer?.invalidate()
         timer = nil
+        processingTimer?.invalidate()
+        processingTimer = nil
+        processingStartedAt = nil
+        completionFeedbackTask?.cancel()
+        completionFeedbackTask = nil
+        functionKeySelfTestTimer?.invalidate()
+        functionKeySelfTestTimer = nil
+        functionKeySelfTestSuccessTask?.cancel()
+        functionKeySelfTestSuccessTask = nil
+        functionKeySelfTestMachine.cancel()
+        functionKeySelfTestState = .idle
         waveformPreviewTimer?.invalidate()
         waveformPreviewTimer = nil
         historyExpiryTask?.cancel()
@@ -332,6 +427,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         capturedTextInputTarget = nil
         recordingEscapeMonitor.onEscape = nil
         recordingEscapeMonitor.stop()
+        if let accessibilityRestartEscapeMonitor {
+            NSEvent.removeMonitor(accessibilityRestartEscapeMonitor)
+            self.accessibilityRestartEscapeMonitor = nil
+        }
         hotKey.onEvent = nil
         hotKey.unregister()
         _ = shortcutMachine.cancel()
@@ -347,7 +446,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     @objc private func applicationDidBecomeActive() {
-        refreshSystemStates()
+        refreshSystemStates(trigger: .appActive)
         refreshDailyCharacterStatistics()
     }
 
@@ -355,10 +454,58 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         prepareForTermination()
     }
 
-    func refreshSystemStates() {
+    func refreshSystemStates(trigger: FunctionKeyRegistrationTrigger = .appActive) {
+        let previousMicrophoneState = microphoneState
+        diagnosticLog.write(
+            .info,
+            component: "permission",
+            event: "check.requested",
+            metadata: [
+                "permission": "microphone",
+                "previous_state": previousMicrophoneState.rawValue,
+                "source": trigger.rawValue,
+            ]
+        )
         microphoneState = microphoneClient.currentState()
+        if microphoneState != previousMicrophoneState {
+            microphonePermissionFeedback = microphoneState == .authorized
+                ? .succeeded(checkedAt: Date(), detail: "麦克风可用")
+                : .denied(checkedAt: Date(), detail: "麦克风未授权")
+        }
+        logPermissionResult(
+            permission: "microphone",
+            previousState: previousMicrophoneState.rawValue,
+            currentState: microphoneState.rawValue,
+            source: trigger.rawValue
+        )
         launchAtLoginState = launchClient.currentState()
-        refreshAccessibilityStateAndShortcut()
+        let previousAccessibilityState = isAccessibilityAuthorized
+        diagnosticLog.write(
+            .info,
+            component: "permission",
+            event: "check.requested",
+            metadata: [
+                "permission": "accessibility",
+                "previous_state": String(previousAccessibilityState),
+                "source": trigger.rawValue,
+            ]
+        )
+        refreshAccessibilityStateAndShortcut(trigger: trigger, forceRegistration: true)
+        if isAccessibilityAuthorized != previousAccessibilityState
+            || accessibilityPermissionFeedback != .idle {
+            finishAccessibilityPermissionCheck(
+                source: trigger.rawValue,
+                previousState: previousAccessibilityState
+            )
+        } else {
+            logPermissionResult(
+                permission: "accessibility",
+                previousState: String(previousAccessibilityState),
+                currentState: String(isAccessibilityAuthorized),
+                source: trigger.rawValue,
+                listenerState: hotKey.registrationState.rawValue
+            )
+        }
         if !isWaveformPreviewMode,
            !MicrophoneGate.canStartRecording(microphoneState),
            recorderState == .recording {
@@ -378,13 +525,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 .error,
                 component: "daily_statistics",
                 event: "load.failed",
-                metadata: ["error_category": Self.errorCategory(error)]
+                metadata: DiagnosticErrorMetadata.make(
+                    error: error,
+                    category: Self.errorCategory(error),
+                    safeMessage: "当日字符统计刷新失败"
+                )
             )
         }
     }
 
     func saveModelConfiguration(_ stage: ModelStage) {
         modelConfigurationErrors.removeValue(forKey: stage)
+        if stage == .rewrite && draftRewritePrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            modelConfigurationErrors[stage] = "系统提示词不能为空，可以重置为默认。"
+            return
+        }
         let rawBaseURL = (stage == .asr ? draftEndpoints.asrBaseURL : draftEndpoints.rewriteBaseURL)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let apiKey = (stage == .asr ? pendingASRAPIKey : pendingRewriteAPIKey)
@@ -435,6 +590,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     apiKey: apiKey
                 ))
             }
+            if stage == .rewrite {
+                productPreferences.rewriteSystemPrompt = RewritePromptConfiguration.normalized(draftRewritePrompt)
+                preferenceStore.save(productPreferences)
+                draftRewritePrompt = productPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText
+            }
             applyPersistedModelConfiguration(persistedConfiguration, for: stage, resetDraft: true)
             invalidateValidation(stage)
             showFeedback("\(stage.title)配置已保存，下一次输入生效")
@@ -448,15 +608,19 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 ]
             )
         } catch {
+            modelConfigurationErrors[stage] = "保存失败，请检查配置文件是否可写。"
             showFeedback("保存失败：\(error.localizedDescription)")
             diagnosticLog.write(
                 .error,
                 component: "configuration",
                 event: "stage_save.failed",
-                metadata: [
+                metadata: DiagnosticErrorMetadata.make(
+                    error: error,
+                    category: Self.errorCategory(error),
+                    safeMessage: "模型阶段配置保存失败"
+                ).merging([
                     "stage": stage.rawValue,
-                    "error_category": Self.errorCategory(error),
-                ]
+                ]) { current, _ in current }
             )
         }
     }
@@ -467,7 +631,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 || draftEndpoints.asrBaseURL.trimmingCharacters(in: .whitespacesAndNewlines) != savedEndpoints.asrBaseURL
                 || pendingASRAPIKey.trimmingCharacters(in: .whitespacesAndNewlines) != savedASRAPIKey
         }
-        return draftRewrite != savedConfiguration.rewrite
+        return draftRewritePrompt != (productPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText)
+            || draftRewrite != savedConfiguration.rewrite
             || draftEndpoints.rewriteBaseURL.trimmingCharacters(in: .whitespacesAndNewlines) != savedEndpoints.rewriteBaseURL
             || pendingRewriteAPIKey.trimmingCharacters(in: .whitespacesAndNewlines) != savedRewriteAPIKey
     }
@@ -520,6 +685,32 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         invalidateValidation(stage)
     }
 
+    func selectASRModel(_ model: ASRModel) {
+        let current = ASRModelConnectionConfiguration(
+            model: draftASR,
+            baseURL: draftEndpoints.asrBaseURL,
+            apiKey: pendingASRAPIKey
+        )
+        let switched = ASRModelSwitchPolicy.switching(from: current, to: model)
+        draftASR = switched.model
+        draftEndpoints.asrBaseURL = switched.baseURL
+        pendingASRAPIKey = switched.apiKey
+        modelConfigurationDidChange(.asr)
+    }
+
+    func selectRewriteModel(_ model: RewriteModel) {
+        let saved = RewriteModelConnectionConfiguration(
+            model: savedConfiguration.rewrite,
+            baseURL: savedEndpoints.rewriteBaseURL,
+            apiKey: savedRewriteAPIKey
+        )
+        let selected = RewriteModelSwitchPolicy.configuration(selecting: model, saved: saved)
+        draftRewrite = selected.model
+        draftEndpoints.rewriteBaseURL = selected.baseURL
+        pendingRewriteAPIKey = selected.apiKey
+        modelConfigurationDidChange(.rewrite)
+    }
+
     func validationState(for stage: ModelStage) -> ModelConnectionValidationState {
         modelValidationStates[stage] ?? .idle
     }
@@ -533,13 +724,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             if stage == .asr {
                 _ = try ModelValidationRequestBuilder.asrRequest(
                     baseURL: baseURL,
-                    modelID: modelID,
+                    model: draftASR,
                     apiKey: apiKey
                 )
             } else {
                 _ = try ModelValidationRequestBuilder.rewriteRequest(
                     baseURL: baseURL,
-                    modelID: modelID,
+                    model: draftRewrite,
                     apiKey: apiKey
                 )
             }
@@ -586,11 +777,14 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     .error,
                     component: "validation",
                     event: "request.failed",
-                    metadata: [
+                    metadata: DiagnosticErrorMetadata.make(
+                        error: error,
+                        category: Self.errorCategory(error),
+                        safeMessage: "模型连接验证失败"
+                    ).merging([
                         "stage": stage.rawValue,
                         "model": modelID,
-                        "error_category": Self.errorCategory(error),
-                    ]
+                    ]) { current, _ in current }
                 )
             }
         }
@@ -618,6 +812,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         productPreferences.waveformSensitivity = sensitivity
         preferenceStore.save(productPreferences)
         showFeedback("音量反馈灵敏度已设为\(sensitivity.displayName)")
+    }
+
+    func setCompletionSoundEnabled(_ enabled: Bool) {
+        productPreferences.completionSoundEnabled = enabled
+        preferenceStore.save(productPreferences)
+        if !enabled { completionSoundGate.cancel() }
+    }
+
+    func previewCompletionSound() {
+        if !completionSoundPlayer.play() { showFeedback("提示音暂时无法播放") }
+    }
+
+    func completionFeedbackDidAppear() {
+        guard recorderState == .completed, completionSoundGate.consume() else { return }
+        _ = completionSoundPlayer.play()
     }
 
     func selectHistoryEntry(_ id: UUID) {
@@ -722,19 +931,58 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     func performMicrophoneAction() {
         switch MicrophoneGate.action(for: microphoneState) {
         case .requestPermission:
+            let previousState = microphoneState.rawValue
+            beginPermissionCheck(.microphone, previousState: previousState, source: "user")
             microphoneClient.requestAccess { [weak self] state in
-                self?.microphoneState = state
-                if state == .authorized { self?.showFeedback("麦克风已授权") }
+                guard let self else { return }
+                self.microphoneState = state
+                self.finishMicrophonePermissionCheck(
+                    state,
+                    source: "permission_response",
+                    previousState: previousState
+                )
             }
         case .openSystemSettings:
+            microphonePermissionFeedback = .denied(
+                checkedAt: Date(),
+                detail: "系统未授权，已打开麦克风设置"
+            )
+            logPermissionResult(
+                permission: "microphone",
+                previousState: microphoneState.rawValue,
+                currentState: microphoneState.rawValue,
+                source: "user"
+            )
             microphoneClient.openSystemSettings()
         case .startRecording:
             startRecording()
         }
     }
 
+    func performMicrophonePermissionAction() {
+        switch MicrophoneGate.action(for: microphoneState) {
+        case .requestPermission, .openSystemSettings:
+            performMicrophoneAction()
+        case .startRecording:
+            checkMicrophonePermission()
+        }
+    }
+
+    func checkMicrophonePermission() {
+        guard !microphonePermissionFeedback.isChecking else { return }
+        let previousState = microphoneState.rawValue
+        beginPermissionCheck(.microphone, previousState: previousState, source: "user")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self else { return }
+            let currentState = self.microphoneClient.currentState()
+            self.microphoneState = currentState
+            self.finishMicrophonePermissionCheck(currentState, source: "user", previousState: previousState)
+        }
+    }
+
     func startRecording() {
         guard recorderState != .recording, recorderState != .processing else { return }
+        resetProcessingFeedback()
         capturedTextInputTarget = nil
 
         if let qaSimulatedInputConfiguration {
@@ -742,7 +990,24 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             return
         }
 
+        let previousMicrophoneState = microphoneState
+        diagnosticLog.write(
+            .info,
+            component: "permission",
+            event: "check.requested",
+            metadata: [
+                "permission": "microphone",
+                "previous_state": previousMicrophoneState.rawValue,
+                "source": "recording_gate",
+            ]
+        )
         microphoneState = microphoneClient.currentState()
+        logPermissionResult(
+            permission: "microphone",
+            previousState: previousMicrophoneState.rawValue,
+            currentState: microphoneState.rawValue,
+            source: "recording_gate"
+        )
         guard MicrophoneGate.canStartRecording(microphoneState) else {
             showRecorderError("请先完成麦克风授权")
             return
@@ -806,7 +1071,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 .error,
                 component: "recorder",
                 event: "recording.start_failed",
-                metadata: ["error_category": Self.errorCategory(error)]
+                metadata: DiagnosticErrorMetadata.make(
+                    error: error,
+                    category: Self.errorCategory(error),
+                    safeMessage: "录音设备启动失败"
+                )
             )
             showRecorderError(error.localizedDescription)
         }
@@ -817,8 +1086,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         stopTimer()
         recorder.stop()
         resetWaveform()
-        recorderState = .processing
-        recorderStatusMessage = "正在完成语音识别"
+        beginProcessingFeedback()
         diagnosticLog.write(.info, component: "recorder", event: "recording.finish_requested")
 
         if isQASimulatedRecording, let qaSimulatedInputConfiguration {
@@ -831,7 +1099,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 event: "completed",
                 metadata: ["characters": String(qaSimulatedInputConfiguration.text.count)]
             )
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + qaSimulatedInputConfiguration.processingDelay) { [weak self] in
                 guard let self, self.recorderState == .processing else { return }
                 self.completeRecording(
                     rawText: qaSimulatedInputConfiguration.text,
@@ -874,6 +1142,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     throw SpeechPipelineError.emptyASRResult
                 }
                 guard !Task.isCancelled else { return }
+                let asrFinalizationMilliseconds = self.currentProcessingDurationMilliseconds()
+                self.diagnosticLog.write(
+                    .info,
+                    component: "pipeline",
+                    event: "asr.finalization_succeeded",
+                    metadata: ["duration_ms": String(asrFinalizationMilliseconds)]
+                )
                 var rewriteResult: RewriteResult?
                 var didFallback = false
                 if preferences.writingMode == .rewrite {
@@ -881,7 +1156,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                        !rewriteConfiguration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         do {
                             DispatchQueue.main.async { [weak self] in
-                                self?.recorderStatusMessage = "请稍候"
+                                guard self?.recorderState == .processing else { return }
+                                self?.processingFeedback = .rewriting
+                                self?.recorderStatusMessage = ProcessingFeedback.rewriting.title
                             }
                             rewriteResult = try await self.rewriteClient.process(
                                 configuration: rewriteConfiguration,
@@ -894,7 +1171,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                                 .warning,
                                 component: "pipeline",
                                 event: "rewrite.fallback_to_raw",
-                                metadata: ["error_category": Self.errorCategory(error)]
+                                metadata: DiagnosticErrorMetadata.make(
+                                    error: error,
+                                    category: Self.errorCategory(error),
+                                    safeMessage: "轻量改写失败，已回退原声转写"
+                                )
                             )
                         }
                     } else {
@@ -923,7 +1204,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                         .error,
                         component: "pipeline",
                         event: "asr.failed",
-                        metadata: ["error_category": Self.errorCategory(error)]
+                        metadata: DiagnosticErrorMetadata.make(
+                            error: error,
+                            category: Self.errorCategory(error),
+                            safeMessage: "语音识别处理失败"
+                        )
                     )
                     self?.showRecorderError(RealtimeASRClient.userFacingMessage(for: error))
                 }
@@ -933,6 +1218,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func cancelRecording() {
         stopTimer()
+        resetProcessingFeedback()
         recorder.stop()
         processingTask?.cancel()
         processingTask = nil
@@ -945,40 +1231,42 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         diagnosticLog.write(.info, component: "recorder", event: "recording.cancelled")
         _ = shortcutMachine.cancel()
         recorderState = .cancelled
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-            guard self?.recorderState == .cancelled else { return }
-            self?.recorderState = .idle
+        completionFeedbackTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(1.05)) } catch { return }
+            guard let self, self.recorderState == .cancelled else { return }
+            self.recorderState = .idle
+            self.completionFeedbackTask = nil
         }
     }
 
     func saveShortcut(_ configuration: ShortcutConfiguration) {
         let previous = shortcutConfiguration
-        do {
-            try hotKey.register(configuration)
-            shortcutConfiguration = configuration
-            shortcutStore.save(configuration: configuration)
-            if configuration.isStandaloneFunctionKey {
-                shortcutMode = .toggle
-                shortcutStore.save(mode: .toggle)
-            }
-            shortcutError = ""
-            isShortcutAccessibilityPermissionRequired = false
-            isShortcutSheetPresented = false
-            showFeedback("快捷键已保存，下次输入生效")
-        } catch GlobalHotKeyError.accessibilityPermissionRequired {
-            try? hotKey.register(previous)
-            isShortcutAccessibilityPermissionRequired = true
-            shortcutError = GlobalHotKeyError.accessibilityPermissionRequired.localizedDescription
-        } catch {
-            try? hotKey.register(previous)
-            isShortcutAccessibilityPermissionRequired = false
-            shortcutError = error.localizedDescription
+        cancelFunctionKeySelfTest(reason: "shortcut_changed")
+        guard registerShortcut(configuration, trigger: .shortcutChanged) else {
+            let failedError = shortcutError
+            let failedPermissionState = isShortcutAccessibilityPermissionRequired
+            let failedListenerFeedback = functionKeyListenerFeedback
+            _ = registerShortcut(previous, trigger: .shortcutChanged)
+            shortcutError = failedError
+            isShortcutAccessibilityPermissionRequired = failedPermissionState
+            functionKeyListenerFeedback = failedListenerFeedback
+            return
         }
+        shortcutConfiguration = configuration
+        shortcutStore.save(configuration: configuration)
+        if configuration.isStandaloneFunctionKey {
+            shortcutMode = .toggle
+            shortcutStore.save(mode: .toggle)
+        }
+        isShortcutSheetPresented = false
+        showFeedback("快捷键已保存，下次输入生效")
     }
 
     func beginShortcutCapture() {
         guard !isShortcutSheetPresented else { return }
+        cancelFunctionKeySelfTest(reason: "shortcut_capture")
         hotKey.unregister()
+        functionKeyListenerFeedback = shortcutConfiguration.isStandaloneFunctionKey ? .unregistered : .notApplicable
         shortcutError = ""
         isShortcutAccessibilityPermissionRequired = false
         isShortcutSheetPresented = true
@@ -986,35 +1274,213 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func cancelShortcutCapture() {
         isShortcutSheetPresented = false
-        do {
-            try hotKey.register(shortcutConfiguration)
-            shortcutError = ""
-            isShortcutAccessibilityPermissionRequired = false
-        } catch GlobalHotKeyError.accessibilityPermissionRequired {
-            isShortcutAccessibilityPermissionRequired = true
-            shortcutError = GlobalHotKeyError.accessibilityPermissionRequired.localizedDescription
-        } catch {
-            isShortcutAccessibilityPermissionRequired = false
-            shortcutError = error.localizedDescription
-        }
+        _ = registerShortcut(shortcutConfiguration, trigger: .shortcutChanged)
     }
 
     func requestShortcutAccessibilityPermission() {
+        guard !accessibilityPermissionFeedback.isChecking else { return }
+        beginPermissionCheck(
+            .accessibility,
+            previousState: String(isAccessibilityAuthorized),
+            source: "user"
+        )
         let authorized = textInputClient.requestAccessibilityPermission()
-        isAccessibilityAuthorized = textInputClient.isAccessibilityAuthorized
         if authorized {
-            isShortcutAccessibilityPermissionRequired = false
-            do {
-                try hotKey.register(shortcutConfiguration)
-                shortcutError = ""
-                showFeedback("辅助功能权限已开启")
-            } catch {
-                shortcutError = error.localizedDescription
-            }
+            refreshAccessibilityStateAndShortcut(trigger: .permissionResponse, forceRegistration: true)
+            finishAccessibilityPermissionCheck(source: "permission_response")
         } else {
+            isAccessibilityAuthorized = textInputClient.isAccessibilityAuthorized
             isShortcutAccessibilityPermissionRequired = true
             shortcutError = "请在系统设置的“隐私与安全性 → 辅助功能”中允许声流，然后返回重新检查"
+            functionKeyListenerFeedback = .permissionRequired
+            accessibilityPermissionFeedback = .denied(
+                checkedAt: Date(),
+                detail: "系统未授权，已打开辅助功能设置"
+            )
+            logPermissionResult(
+                permission: "accessibility",
+                previousState: "false",
+                currentState: String(isAccessibilityAuthorized),
+                source: "permission_response",
+                listenerState: hotKey.registrationState.rawValue
+            )
             textInputClient.openAccessibilitySettings()
+        }
+    }
+
+    var microphonePermissionDetail: String {
+        permissionFeedbackDetail(microphonePermissionFeedback, fallback: microphoneState.title)
+    }
+
+    var accessibilityPermissionDetail: String {
+        let fallback: String
+        if !isAccessibilityAuthorized {
+            fallback = "需要辅助功能权限"
+        } else {
+            fallback = switch accessibilityRestartState {
+        case .notRequired: "可监听 Fn 并写入其他应用"
+        case .promptRequired, .pending: "已授权，等待重启"
+        case .restarting: "已授权，正在重启"
+        case .failed: "已授权，重启失败"
+            }
+        }
+        return permissionFeedbackDetail(accessibilityPermissionFeedback, fallback: fallback)
+    }
+
+    var accessibilityPermissionActionTitle: String {
+        if accessibilityPermissionFeedback.isChecking { return "检查中…" }
+        guard isAccessibilityAuthorized else { return "授权辅助功能" }
+        return switch accessibilityRestartState {
+        case .notRequired: "重新检查"
+        case .promptRequired, .pending: "立即重启"
+        case .restarting: "正在重启"
+        case .failed: "重试重启"
+        }
+    }
+
+    var isAccessibilityPermissionActionDisabled: Bool {
+        accessibilityRestartState == .restarting || accessibilityPermissionFeedback.isChecking
+    }
+
+    var microphonePermissionActionTitle: String {
+        if microphonePermissionFeedback.isChecking { return "检查中…" }
+        if microphoneState == .authorized { return "重新检查" }
+        return microphoneState == .notDetermined ? "授权麦克风" : "打开系统设置"
+    }
+
+    var isMicrophonePermissionActionDisabled: Bool {
+        microphonePermissionFeedback.isChecking
+    }
+
+    var functionKeyListenerDetail: String {
+        switch functionKeyListenerFeedback {
+        case .notApplicable: "当前使用组合键，不需要 Fn 监听"
+        case .permissionRequired: "未注册 · 需要辅助功能权限"
+        case .unregistered:
+            accessibilityRestartState.requiresRestart ? "未注册 · 重启后生效" : "Fn 监听未注册"
+        case .registered(let lastDetectedAt):
+            if let lastDetectedAt {
+                "Fn 监听已注册 · 最近识别 \(Self.timeText(lastDetectedAt))"
+            } else {
+                "Fn 监听已注册"
+            }
+        case .unavailable(let detail): "Fn 监听不可用 · \(detail)"
+        }
+    }
+
+    var functionKeySelfTestButtonTitle: String {
+        if case .waiting = functionKeySelfTestState { return "取消测试" }
+        return "测试 Fn"
+    }
+
+    var isFunctionKeySelfTestRunning: Bool {
+        if case .waiting = functionKeySelfTestState { return true }
+        return false
+    }
+
+    var functionKeySelfTestDetail: String? {
+        switch functionKeySelfTestState {
+        case .idle: nil
+        case .waiting:
+            "请在 \(String(format: "%.1f", functionKeySelfTestRemainingSeconds)) 秒内按一次物理 Fn；本次不会开始录音"
+        case .succeeded(let detectedAt):
+            "Fn 已识别 · \(Self.timeText(detectedAt))；本次没有触发录音"
+        case .timedOut:
+            "未检测到 Fn。请重新检查辅助功能、确认快捷键仍为 Fn，或重新打开声流后再试"
+        }
+    }
+
+    var isFunctionKeySelfTestActionDisabled: Bool {
+        !isFunctionKeySelfTestRunning
+            && (!isAccessibilityAuthorized || accessibilityRestartState.requiresRestart)
+    }
+
+    var shouldShowShortcutRestartNotice: Bool {
+        accessibilityRestartCoordinator.shouldShowShortcutRestartNotice(
+            isStandaloneFunctionKey: shortcutConfiguration.isStandaloneFunctionKey
+        )
+    }
+
+    var shortcutRestartNoticeMessage: String {
+        accessibilityRestartState == .failed
+            ? "重启失败，声流仍在运行。"
+            : "重启后启用 Fn"
+    }
+
+    var shortcutRestartActionTitle: String {
+        switch accessibilityRestartState {
+        case .failed: "重试重启"
+        case .restarting: "正在重启"
+        case .notRequired, .promptRequired, .pending: "立即重启"
+        }
+    }
+
+    func performAccessibilityPermissionAction() {
+        guard isAccessibilityAuthorized else {
+            requestShortcutAccessibilityPermission()
+            return
+        }
+        if accessibilityRestartState.requiresRestart {
+            restartApplication()
+        } else {
+            checkAccessibilityPermission()
+        }
+    }
+
+    func checkAccessibilityPermission() {
+        guard !accessibilityPermissionFeedback.isChecking else { return }
+        let previousState = isAccessibilityAuthorized
+        beginPermissionCheck(
+            .accessibility,
+            previousState: String(previousState),
+            source: "user"
+        )
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self else { return }
+            self.refreshAccessibilityStateAndShortcut(trigger: .userPermissionCheck, forceRegistration: true)
+            self.finishAccessibilityPermissionCheck(
+                source: "user",
+                previousState: previousState
+            )
+        }
+    }
+
+    func deferAccessibilityRestart() {
+        accessibilityRestartCoordinator.deferRestart()
+        synchronizeAccessibilityRestartState()
+        accessibilityRestartAlert = nil
+    }
+
+    func restartApplication() {
+        guard accessibilityRestartCoordinator.beginRestart() == .launchApplication else { return }
+        synchronizeAccessibilityRestartState()
+        accessibilityRestartAlert = nil
+        diagnosticLog.write(.info, component: "app", event: "relaunch.requested")
+        relaunchClient.relaunchCurrentApplication { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                let action = self.accessibilityRestartCoordinator.completeRestart(succeeded: true)
+                self.synchronizeAccessibilityRestartState()
+                self.diagnosticLog.write(.info, component: "app", event: "relaunch.started")
+                if action == .terminateCurrentApplication {
+                    self.quitApplication()
+                }
+            case .failure(let error):
+                _ = self.accessibilityRestartCoordinator.completeRestart(succeeded: false)
+                self.synchronizeAccessibilityRestartState()
+                self.accessibilityRestartAlert = .restartFailed
+                self.diagnosticLog.write(
+                    .error,
+                    component: "app",
+                    event: "relaunch.failed",
+                    metadata: DiagnosticErrorMetadata.make(
+                        error: error,
+                        category: Self.errorCategory(error),
+                        safeMessage: "应用重启失败"
+                    )
+                )
+            }
         }
     }
 
@@ -1046,12 +1512,149 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func handleShortcut(_ event: ShortcutEvent) {
+        diagnosticLog.write(
+            .info,
+            component: "hotkey",
+            event: "event_received",
+            metadata: [
+                "shortcut_kind": shortcutConfiguration.isStandaloneFunctionKey ? "function_key" : "combination",
+                "event_state": event == .pressed ? "pressed" : "released",
+                "registration_state": hotKey.registrationState.rawValue,
+            ]
+        )
+        if shortcutConfiguration.isStandaloneFunctionKey {
+            let now = Date()
+            let selfTestResolution = functionKeySelfTestMachine.handle(event, now: now)
+            functionKeySelfTestState = functionKeySelfTestMachine.state
+            switch selfTestResolution {
+            case .succeeded:
+                completeFunctionKeySelfTest(at: now)
+                return
+            case .consumed:
+                diagnosticLog.write(.debug, component: "hotkey", event: "self_test.release_consumed")
+                return
+            case .notConsumed:
+                if event == .pressed {
+                    functionKeyListenerFeedback = .registered(lastDetectedAt: now)
+                }
+            }
+        }
         let action = shortcutMachine.handle(event, mode: effectiveShortcutMode)
+        diagnosticLog.write(
+            .info,
+            component: "hotkey",
+            event: "action_resolved",
+            metadata: ["action": shortcutActionLogValue(action)]
+        )
         switch action {
         case .start: startRecording()
         case .stop: finishRecording()
         case .cancel: cancelRecording()
         case .none: break
+        }
+    }
+
+    func startFunctionKeySelfTest() {
+        guard shortcutConfiguration.isStandaloneFunctionKey else { return }
+        guard isAccessibilityAuthorized else {
+            functionKeyListenerFeedback = .permissionRequired
+            shortcutError = GlobalHotKeyError.accessibilityPermissionRequired.localizedDescription
+            diagnosticLog.write(
+                .warning,
+                component: "hotkey",
+                event: "self_test.blocked",
+                metadata: ["reason": "accessibility_permission_required"]
+            )
+            return
+        }
+        if !functionKeyListenerFeedback.isRegistered {
+            refreshAccessibilityStateAndShortcut(trigger: .userPermissionCheck, forceRegistration: true)
+        }
+        guard functionKeyListenerFeedback.isRegistered else {
+            diagnosticLog.write(
+                .warning,
+                component: "hotkey",
+                event: "self_test.blocked",
+                metadata: ["reason": "listener_unavailable"]
+            )
+            return
+        }
+
+        cancelFunctionKeySelfTest(reason: "restart")
+        let now = Date()
+        functionKeySelfTestMachine.start(now: now, timeout: 5)
+        functionKeySelfTestState = functionKeySelfTestMachine.state
+        functionKeySelfTestRemainingSeconds = 5
+        diagnosticLog.write(.info, component: "hotkey", event: "self_test.started")
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.updateFunctionKeySelfTest()
+        }
+        functionKeySelfTestTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func cancelFunctionKeySelfTest() {
+        cancelFunctionKeySelfTest(reason: "user")
+    }
+
+    private func updateFunctionKeySelfTest() {
+        let now = Date()
+        if functionKeySelfTestMachine.advance(now: now) {
+            functionKeySelfTestTimer?.invalidate()
+            functionKeySelfTestTimer = nil
+            functionKeySelfTestRemainingSeconds = 0
+            functionKeySelfTestState = functionKeySelfTestMachine.state
+            diagnosticLog.write(.warning, component: "hotkey", event: "self_test.timed_out")
+            return
+        }
+        functionKeySelfTestRemainingSeconds = functionKeySelfTestMachine.remainingSeconds(at: now)
+    }
+
+    private func completeFunctionKeySelfTest(at date: Date) {
+        functionKeySelfTestTimer?.invalidate()
+        functionKeySelfTestTimer = nil
+        functionKeySelfTestRemainingSeconds = 0
+        functionKeySelfTestState = functionKeySelfTestMachine.state
+        functionKeyListenerFeedback = .registered(lastDetectedAt: date)
+        diagnosticLog.write(
+            .info,
+            component: "hotkey",
+            event: "self_test.succeeded",
+            metadata: ["registration_state": hotKey.registrationState.rawValue]
+        )
+        functionKeySelfTestSuccessTask?.cancel()
+        functionKeySelfTestSuccessTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, case .succeeded = self.functionKeySelfTestState else { return }
+            self.functionKeySelfTestMachine.cancel()
+            self.functionKeySelfTestState = .idle
+            self.functionKeySelfTestSuccessTask = nil
+        }
+    }
+
+    private func cancelFunctionKeySelfTest(reason: String) {
+        guard functionKeySelfTestState != .idle else { return }
+        functionKeySelfTestTimer?.invalidate()
+        functionKeySelfTestTimer = nil
+        functionKeySelfTestSuccessTask?.cancel()
+        functionKeySelfTestSuccessTask = nil
+        functionKeySelfTestRemainingSeconds = 0
+        functionKeySelfTestMachine.cancel()
+        functionKeySelfTestState = .idle
+        diagnosticLog.write(
+            .info,
+            component: "hotkey",
+            event: "self_test.cancelled",
+            metadata: ["reason": reason]
+        )
+    }
+
+    private func shortcutActionLogValue(_ action: ShortcutAction) -> String {
+        switch action {
+        case .start: "start"
+        case .stop: "stop"
+        case .cancel: "cancel"
+        case .none: "none"
         }
     }
 
@@ -1220,6 +1823,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         capturedTextInputTarget = nil
         let insertionOutcome = textInputClient.insert(finalText, into: target)
+        let processingDurationMilliseconds = finishProcessingMeasurement()
         if let rewriteResult, productPreferences.grammarValidationEnabled {
             grammarStatus = rewriteResult.grammarValid
                 ? "语法检查通过"
@@ -1237,6 +1841,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 "persisted": String(persisted),
                 "insertion_outcome": insertionOutcomeLogValue(insertionOutcome),
                 "target_choice": targetDecisionLogValue(targetDecision),
+                "processing_duration_ms": String(processingDurationMilliseconds),
                 "raw_characters": String(result.rawText.count),
                 "final_characters": String(finalText.count),
             ]
@@ -1250,9 +1855,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             }
             return
         }
-        recorderState = .idle
-        liveTranscript = ""
-        recorderStatusMessage = ""
+        processingFeedback = if didFallback {
+            .completedWithOriginal
+        } else if productPreferences.writingMode == .verbatim {
+            .completedVerbatim
+        } else {
+            .completedRewrite
+        }
+        recorderStatusMessage = processingFeedback.title
+        completionSoundGate.prepare(outcome: insertionOutcome, enabled: productPreferences.completionSoundEnabled)
+        recorderState = .completed
+        scheduleCompletionFeedbackDismissal()
         if productPreferences.historyEnabled && !persisted {
             showFeedback("历史保存失败，本次会话仍可查看")
         }
@@ -1295,12 +1908,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 .error,
                 component: "daily_statistics",
                 event: "record.failed",
-                metadata: ["error_category": Self.errorCategory(error)]
+                metadata: DiagnosticErrorMetadata.make(
+                    error: error,
+                    category: Self.errorCategory(error),
+                    safeMessage: "当日字符统计保存失败"
+                )
             )
         }
     }
 
     private func showRecorderError(_ message: String) {
+        if processingStartedAt != nil {
+            _ = finishProcessingMeasurement()
+        }
+        completionFeedbackTask?.cancel()
+        completionFeedbackTask = nil
         isQASimulatedRecording = false
         capturedTextInputTarget = nil
         _ = shortcutMachine.cancel()
@@ -1311,6 +1933,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             guard self?.recorderState == .blocked else { return }
             self?.recorderState = .idle
             self?.recorderStatusMessage = ""
+            self?.resetProcessingFeedback()
         }
     }
 
@@ -1326,31 +1949,229 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             .error,
             component: "pipeline",
             event: "asr.failed_while_recording",
-            metadata: ["error_category": "asr_session"]
+            metadata: DiagnosticErrorMetadata.make(
+                category: "asr_session",
+                safeMessage: "录音期间 ASR 会话失败"
+            )
         )
         showRecorderError(message)
     }
 
-    private func refreshAccessibilityStateAndShortcut() {
+    private func refreshAccessibilityStateAndShortcut(
+        trigger: FunctionKeyRegistrationTrigger,
+        forceRegistration: Bool
+    ) {
         let authorized = textInputClient.isAccessibilityAuthorized
+        let restartAction = accessibilityRestartCoordinator.updateAuthorization(authorized)
         isAccessibilityAuthorized = authorized
-        guard shortcutConfiguration.isStandaloneFunctionKey else { return }
+        synchronizeAccessibilityRestartState()
+        if restartAction == .presentAlert {
+            accessibilityRestartAlert = .restartRequired
+        }
+        guard shortcutConfiguration.isStandaloneFunctionKey else {
+            functionKeyListenerFeedback = .notApplicable
+            return
+        }
 
         if authorized {
-            guard isShortcutAccessibilityPermissionRequired else { return }
-            do {
-                try hotKey.register(shortcutConfiguration)
+            guard !accessibilityRestartState.requiresRestart else {
+                cancelFunctionKeySelfTest(reason: "restart_required")
+                hotKey.unregister()
                 isShortcutAccessibilityPermissionRequired = false
                 shortcutError = ""
-            } catch {
-                isShortcutAccessibilityPermissionRequired = true
-                shortcutError = error.localizedDescription
+                functionKeyListenerFeedback = .unregistered
+                return
             }
+            if !forceRegistration, hotKey.registrationState == .functionKey {
+                if case .registered(let lastDetectedAt) = functionKeyListenerFeedback {
+                    functionKeyListenerFeedback = .registered(lastDetectedAt: lastDetectedAt)
+                } else {
+                    functionKeyListenerFeedback = .registered(lastDetectedAt: nil)
+                }
+                return
+            }
+            let action = FunctionKeyRegistrationPolicy.action(
+                isStandaloneFunctionKey: true,
+                isAccessibilityAuthorized: true,
+                isBusy: recorderState == .recording || recorderState == .processing,
+                trigger: trigger
+            )
+            if action == .deferred {
+                diagnosticLog.write(
+                    .info,
+                    component: "hotkey",
+                    event: "registration.deferred",
+                    metadata: ["trigger": trigger.rawValue, "reason": "recording_or_processing"]
+                )
+                return
+            }
+            _ = registerShortcut(shortcutConfiguration, trigger: trigger)
         } else {
+            cancelFunctionKeySelfTest(reason: "permission_unavailable")
             hotKey.unregister()
             isShortcutAccessibilityPermissionRequired = true
             shortcutError = GlobalHotKeyError.accessibilityPermissionRequired.localizedDescription
+            functionKeyListenerFeedback = .permissionRequired
         }
+    }
+
+    @discardableResult
+    private func registerShortcut(
+        _ configuration: ShortcutConfiguration,
+        trigger: FunctionKeyRegistrationTrigger
+    ) -> Bool {
+        diagnosticLog.write(
+            .info,
+            component: "hotkey",
+            event: "registration.requested",
+            metadata: [
+                "trigger": trigger.rawValue,
+                "shortcut_kind": configuration.isStandaloneFunctionKey ? "function_key" : "combination",
+                "previous_state": hotKey.registrationState.rawValue,
+            ]
+        )
+        do {
+            try hotKey.register(configuration)
+            shortcutError = ""
+            isShortcutAccessibilityPermissionRequired = false
+            functionKeyListenerFeedback = configuration.isStandaloneFunctionKey
+                ? .registered(lastDetectedAt: nil)
+                : .notApplicable
+            diagnosticLog.write(
+                .info,
+                component: "hotkey",
+                event: "registration.succeeded",
+                metadata: [
+                    "trigger": trigger.rawValue,
+                    "registration_state": hotKey.registrationState.rawValue,
+                ]
+            )
+            return true
+        } catch {
+            let needsPermission = error is GlobalHotKeyError && !GlobalHotKeyController.isAccessibilityAuthorized
+            isShortcutAccessibilityPermissionRequired = needsPermission
+            shortcutError = error.localizedDescription
+            if configuration.isStandaloneFunctionKey {
+                functionKeyListenerFeedback = needsPermission
+                    ? .permissionRequired
+                    : .unavailable(detail: error.localizedDescription)
+            } else {
+                functionKeyListenerFeedback = .notApplicable
+            }
+            var metadata = DiagnosticErrorMetadata.make(
+                error: error,
+                category: Self.errorCategory(error),
+                safeMessage: "快捷键监听注册失败"
+            )
+            metadata["trigger"] = trigger.rawValue
+            metadata["registration_state"] = hotKey.registrationState.rawValue
+            diagnosticLog.write(
+                .error,
+                component: "hotkey",
+                event: "registration.failed",
+                metadata: metadata
+            )
+            return false
+        }
+    }
+
+    private func beginPermissionCheck(
+        _ permission: SystemPermissionKind,
+        previousState: String,
+        source: String
+    ) {
+        let feedback = PermissionCheckFeedback.checking(startedAt: Date())
+        switch permission {
+        case .microphone: microphonePermissionFeedback = feedback
+        case .accessibility: accessibilityPermissionFeedback = feedback
+        }
+        diagnosticLog.write(
+            .info,
+            component: "permission",
+            event: "check.requested",
+            metadata: [
+                "permission": permission.rawValue,
+                "previous_state": previousState,
+                "source": source,
+            ]
+        )
+    }
+
+    private func finishMicrophonePermissionCheck(
+        _ state: MicrophonePermissionState,
+        source: String,
+        previousState: String? = nil
+    ) {
+        let now = Date()
+        microphonePermissionFeedback = state == .authorized
+            ? .succeeded(checkedAt: now, detail: "麦克风可用")
+            : .denied(checkedAt: now, detail: "麦克风未授权")
+        logPermissionResult(
+            permission: "microphone",
+            previousState: previousState ?? microphoneState.rawValue,
+            currentState: state.rawValue,
+            source: source
+        )
+    }
+
+    private func finishAccessibilityPermissionCheck(
+        source: String,
+        previousState: Bool? = nil
+    ) {
+        let now = Date()
+        if !isAccessibilityAuthorized {
+            accessibilityPermissionFeedback = .denied(checkedAt: now, detail: "系统未授权")
+        } else if shortcutConfiguration.isStandaloneFunctionKey,
+                  !accessibilityRestartState.requiresRestart,
+                  !functionKeyListenerFeedback.isRegistered {
+            accessibilityPermissionFeedback = .failed(
+                checkedAt: now,
+                detail: "系统已授权，但 Fn 监听注册失败"
+            )
+        } else {
+            let detail: String
+            if shortcutConfiguration.isStandaloneFunctionKey {
+                detail = accessibilityRestartState.requiresRestart
+                    ? "系统已授权，重启后注册 Fn 监听"
+                    : "系统已授权，Fn 监听已注册"
+            } else {
+                detail = "系统已授权"
+            }
+            accessibilityPermissionFeedback = .succeeded(checkedAt: now, detail: detail)
+        }
+        logPermissionResult(
+            permission: "accessibility",
+            previousState: String(previousState ?? isAccessibilityAuthorized),
+            currentState: String(isAccessibilityAuthorized),
+            source: source,
+            listenerState: hotKey.registrationState.rawValue
+        )
+    }
+
+    private func logPermissionResult(
+        permission: String,
+        previousState: String,
+        currentState: String,
+        source: String,
+        listenerState: String? = nil
+    ) {
+        var metadata = [
+            "permission": permission,
+            "previous_state": previousState,
+            "current_state": currentState,
+            "source": source,
+        ]
+        if let listenerState { metadata["listener_state"] = listenerState }
+        diagnosticLog.write(
+            .info,
+            component: "permission",
+            event: "check.result",
+            metadata: metadata
+        )
+    }
+
+    private func synchronizeAccessibilityRestartState() {
+        accessibilityRestartState = accessibilityRestartCoordinator.state
     }
 
     private func targetDecisionLogValue(_ decision: CompletionTextInputTargetDecision) -> String {
@@ -1373,6 +2194,24 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     private static func errorCategory(_ error: Error) -> String {
         RealtimeASRClient.errorCategory(error)
+    }
+
+    private func permissionFeedbackDetail(
+        _ feedback: PermissionCheckFeedback,
+        fallback: String
+    ) -> String {
+        switch feedback {
+        case .idle: fallback
+        case .checking: "检查中…"
+        case .succeeded(let checkedAt, let detail),
+             .denied(let checkedAt, let detail),
+             .failed(let checkedAt, let detail):
+            "\(detail) · \(Self.timeText(checkedAt))"
+        }
+    }
+
+    private static func timeText(_ date: Date) -> String {
+        DateFormatter.localizedString(from: date, dateStyle: .none, timeStyle: .medium)
     }
 
     private func runQASimulatedShortcutSequence(_ configuration: QASimulatedInputConfiguration) {
@@ -1451,6 +2290,88 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func stopTimer() {
         timer?.invalidate()
         timer = nil
+    }
+
+    private func beginProcessingFeedback() {
+        processingTimer?.invalidate()
+        completionFeedbackTask?.cancel()
+        completionFeedbackTask = nil
+        processingStartedAt = .now
+        processingElapsedSeconds = 0
+        hasProcessingElapsed = true
+        processingFeedback = .finalizingRecognition
+        recorderStatusMessage = processingFeedback.title
+        recorderState = .processing
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.updateProcessingElapsedSeconds()
+        }
+        processingTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func updateProcessingElapsedSeconds() {
+        guard let processingStartedAt else { return }
+        processingElapsedSeconds = Self.seconds(processingStartedAt.duration(to: .now))
+    }
+
+    private func currentProcessingDurationMilliseconds() -> Int64 {
+        guard let processingStartedAt else {
+            return Int64((processingElapsedSeconds * 1_000).rounded())
+        }
+        return Self.milliseconds(processingStartedAt.duration(to: .now))
+    }
+
+    @discardableResult
+    private func finishProcessingMeasurement() -> Int64 {
+        updateProcessingElapsedSeconds()
+        processingTimer?.invalidate()
+        processingTimer = nil
+        let milliseconds = currentProcessingDurationMilliseconds()
+        processingStartedAt = nil
+        return milliseconds
+    }
+
+    private func resetProcessingFeedback() {
+        completionSoundGate.cancel()
+        processingTimer?.invalidate()
+        processingTimer = nil
+        processingStartedAt = nil
+        completionFeedbackTask?.cancel()
+        completionFeedbackTask = nil
+        processingElapsedSeconds = 0
+        hasProcessingElapsed = false
+        processingFeedback = .finalizingRecognition
+    }
+
+    private func scheduleCompletionFeedbackDismissal() {
+        completionFeedbackTask?.cancel()
+        completionFeedbackTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(1.55))
+            } catch {
+                return
+            }
+            guard let self, self.recorderState == .completed else { return }
+            self.completionSoundGate.cancel()
+            self.recorderState = .idle
+            self.liveTranscript = ""
+            self.recorderStatusMessage = ""
+            self.processingElapsedSeconds = 0
+            self.hasProcessingElapsed = false
+            self.processingFeedback = .finalizingRecognition
+            self.completionFeedbackTask = nil
+        }
+    }
+
+    private static func seconds(_ duration: Duration) -> Double {
+        let components = duration.components
+        return Double(components.seconds) + Double(components.attoseconds) / 1_000_000_000_000_000_000
+    }
+
+    private static func milliseconds(_ duration: Duration) -> Int64 {
+        let components = duration.components
+        return components.seconds * 1_000
+            + Int64(components.attoseconds / 1_000_000_000_000_000)
     }
 
     private func showFeedback(_ message: String) {

@@ -8,8 +8,8 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("准备就绪").font(.caption.weight(.bold)).foregroundStyle(.blue)
-                    Text("说完，就写好了").font(.system(size: 28, weight: .bold))
+                    Text("准备就绪").font(AppTypography.primary).foregroundStyle(.blue)
+                    Text("说完，就写好了").font(AppTypography.pageTitle)
                     Text("声流在任何文本框中把自然口语整理成可直接使用的文字。")
                         .foregroundStyle(.secondary)
                 }
@@ -31,69 +31,34 @@ struct HomeView: View {
                 recentInputSection
             }
             .padding(42)
-            .padding(.bottom, 130)
-            .frame(maxWidth: 920, minHeight: 650, alignment: .topLeading)
+            .frame(maxWidth: 920, alignment: .topLeading)
         }
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var writingModeSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("输出模式").font(.headline)
-                Text("决定下一次语音输入生成哪一种最终文字。")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 12) {
+            Text("输出模式").font(AppTypography.sectionTitle)
+            Picker("输出模式", selection: Binding(
+                get: { model.productPreferences.writingMode },
+                set: { model.selectWritingMode($0) }
+            )) {
                 ForEach(WritingMode.allCases) { mode in
-                    writingModeCard(mode)
+                    Text(mode.displayName).tag(mode)
+                        .help(mode.detail)
+                        .accessibilityHint(mode.detail)
                 }
             }
-
-            Label(
-                "语义保护始终生效：不会补充没有说过的事实，也不会把不确定表达改成确定结论。",
-                systemImage: "checkmark.shield.fill"
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel("输出模式")
+            .help("\(model.productPreferences.writingMode.detail)\n语义保护始终生效：不会补充没有说过的事实，也不会把不确定表达改成确定结论。")
         }
-    }
-
-    private func writingModeCard(_ mode: WritingMode) -> some View {
-        let isSelected = model.productPreferences.writingMode == mode
-        return Button {
-            model.selectWritingMode(mode)
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? Color.blue : Color.secondary)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(mode.displayName).font(.callout.weight(.semibold))
-                    Text(mode.detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(isSelected ? Color.blue.opacity(0.48) : Color.primary.opacity(0.08))
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(mode.displayName)\(isSelected ? "，已选择" : "")")
     }
 
     private var recentInputSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("最近一次输入").font(.headline)
+            Text("最近一次输入").font(AppTypography.sectionTitle)
             if let result = model.lastInput {
                 recentInputCard(result)
             } else {
@@ -104,9 +69,9 @@ struct HomeView: View {
                         .frame(width: 42, height: 42)
                         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("还没有输入结果").font(.callout.weight(.semibold))
+                        Text("还没有输入结果").font(AppTypography.primary)
                         Text("完成一次语音输入后，最终文字会显示在这里。")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(AppTypography.primary).foregroundStyle(.secondary)
                     }
                 }
                 .padding(18)
@@ -122,10 +87,10 @@ struct HomeView: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("最终文字", systemImage: "sparkles")
-                        .font(.callout.weight(.semibold))
+                        .font(AppTypography.primary)
                         .foregroundStyle(.blue)
                     Text(result.timestamp, format: .dateTime.year().month().day().hour().minute())
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(AppTypography.primary).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("复制", systemImage: "doc.on.doc") { model.copyRecentInputResult() }
@@ -133,7 +98,7 @@ struct HomeView: View {
             }
 
             Text(result.rewrittenText)
-                .font(.system(size: 16))
+                .font(AppTypography.primary)
                 .lineSpacing(6)
                 .lineLimit(6)
                 .textSelection(.enabled)
@@ -146,7 +111,7 @@ struct HomeView: View {
                 model.isHistoryEntryPersisted(result.id) ? "已保存到本机" : "仅本次会话 · 5 分钟内可查看",
                 systemImage: model.isHistoryEntryPersisted(result.id) ? "externaldrive.fill.badge.checkmark" : "clock.fill"
             )
-            .font(.caption)
+            .font(AppTypography.primary)
             .foregroundStyle(.secondary)
         }
         .padding(18)
@@ -162,8 +127,8 @@ struct HomeView: View {
                 .frame(width: 48, height: 48)
                 .background(permissionColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 5) {
-                Text(model.microphoneState.title).font(.headline)
-                Text(permissionDescription).font(.callout).foregroundStyle(.secondary)
+                Text(model.microphoneState.title).font(AppTypography.sectionTitle)
+                Text(permissionDescription).font(AppTypography.primary).foregroundStyle(.secondary)
             }
             Spacer()
             Button(permissionActionTitle) { model.performMicrophoneAction() }
@@ -195,7 +160,7 @@ struct HomeView: View {
 
     private var permissionActionTitle: String {
         switch model.microphoneState {
-        case .authorized: "开始录音检测"
+        case .authorized: "开始录音"
         case .notDetermined: "授权麦克风"
         case .denied, .restricted, .unknown: "打开系统设置"
         }
@@ -209,9 +174,9 @@ struct HomeView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: icon).foregroundStyle(.blue)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(AppTypography.primary).foregroundStyle(.secondary)
             Text(value)
-                .font(.callout.weight(.semibold))
+                .font(AppTypography.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

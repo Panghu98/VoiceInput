@@ -24,16 +24,16 @@ struct HistoryView: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("最近一次输入").font(.system(size: 28, weight: .bold))
+                    Text("最近一次输入").font(AppTypography.pageTitle)
                     Text(result.timestamp, format: .dateTime.year().month().day().hour().minute())
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(AppTypography.primary).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Label(
                     model.isHistoryEntryPersisted(result.id) ? "已保存到本机" : "仅本次会话 · 5 分钟内可查看",
                     systemImage: model.isHistoryEntryPersisted(result.id) ? "externaldrive.fill.badge.checkmark" : "clock.fill"
                 )
-                    .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    .font(AppTypography.primary).foregroundStyle(.secondary)
             }
 
             if model.historyEntries.count > 1 {
@@ -45,9 +45,9 @@ struct HistoryView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(entry.timestamp, format: .dateTime.month().day().hour().minute())
-                                        .font(.caption.weight(.semibold))
+                                        .font(AppTypography.primary)
                                     Text(entry.rewrittenText)
-                                        .font(.caption2)
+                                        .font(AppTypography.primary)
                                         .lineLimit(1)
                                         .frame(width: 180, alignment: .leading)
                                 }
@@ -78,9 +78,9 @@ struct HistoryView: View {
                             .frame(width: 32, height: 32)
                             .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(model.historyUsingRaw ? "原声版本" : "轻量改写").font(.headline)
+                            Text(model.historyUsingRaw ? "原声版本" : "轻量改写").font(AppTypography.sectionTitle)
                             Text(model.historyUsingRaw ? "已恢复原声转写" : "保留原意，清理口头表达")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(AppTypography.primary).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
@@ -90,7 +90,7 @@ struct HistoryView: View {
                     Button("复制", systemImage: "doc.on.doc") { model.copyHistoryResult() }
                 }
                 Text(model.historyUsingRaw ? result.rawText : result.rewrittenText)
-                    .font(.system(size: 16))
+                    .font(AppTypography.primary)
                     .lineSpacing(7)
                     .textSelection(.enabled)
                     .padding(16)
@@ -101,7 +101,7 @@ struct HistoryView: View {
                     model.historyUsingRaw ? "这是识别模型返回的原始文字版本。" : "数字、专有名词、否定关系和不确定语气保持不变。",
                     systemImage: "checkmark.shield.fill"
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(AppTypography.primary).foregroundStyle(.secondary)
             }
             .padding(22)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
@@ -110,23 +110,23 @@ struct HistoryView: View {
             DisclosureGroup(isExpanded: $model.isOriginalExpanded) {
                 VStack(alignment: .leading, spacing: 12) {
                     highlightedRawText(result)
-                        .font(.callout)
+                        .font(AppTypography.primary)
                         .lineSpacing(7)
                         .textSelection(.enabled)
                         .padding(15)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
                     Label("浅黄色词语在轻量改写中被清理", systemImage: "square.fill")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(AppTypography.primary).foregroundStyle(.secondary)
                 }
                 .padding(.top, 12)
             } label: {
                 HStack {
                     Label("原声转写", systemImage: "waveform")
                     Spacer()
-                    Text("已标出被清理的口头词").font(.caption).foregroundStyle(.secondary)
+                    Text("已标出被清理的口头词").font(AppTypography.primary).foregroundStyle(.secondary)
                 }
-                .font(.callout.weight(.semibold))
+                .font(AppTypography.primary)
             }
             .padding(18)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))

@@ -1,16 +1,19 @@
 import AppKit
 import Combine
+import QuartzCore
 import SwiftUI
 
 final class RecorderOverlayWindowController {
     private enum Layout {
-        static let panelSize = NSSize(width: 450, height: 129)
+        static let panelSize = NSSize(width: 450, height: 157)
         static let contentPadding: CGFloat = 20
         static let contentBottomMargin: CGFloat = 24
     }
 
     private let panel: NSPanel
     private var cancellables: Set<AnyCancellable> = []
+    private var lastState: RecorderUIState?
+    private var hideGeneration = 0
 
     init(model: ApplicationModel) {
         panel = NSPanel(
@@ -67,7 +70,6 @@ final class RecorderOverlayWindowController {
                 height: Layout.panelSize.height,
                 alignment: .center
             )
-            .accessibilityIdentifier("recorder-overlay")
 
         let hostingView = NSHostingView(rootView: rootView)
         hostingView.frame = NSRect(origin: .zero, size: Layout.panelSize)
@@ -76,11 +78,34 @@ final class RecorderOverlayWindowController {
     }
 
     private func updateVisibility(for state: RecorderUIState) {
+        hideGeneration += 1
+        let currentHideGeneration = hideGeneration
+        defer { lastState = state }
+
         guard state != .idle else {
-            panel.orderOut(nil)
+            guard lastState == .completed || lastState == .cancelled,
+                  !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+                panel.orderOut(nil)
+                panel.alphaValue = 1
+                return
+            }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.24
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 0
+            } completionHandler: { [weak self] in
+                guard let self else { return }
+                guard self.hideGeneration == currentHideGeneration else {
+                    self.panel.alphaValue = 1
+                    return
+                }
+                self.panel.orderOut(nil)
+                self.panel.alphaValue = 1
+            }
             return
         }
 
+        panel.alphaValue = 1
         guard positionOnCurrentScreen() else {
             panel.orderOut(nil)
             return
