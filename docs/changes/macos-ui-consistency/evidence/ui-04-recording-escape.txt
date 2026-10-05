@@ -1,0 +1,41 @@
+Window: "声流", App: 声流.
+0 标准窗口 声流, ID: main, Secondary Actions: Raise
+	1 分离组 main, SidebarNavigationSplitView
+		2 container
+			3 滚动区
+				4 列表 边栏
+					5 row (selectable) 输入
+					6 row (selected) 主页
+					7 row (selectable) 词典
+					8 row (selectable) 历史
+					9 row (selectable) 设置
+					10 row (selectable) 模型
+					11 row (selectable) 录音与输入
+					12 row (selectable) 数据与隐私
+					13 row (selectable) 系统
+			14 文本 模型待配置
+		15 分离器 (disabled, settable, float) 225
+		16 滚动区
+			17 text 主页 今日通过语音生成 0 个字符 语音输入
+			18 按钮 开始录音
+			19 text 按 Fn 开始，再按一次完成。 输出模式
+			20 Description: 输出模式、输出模式, Help: 清理无语义口头词、重复和自我修正，保留数字、否定和语气。
+				21 单选按钮 Description: 轻量改写, Value: 1
+				22 单选按钮 Description: 原声转写, Value: 0
+			23 text 最近一次输入 完成语音输入后，结果会显示在这里。
+	24 工具栏
+		25 按钮 Description: 隐藏边栏, Secondary Actions: Increment, Decrement, Delete, Cancel
+	26 关闭按钮
+	27 全屏幕按钮 Help: 此按钮也可以执行缩放窗口的操作, Secondary Actions: 缩放窗口
+	28 最小化按钮
+29 menu bar
+	30 VoiceInput
+	31 编辑
+	32 显示
+	33 窗口
+	34 帮助
+
+Selected:
+	6 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

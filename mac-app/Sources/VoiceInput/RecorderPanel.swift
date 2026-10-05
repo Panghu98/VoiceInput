@@ -75,21 +75,6 @@ struct RecorderPanel: View {
         }
     }
 
-    private var trailingStatus: String {
-        switch model.recorderState {
-        case .recording:
-            formattedTime
-        case .processing:
-            ProcessingDurationFormatter.elapsed(seconds: model.processingElapsedSeconds)
-        case .completed:
-            ""
-        case .blocked where model.hasProcessingElapsed:
-            ProcessingDurationFormatter.total(seconds: model.processingElapsedSeconds)
-        case .idle, .starting, .cancelled, .blocked, .microphoneUnavailable:
-            model.shortcutConfiguration.displayName
-        }
-    }
-
     private var isReadOnlyStateCapsule: Bool {
         usesStateCapsule && model.recorderState != .starting && model.recorderState != .recording
     }
@@ -145,102 +130,31 @@ struct RecorderPanel: View {
 
 
     private var detailedOverlay: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                statusIcon
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 13, weight: .semibold))
-                    Group {
-                        if model.recorderState == .recording && !model.liveTranscript.isEmpty {
-                            RecorderLiveTranscript(text: model.liveTranscript)
-                        } else if !hint.isEmpty {
-                            Text(hint).lineLimit(1)
-                        }
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Group {
-                    if model.recorderState == .recording {
-                        LiveWaveform(samples: model.audioLevels)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(width: 136, height: 38, alignment: .trailing)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 9) {
+                Image(systemName: model.recorderState == .completed ? "checkmark.circle" : "exclamationmark.circle")
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .frame(height: 55)
-
-            if model.recorderState != .completed {
-                HStack(spacing: 12) {
-                    Color.clear.frame(width: 30)
-                    Text(footerStatus)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(trailingStatus)
-                        .font(.caption2.monospaced())
-                        .frame(width: 136, alignment: .trailing)
-                }
-                .font(.caption2)
+            .padding(.horizontal, 5)
+            .frame(height: 36)
+            Text(hint)
+                .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 14)
-                .frame(height: 34)
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.54), in: RoundedRectangle(cornerRadius: 11))
-            }
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32, alignment: .topLeading)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 9)
         }
-        .frame(width: 410, height: model.recorderState == .completed ? 55 : 89)
-        .background {
-            RoundedRectangle(cornerRadius: 18)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    if model.recorderState == .completed {
-                        RoundedRectangle(cornerRadius: 18).fill(Color.green.opacity(0.12))
-                    }
-                }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18).stroke(
-                model.recorderState == .completed
-                    ? Color.green.opacity(0.32)
-                    : Color.primary.opacity(0.1)
-            )
-        )
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
-    }
-
-    private var footerStatus: String {
-        switch model.recorderState {
-        case .idle: model.microphoneState == .authorized ? "随时可以开始" : "需要授权"
-        case .starting: actionHint
-        case .recording: recordingActionHint
-        case .processing: ""
-        case .completed: ""
-        case .cancelled: "未写入"
-        case .microphoneUnavailable: "按 Esc 收起"
-        case .blocked: "未写入"
-        }
-    }
-
-    @ViewBuilder
-    private var statusIcon: some View {
-        let icon = switch model.recorderState {
-        case .idle, .starting: "mic.fill"
-        case .recording: "waveform"
-        case .processing: "cloud"
-        case .completed: "checkmark"
-        case .cancelled: "xmark"
-        case .blocked, .microphoneUnavailable: "mic.slash"
-        }
-        Image(systemName: icon)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(model.recorderState == .completed ? Color.green : Color.primary)
-            .frame(width: 30, height: 30)
-            .background(
-                model.recorderState == .completed ? Color.green.opacity(0.13) : Color(nsColor: .controlBackgroundColor).opacity(0.55),
-                in: RoundedRectangle(cornerRadius: 9)
-            )
+        .frame(width: RecorderOverlayLayout.width - 16)
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height)
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.cornerRadius) }
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius, style: .continuous))
+        .help(hint)
     }
 
     private func primaryAction() {

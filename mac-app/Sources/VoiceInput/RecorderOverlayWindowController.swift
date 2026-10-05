@@ -5,7 +5,7 @@ import SwiftUI
 
 final class RecorderOverlayWindowController {
     private enum Layout {
-        static let panelSize = NSSize(width: 450, height: 157)
+        static let panelSize = NSSize(width: RecorderOverlayLayout.width + 40, height: RecorderOverlayLayout.height + 40)
         static let contentPadding: CGFloat = 20
         static let contentBottomMargin: CGFloat = 24
     }
@@ -72,8 +72,12 @@ final class RecorderOverlayWindowController {
             )
 
         let hostingView = NSHostingView(rootView: rootView)
+        hostingView.sizingOptions = []
+        hostingView.safeAreaRegions = []
         hostingView.frame = NSRect(origin: .zero, size: Layout.panelSize)
         panel.contentView = hostingView
+        // A titled panel adds titlebar height to its contentRect even when hidden.
+        panel.setFrame(NSRect(origin: .zero, size: Layout.panelSize), display: false)
         panel.orderOut(nil)
     }
 
@@ -106,9 +110,8 @@ final class RecorderOverlayWindowController {
         }
 
         panel.alphaValue = 1
-        let continuesStartup = (lastState == .starting || lastState == .microphoneUnavailable)
-            && (state == .starting || state == .microphoneUnavailable || state == .recording)
-        if !continuesStartup || !panel.isVisible {
+        // Keep the panel anchored for the entire session, including error feedback.
+        if !panel.isVisible {
             guard positionOnCurrentScreen() else {
                 panel.orderOut(nil)
                 return

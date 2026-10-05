@@ -1,0 +1,12 @@
+Window: "声流录音状态", App: 声流.
+0 系统对话框 声流录音状态, ID: recorder-overlay, Secondary Actions: Raise
+	1 container recorder-microphone-error
+		2 文本 无法连接麦克风
+		3 按钮 Description: 重试, Help: 重新检查麦克风并开始录音, ID: recorder-microphone-retry
+		4 文本 请检查设备连接
+5 menu bar
+	6 VoiceInput
+	7 编辑
+	8 显示
+	9 窗口
+	10 帮助

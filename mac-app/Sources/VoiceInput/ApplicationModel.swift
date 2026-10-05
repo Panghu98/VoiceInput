@@ -211,6 +211,25 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var accessibilityRestartCoordinator: AccessibilityPermissionRestartCoordinator
     private var isQASimulatedRecording = false
     private let isWaveformPreviewMode = ProcessInfo.processInfo.arguments.contains("--waveform-preview")
+    private let qaRecorderPreviewState: RecorderUIState? = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--waveform-preview"),
+              let suiteIndex = arguments.firstIndex(of: "--qa-defaults-suite"),
+              arguments.indices.contains(suiteIndex + 1),
+              arguments[suiteIndex + 1].hasPrefix("VoiceInputQA."),
+              let stateIndex = arguments.firstIndex(of: "--qa-recorder-state"),
+              arguments.indices.contains(stateIndex + 1) else { return nil }
+        switch arguments[stateIndex + 1] {
+        case "starting": return .starting
+        case "recording": return .recording
+        case "processing": return .processing
+        case "completed": return .completed
+        case "cancelled": return .cancelled
+        case "blocked": return .blocked
+        case "microphoneUnavailable": return .microphoneUnavailable
+        default: return nil
+        }
+    }()
     private let isQACompletionMode = ProcessInfo.processInfo.arguments.contains("--qa-complete-input")
     private let shouldPersistQACompletion = ProcessInfo.processInfo.arguments.contains("--qa-persist-history")
     private let qaSimulatedInputConfiguration = QASimulatedInputConfiguration(
@@ -404,7 +423,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             name: NSApplication.willTerminateNotification,
             object: nil
         )
-        if let qaSimulatedInputConfiguration {
+        if let qaSimulatedInputConfiguration, qaRecorderPreviewState == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 self?.runQASimulatedShortcutSequence(qaSimulatedInputConfiguration)
             }
@@ -413,14 +432,14 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 self?.startWaveformPreview()
             }
         }
-        if isQACompletionMode,
+        if isQACompletionMode, qaRecorderPreviewState == nil,
            historyStore.fileURL != LocalInputHistoryStore.productionFileURL {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 guard let self else { return }
                 self.commitCompletedInput(.qaCompletion, persistOverride: self.shouldPersistQACompletion)
                 self.showFeedback("QA 最终输入已写入历史")
             }
-        } else if isQACompletionMode {
+        } else if isQACompletionMode, qaRecorderPreviewState == nil {
             diagnosticLog.write(
                 .warning,
                 component: "history",
@@ -869,7 +888,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func completionFeedbackDidAppear() {
-        guard recorderState == .completed, completionSoundGate.consume() else { return }
+        guard qaRecorderPreviewState == nil,
+              recorderState == .completed, completionSoundGate.consume() else { return }
         _ = completionSoundPlayer.play()
     }
 
@@ -973,6 +993,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func performMicrophoneAction() {
+        guard qaRecorderPreviewState == nil else { return }
         switch MicrophoneGate.action(for: microphoneState) {
         case .requestPermission:
             let previousState = microphoneState.rawValue
@@ -1029,12 +1050,14 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func retryMicrophoneConnection() {
-        guard canRetryMicrophoneConnection, shortcutMachine.beginRecording() else { return }
+        guard qaRecorderPreviewState == nil,
+              canRetryMicrophoneConnection, shortcutMachine.beginRecording() else { return }
         beginRecording(isMouseRetry: true)
     }
 
     private func beginRecording(isMouseRetry: Bool) {
-        guard recorderState != .starting, recorderState != .recording, recorderState != .processing,
+        guard qaRecorderPreviewState == nil,
+              recorderState != .starting, recorderState != .recording, recorderState != .processing,
               !hasPreparedForTermination else { return }
         recorderErrorID = nil
         isMouseRetryRecording = isMouseRetry
@@ -1163,6 +1186,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func finishRecording() {
+        guard qaRecorderPreviewState == nil else { return }
         if recorderState == .starting {
             cancelRecording()
             return
@@ -1310,6 +1334,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func cancelRecording() {
+        guard qaRecorderPreviewState == nil else { return }
         recorderErrorID = nil
         isMouseRetryRecording = false
         recordingSessionID = nil
@@ -1592,6 +1617,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     func handleEscape() {
         if isShortcutSheetPresented {
             cancelShortcutCapture()
+        } else if qaRecorderPreviewState != nil {
+            liveTranscript = ""
+            recorderStatusMessage = ""
+            recorderState = .idle
         } else if recorderState == .microphoneUnavailable {
             recorderErrorID = nil
             recorderStatusMessage = ""
@@ -1605,8 +1634,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func synchronizeRecordingEscapeMonitor() {
         let isRecording = recorderState == .starting || recorderState == .recording
             || recorderState == .microphoneUnavailable
-        let isGlobalMonitorAvailable = recordingEscapeMonitor.setRecordingActive(isRecording)
-        if isRecording, !isGlobalMonitorAvailable {
+        let shouldMonitor = isRecording || (qaRecorderPreviewState != nil && recorderState != .idle)
+        let isGlobalMonitorAvailable = recordingEscapeMonitor.setRecordingActive(shouldMonitor)
+        if shouldMonitor, !isGlobalMonitorAvailable {
             diagnosticLog.write(
                 .warning,
                 component: "recorder",
@@ -1616,6 +1646,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func handleShortcut(_ event: ShortcutEvent) {
+        guard qaRecorderPreviewState == nil else { return }
         let wasPressed = isRecordingShortcutPressed
         isRecordingShortcutPressed = event == .pressed
         // A held key from the failed attempt must be released before a new attempt.
@@ -2378,6 +2409,20 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     private func startWaveformPreview() {
         resetWaveform()
+        if let qaRecorderPreviewState {
+            // Display-only fixture: no recording, pipeline completion, insertion or timers.
+            liveTranscript = LeadingSpeechFillerSanitizer.sanitize(qaLiveTranscript ?? "")
+            elapsedSeconds = 12
+            processingElapsedSeconds = 1.2
+            hasProcessingElapsed = qaRecorderPreviewState == .processing || qaRecorderPreviewState == .completed
+            processingFeedback = qaRecorderPreviewState == .completed ? .completedVerbatim : .finalizingRecognition
+            recorderStatusMessage = qaRecorderPreviewState == .blocked ? "语音服务暂时不可用，请稍后重试" : ""
+            if qaRecorderPreviewState == .recording {
+                [0.05, 0.14, 0.36, 0.84, 0.48, 0.27, 0.07].forEach { appendAudioLevel($0) }
+            }
+            recorderState = qaRecorderPreviewState
+            return
+        }
         recorderState = .recording
         liveTranscript = LeadingSpeechFillerSanitizer.sanitize(qaLiveTranscript ?? "")
         elapsedSeconds = 0

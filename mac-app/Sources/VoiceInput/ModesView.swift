@@ -7,7 +7,7 @@ struct ModesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                PageHeading(title: "模式", description: "决定声音转换成文字时，系统可以整理到什么程度。")
+                PageHeading(title: "模式")
 
                 VStack(spacing: 12) {
                     ForEach(WritingMode.allCases) { mode in
@@ -42,21 +42,11 @@ struct ModesView: View {
                         .accessibilityLabel("\(mode.displayName)\(model.productPreferences.writingMode == mode ? "，已选择" : "")")
                     }
                 }
-
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "checkmark.shield.fill").foregroundStyle(.blue)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("语义保护始终生效").font(AppTypography.primary)
-                        Text("任何模式都不会补充没有说过的事实，也不会把“可能”改成确定表达。")
-                            .font(AppTypography.primary).foregroundStyle(.secondary)
-                    }
-                }
-                .padding(16)
-                .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 11))
             }
-            .padding(42)
-            .padding(.bottom, 110)
-            .frame(maxWidth: 920, alignment: .topLeading)
+            .padding(28)
+            .padding(.bottom, 36)
+            .frame(maxWidth: 900, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .top)
         }
         .background(Color(nsColor: .windowBackgroundColor))
     }
@@ -64,12 +54,14 @@ struct ModesView: View {
 
 struct PageHeading: View {
     let title: String
-    let description: String
+    var description: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(AppTypography.pageTitle)
-            Text(description).font(AppTypography.primary).foregroundStyle(.secondary)
+            if let description, !description.isEmpty {
+                Text(description).font(AppTypography.secondary).foregroundStyle(.secondary)
+            }
         }
     }
 }

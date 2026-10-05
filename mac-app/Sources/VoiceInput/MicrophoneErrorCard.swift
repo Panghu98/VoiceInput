@@ -12,7 +12,7 @@ struct MicrophoneErrorCard: View {
         VStack(spacing: 4) {
             HStack(spacing: 9) {
                 Image(systemName: "mic.slash")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 14, weight: .medium))
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 Text("无法连接麦克风")
@@ -20,15 +20,10 @@ struct MicrophoneErrorCard: View {
                     .fixedSize()
                 Spacer(minLength: 4)
                 Button("重试", action: onRetry)
-                    .buttonStyle(MicrophoneRetryButtonStyle())
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(!canRetry)
                     .focused($retryFocused)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(retryFocused ? Color.accentColor : .clear, lineWidth: 2)
-                            .padding(-2)
-                            .allowsHitTesting(false)
-                    }
                     .help(retryHint)
                     .accessibilityIdentifier("recorder-microphone-retry")
                     .accessibilityHint(canRetry ? "重新检查麦克风并开始录音" : retryHint)
@@ -40,17 +35,16 @@ struct MicrophoneErrorCard: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: 16)
+                .frame(height: 32)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 9)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 11))
         }
-        .frame(width: 272)
-        .padding(.top, 6)
-        .frame(width: 288, height: 86, alignment: .top)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .background { RecorderCardShell(cornerRadius: 18) }
-        .frame(width: 288, height: 102, alignment: .top)
+        .frame(width: RecorderOverlayLayout.width - 16)
+
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height)
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius, style: .continuous))
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.cornerRadius) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("recorder-microphone-error")
         .accessibilityHint("按 Esc 收起")
@@ -59,18 +53,5 @@ struct MicrophoneErrorCard: View {
             AccessibilityNotification.Announcement("无法连接麦克风。请检查设备连接。\(action)，按 Esc 收起。")
                 .post()
         }
-    }
-}
-
-private struct MicrophoneRetryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .medium))
-            .frame(width: 50, height: 24)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.08)))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.45)
     }
 }

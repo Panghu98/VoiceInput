@@ -20,20 +20,13 @@ struct ContentView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+            .navigationSplitViewColumnWidth(min: 225, ideal: 225, max: 280)
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 9) {
-                    Circle()
-                        .fill(model.microphoneState == .authorized ? Color.green : Color.orange)
-                        .frame(width: 8, height: 8)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("云端模型").font(AppTypography.primary)
-                        Text(model.isModelConfigurationComplete ? "配置完整" : "待配置")
-                            .font(AppTypography.primary).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-                .padding(12)
+                Text(model.isModelConfigurationComplete ? "模型已配置" : "模型待配置")
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
             }
         } detail: {
             switch model.selectedPage ?? .home {
@@ -50,12 +43,13 @@ struct ContentView: View {
         .frame(minWidth: 980, minHeight: 700)
         .overlay(alignment: .top) {
             if !model.feedbackMessage.isEmpty {
-                Label(model.feedbackMessage, systemImage: "checkmark.circle.fill")
+                Text(model.feedbackMessage)
                     .font(AppTypography.primary)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(Color.black, in: Capsule())
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
                     .padding(.top, 14)
                     .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                     .accessibilityLabel(model.feedbackMessage)

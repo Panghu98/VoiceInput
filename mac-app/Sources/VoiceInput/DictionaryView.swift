@@ -9,13 +9,13 @@ struct DictionaryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                PageHeading(title: "个人词典", description: "让产品名、英文缩写和人名稳定输出成你期望的写法。")
+                PageHeading(title: "个人词典")
 
                 HStack {
                     Text("\(model.productPreferences.dictionaryWords.count) 个词条")
-                        .font(AppTypography.primary).foregroundStyle(.secondary)
+                        .font(AppTypography.secondary).foregroundStyle(.secondary)
                     Spacer()
-                    Button("添加词条", systemImage: "plus") {
+                    Button("添加词条") {
                         newWord = ""
                         addError = ""
                         isAddingWord = true
@@ -34,27 +34,26 @@ struct DictionaryView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(model.productPreferences.dictionaryWords.enumerated()), id: \.element) { index, word in
                             HStack(spacing: 12) {
-                                Image(systemName: "book.closed").foregroundStyle(.secondary)
                                 Text(word).font(AppTypography.primary)
                                 Spacer()
-                                Text("保持原样").font(AppTypography.primary).foregroundStyle(.secondary)
                                 Button("删除 \(word)", systemImage: "trash") { model.removeDictionaryWord(word) }
                                     .labelStyle(.iconOnly)
                                     .buttonStyle(.plain)
                                     .foregroundStyle(.red)
                             }
                             .padding(.horizontal, 16)
-                            .frame(minHeight: 57)
+                            .frame(minHeight: 44)
                             if index < model.productPreferences.dictionaryWords.count - 1 { Divider() }
                         }
                     }
-                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.primary.opacity(0.08)))
+                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
                 }
             }
-            .padding(42)
-            .padding(.bottom, 110)
-            .frame(maxWidth: 920, alignment: .topLeading)
+            .padding(28)
+            .padding(.bottom, 36)
+            .frame(maxWidth: 900, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .top)
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .sheet(isPresented: $isAddingWord) { addWordSheet }
@@ -73,7 +72,7 @@ struct DictionaryView: View {
             }
             HStack {
                 Spacer()
-                Button("取消") { isAddingWord = false }
+                Button("取消", role: .cancel) { isAddingWord = false }
                 Button("添加", action: addWord).buttonStyle(.borderedProminent)
             }
         }

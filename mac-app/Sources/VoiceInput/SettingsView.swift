@@ -79,103 +79,98 @@ struct SettingsView: View {
         let isDirty = model.isModelConfigurationDirty(stage)
         let apiKeyHelp = isASR ? model.draftASR.apiKeyHelp : model.draftRewrite.apiKeyHelp
 
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(isASR ? "语音识别" : "轻量改写")
-                    .font(AppTypography.sectionTitle)
-                    .accessibilityAddTraits(.isHeader)
-                Text(isASR ? "音频 → 原声转写" : "原声转写 → 轻量改写")
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-            }
-            Divider()
-            modelField("模型") {
-                if isASR {
-                    Picker("ASR 模型", selection: asrModelBinding) {
-                        ForEach(ASRModel.supportedLiveInputCases) { value in
-                            Text(value.displayName).tag(value)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(isASR ? "语音识别" : "轻量改写")
+                .font(AppTypography.sectionTitle)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 14) {
+                modelField("模型") {
+                    if isASR {
+                        Picker("ASR 模型", selection: asrModelBinding) {
+                            ForEach(ASRModel.supportedLiveInputCases) { value in
+                                Text(value.displayName).tag(value)
+                            }
+                        }.labelsHidden().accessibilityLabel("ASR 模型")
+                    } else {
+                        Picker("改写模型", selection: rewriteModelBinding) {
+                            ForEach(RewriteModel.allCases) { value in Text(value.displayName).tag(value) }
+                        }.labelsHidden().accessibilityLabel("改写模型")
+                    }
+                }
+                modelField("API Key") {
+                    SecureField("输入 API Key", text: apiKeyBinding(stage))
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("\(stage.title) API Key")
+                }
+                HStack {
+                    Spacer()
+                    Link("获取 API Key", destination: apiKeyHelp.url)
+                        .help(apiKeyHelp.hoverText)
+                        .accessibilityLabel(apiKeyHelp.accessibilityLabel)
+                    if hasKey, !isDirty {
+                        Button("移除密钥") { credentialRemovalStage = stage }
+                            .buttonStyle(.plain).foregroundStyle(.red)
+                            .accessibilityLabel("移除\(stage == .asr ? "语音识别" : "轻量改写")密钥")
+                    }
+                }
+                if !isASR {
+                    Divider()
+                    settingsRow(title: "语法校验") {
+                        Toggle("语法校验", isOn: Binding(
+                            get: { model.productPreferences.grammarValidationEnabled },
+                            set: { model.setGrammarValidationEnabled($0) }
+                        )).labelsHidden().accessibilityLabel("语法校验")
+                    }
+                    rewritePromptEditor
+                }
+                DisclosureGroup("高级连接") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        modelField("服务地址") {
+                            TextField("https:// 或 wss://", text: endpointBinding(stage))
+                                .textFieldStyle(.roundedBorder)
+                                .accessibilityLabel("\(stage.title) Base URL")
                         }
-                    }.labelsHidden().accessibilityLabel("ASR 模型")
-                } else {
-                    Picker("改写模型", selection: rewriteModelBinding) {
-                        ForEach(RewriteModel.allCases) { value in Text(value.displayName).tag(value) }
-                    }.labelsHidden().accessibilityLabel("改写模型")
+                        Text(isASR ? model.draftASR.rawValue : model.draftRewrite.rawValue)
+                            .foregroundStyle(.secondary).textSelection(.enabled)
+                        if isASR, model.draftASR == .doubaoSeedASRRealtime {
+                            Text("需开通小时版资源 volc.seedasr.sauc.duration。")
+                                .foregroundStyle(.secondary)
+                        }
+                    }.padding(.top, 12)
                 }
-            }
-            modelField("API Key") {
-                SecureField("输入 API Key", text: apiKeyBinding(stage))
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("\(stage.title) API Key")
-            }
-            HStack {
-                Spacer()
-                Link("获取 API Key", destination: apiKeyHelp.url)
-                    .help(apiKeyHelp.hoverText)
-                    .accessibilityLabel(apiKeyHelp.accessibilityLabel)
-                if hasKey, !isDirty {
-                    Button("移除密钥") { credentialRemovalStage = stage }
-                        .buttonStyle(.plain).foregroundStyle(.red)
-                        .accessibilityLabel("移除\(stage == .asr ? "语音识别" : "轻量改写")密钥")
+                if let error = model.modelConfigurationErrors[stage] {
+                    Label(error, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            if !isASR {
+                validationFeedback(validationState)
                 Divider()
-                settingsRow(title: "语法校验") {
-                    Toggle("语法校验", isOn: Binding(
-                        get: { model.productPreferences.grammarValidationEnabled },
-                        set: { model.setGrammarValidationEnabled($0) }
-                    )).labelsHidden().accessibilityLabel("语法校验")
+                HStack(spacing: 10) {
+                    Text(configurationStatus(isDirty: isDirty, hasKey: hasKey, validationState: validationState))
+                        .foregroundStyle(isDirty ? Color.orange : Color.secondary)
+                    Spacer()
+                    Button(validationButtonTitle(validationState)) { model.validateConnection(stage) }
+                        .disabled(validationState.isValidating)
+                        .accessibilityLabel("验证\(stage.title)连接")
+                        .help("使用当前填写内容发起最小真实请求，不会自动保存")
+                    Button("保存") {
+                        model.saveModelConfiguration(stage)
+                        if stage == .rewrite {
+                            if model.modelConfigurationErrors[stage] != nil { promptFocused = true }
+                            else { promptBeforeReset = nil }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!isDirty || validationState.isValidating)
+                    .accessibilityLabel(isASR ? "保存 ASR 配置" : "保存改写配置")
                 }
-                rewritePromptEditor
             }
-            DisclosureGroup("高级连接") {
-                VStack(alignment: .leading, spacing: 12) {
-                    modelField("服务地址") {
-                        TextField("https:// 或 wss://", text: endpointBinding(stage))
-                            .textFieldStyle(.roundedBorder)
-                            .accessibilityLabel("\(stage.title) Base URL")
-                    }
-                    Text(isASR ? model.draftASR.rawValue : model.draftRewrite.rawValue)
-                        .foregroundStyle(.secondary).textSelection(.enabled)
-                    if isASR, model.draftASR == .doubaoSeedASRRealtime {
-                        Text("需开通小时版资源 volc.seedasr.sauc.duration。")
-                            .foregroundStyle(.secondary)
-                    }
-                }.padding(.top, 12)
-            }
-            if let error = model.modelConfigurationErrors[stage] {
-                Label(error, systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-            }
-            validationFeedback(validationState)
-            Divider()
-            HStack(spacing: 10) {
-                Label(configurationStatus(isDirty: isDirty, hasKey: hasKey, validationState: validationState),
-                      systemImage: isDirty ? "circle.dashed" : hasKey ? "checkmark.circle" : "key")
-                    .foregroundStyle(isDirty ? Color.orange : Color.secondary)
-                Spacer()
-                Button(validationButtonTitle(validationState)) { model.validateConnection(stage) }
-                    .disabled(validationState.isValidating)
-                    .accessibilityLabel("验证\(stage.title)连接")
-                    .help("使用当前填写内容发起最小真实请求，不会自动保存")
-                Button("保存") {
-                    model.saveModelConfiguration(stage)
-                    if stage == .rewrite {
-                        if model.modelConfigurationErrors[stage] != nil { promptFocused = true }
-                        else { promptBeforeReset = nil }
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!isDirty || validationState.isValidating)
-                .accessibilityLabel(isASR ? "保存 ASR 配置" : "保存改写配置")
-            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
+            .toggleStyle(.switch)
+            .controlSize(.regular)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
-        .toggleStyle(.switch)
-        .controlSize(.regular)
     }
 
     private func modelField<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -196,7 +191,7 @@ struct SettingsView: View {
                     model.draftRewritePrompt = RewritePromptConfiguration.defaultText
                     model.modelConfigurationDidChange(.rewrite)
                 } label: {
-                    Label("重置为默认", systemImage: "arrow.counterclockwise")
+                    Text("重置为默认")
                 }
                 .disabled(model.draftRewritePrompt == RewritePromptConfiguration.defaultText)
                 .accessibilityLabel("重置改写提示词为默认")
@@ -357,8 +352,8 @@ struct SettingsView: View {
     private var cloudProcessingSettings: some View {
         settingsSection(title: "云端处理") {
             settingsRow(title: "录音完成后", detail: "音频 → 语音识别 → 轻量改写") {
-                Label("用后删除", systemImage: "checkmark.shield")
-                    .font(AppTypography.primary).foregroundStyle(.green)
+                Text("用后删除")
+                    .font(AppTypography.primary).foregroundStyle(.secondary)
             }
         }
     }
@@ -445,7 +440,7 @@ struct SettingsView: View {
 
     private var appearanceSettings: some View {
         settingsSection(title: "外观") {
-            settingsRow(title: "主题", detail: "跟随系统时，随 macOS 自动切换浅色和深色。") {
+            settingsRow(title: "主题") {
                 Picker("主题", selection: Binding(
                     get: { model.productPreferences.appearance },
                     set: { model.setAppearance($0) }
@@ -465,12 +460,12 @@ struct SettingsView: View {
 
     private var systemSettings: some View {
         settingsSection(title: "登录项") {
-            settingsRow(title: "开机时自动启动", detail: launchAtLoginDetail) {
-                Toggle("开机时自动启动", isOn: Binding(
+            settingsRow(title: "登录时启动", detail: launchAtLoginDetail) {
+                Toggle("登录时启动", isOn: Binding(
                     get: { model.launchAtLoginState.isEnabled },
                     set: { model.setLaunchAtLogin($0) }
                 ))
-                .labelsHidden().accessibilityLabel("开机时自动启动")
+                .labelsHidden().accessibilityLabel("登录时启动")
             }
             if model.launchAtLoginState == .requiresApproval {
                 HStack {
@@ -518,7 +513,7 @@ struct SettingsView: View {
     }
 
     private var permissionSettings: some View {
-        settingsSection(title: "权限", subtitle: "仅在使用时检查。") {
+        settingsSection(title: "权限") {
             settingsRow(title: "麦克风", detail: model.microphonePermissionDetail) {
                 HStack(spacing: 10) {
                     permissionFeedbackIcon(model.microphonePermissionFeedback)
@@ -580,10 +575,7 @@ struct SettingsView: View {
             .font(AppTypography.primary)
             .foregroundStyle(presentation.color)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(nsColor: .separatorColor)))
     }
 
     private func settingsSection<Content: View>(
@@ -595,7 +587,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(AppTypography.sectionTitle)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(AppTypography.primary).foregroundStyle(.secondary)
+                    Text(subtitle).font(AppTypography.secondary).foregroundStyle(.secondary)
                 }
             }
             VStack(spacing: 10) { content() }
@@ -612,15 +604,18 @@ struct SettingsView: View {
         detail: String? = nil,
         @ViewBuilder control: () -> Content
     ) -> some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(AppTypography.primary)
                 if let detail, !detail.isEmpty {
-                    Text(detail).font(AppTypography.primary).foregroundStyle(.secondary)
+                    Text(detail)
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
-            control()
+            control().fixedSize(horizontal: true, vertical: false)
         }
         .frame(minHeight: 28)
     }

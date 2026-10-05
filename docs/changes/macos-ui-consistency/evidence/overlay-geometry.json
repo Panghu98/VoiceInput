@@ -1,0 +1,259 @@
+{
+  "checked_at" : "2026-10-05T17:28:52Z",
+  "expected_visible_card_bounds_px" : {
+    "height" : 204,
+    "width" : 576,
+    "x" : 40,
+    "y" : 72
+  },
+  "expected_visible_card_size_pt_at_2x" : {
+    "height" : 102,
+    "width" : 288
+  },
+  "measurements" : [
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-starting.jpg",
+      "image_sha256" : "3582febceea2fb69950c3f506a4ee53aab2298c2552cbe654d29b4c89d51e34d",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "starting",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-recording.jpg",
+      "image_sha256" : "dd078106db318065089a36a409fbefc5105ed4fe09c138d229a8bcbb8ecb5044",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "recording",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-processing.jpg",
+      "image_sha256" : "0bf8cf1e47b3e204e18251702c694bff387ddafd9cc849f3af9401c657ae3c27",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "processing",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-completed.jpg",
+      "image_sha256" : "a9565c6529cd5cad4f415fe1fbad26c70c70cd20cb0038f5072eb2b64cf1988d",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "completed",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-cancelled.jpg",
+      "image_sha256" : "9dba1d00c8e242bfa654ad0e2dcc8e5dce82114500917f0daef20c64bb998980",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "cancelled",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 204,
+        "width" : 576,
+        "x" : 40,
+        "y" : 72
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 0,
+        "left" : 0,
+        "right_exclusive" : 0,
+        "top" : 0
+      },
+      "file" : "ui-01-blocked.jpg",
+      "image_sha256" : "d72f68238453bba6cb0b83aa53066a01aee2fa3748429f7a53abecad2c899d1b",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "blocked",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-microphone-unavailable.jpg",
+      "image_sha256" : "e8be2d6eb30f84ddbab0ec20e8232cbb224e3bf7d2aa7b9ac2bcd0ff38967e5c",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Existing final-installation fixture screenshot reviewed; no new capture performed.",
+      "state" : "microphone-unavailable",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    },
+    {
+      "bounds_match_within_tolerance" : true,
+      "detected_visible_card_bounds_px" : {
+        "height" : 206,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "edge_delta_from_expected_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "file" : "ui-01-recording-long.jpg",
+      "image_sha256" : "dc43bdcedc433e2cf1323ddb848bf1284719b3c527e93662197edb343c18623b",
+      "image_size_px" : {
+        "height" : 348,
+        "width" : 656
+      },
+      "notes" : "Long fixture shows final lines inside the fixed transcript viewport; scrolling interaction was not tested by this image review.",
+      "state" : "recording-long",
+      "visual_review" : {
+        "complete_rounded_corners" : true,
+        "content_clipped_by_outer_window" : false
+      }
+    }
+  ],
+  "method" : {
+    "boundary_detection" : "Convert pixels to device RGB, select mean RGB below 249/255, retain rows with more than image_width/4 selected pixels, and take their combined bounds. This includes the approximately one-pixel material outline and JPEG antialiasing.",
+    "coordinate_origin" : "top-left, pixels; width/height use inclusive detected min/max converted to extent",
+    "decoder" : "AppKit NSBitmapImageRep",
+    "edge_tolerance_px" : 2,
+    "visual_inspection" : "All eight images opened and checked for complete outer rounded corners and clipping."
+  },
+  "release_provenance" : {
+    "build" : "44",
+    "installed_binary_sha256" : "87eb8378be6cbf5da910ba4c4d708faf6342e925e6606ffee4e39a9c7b3f7433",
+    "qualification" : "Release identity is from the existing release record; screenshot pixels alone do not identify the binary.",
+    "source" : "release-checks.json and parent-agent capture record",
+    "version" : "0.1.43"
+  },
+  "scope" : "Read-only visual and pixel review of eight existing final-installation fixture screenshots. Only this JSON report was written.",
+  "summary" : {
+    "all_cards_have_complete_rounded_corners" : true,
+    "all_image_sizes_match" : true,
+    "all_visible_card_bounds_match_within_tolerance" : true,
+    "host_frame_limit" : "The captured image is 656 x 348 px, not the 656 x 284 px implied by the intended 328 x 142 pt host frame. This report verifies visible-card geometry and common screenshot size only; it does not infer or claim an actual NSPanel frame measurement.",
+    "image_count" : 8,
+    "interaction_limit" : "Static fixture rendering does not establish live ASR, microphone recovery, or scroll interaction success.",
+    "ns_panel_frame_measured" : false,
+    "shared_image_size_px" : {
+      "height" : 348,
+      "width" : 656
+    }
+  }
+}
