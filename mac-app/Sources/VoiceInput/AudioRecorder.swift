@@ -2,79 +2,94 @@ import AVFoundation
 import VoiceInputCore
 
 final class AudioRecorder {
-    private var engine: AVAudioEngine?
-    var onLevel: ((Double) -> Void)?
-    var onPCMData: ((Data) -> Void)?
-    var waveformSensitivity: WaveformSensitivity = .low
+    private let lifecycle = SerialAudioRecorderLifecycle()
 
-    func start() throws {
-        guard engine == nil else { return }
+    func start(
+        waveformSensitivity: WaveformSensitivity,
+        onLevel: @escaping (Double) -> Void,
+        onPCMData: @escaping (Data) -> Void,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        lifecycle.start(
+            makeBackend: { EngineAudioRecorderBackend(waveformSensitivity: waveformSensitivity) },
+            onLevel: onLevel,
+            onPCMData: onPCMData,
+            completion: completion
+        )
+    }
+
+    func stop(completion: (() -> Void)? = nil) {
+        lifecycle.stop(completion: completion)
+    }
+}
+
+private final class EngineAudioRecorderBackend: AudioRecorderBackend {
+    private var engine: AVAudioEngine?
+    private var installedTap = false
+    private let waveformSensitivity: WaveformSensitivity
+
+    init(waveformSensitivity: WaveformSensitivity) {
+        self.waveformSensitivity = waveformSensitivity
+    }
+
+    func start(
+        isCurrent: @escaping () -> Bool,
+        onLevel: @escaping (Double) -> Void,
+        onPCMData: @escaping (Data) -> Void
+    ) throws {
         let engine = AVAudioEngine()
+        self.engine = engine
         let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else {
+        // The input scope describes hardware. The output scope may still have a
+        // default 44.1 kHz stereo format while a Bluetooth input is unavailable.
+        let hardwareFormat = input.inputFormat(forBus: 0)
+        guard hardwareFormat.sampleRate.isFinite,
+              hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
             throw RecorderError.noInputDevice
         }
-        guard let targetFormat = AVAudioFormat(
-            commonFormat: .pcmFormatInt16,
-            sampleRate: 16_000,
-            channels: 1,
-            interleaved: true
-        ), let converter = AVAudioConverter(from: format, to: targetFormat) else {
+        guard let converter = RecorderPCMConverter() else {
             throw RecorderError.unsupportedInputFormat
         }
         let waveformSensitivity = waveformSensitivity
 
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-            guard let channel = buffer.floatChannelData?.pointee else { return }
+        guard isCurrent() else { return }
+        // Do not apply a format sampled before the device finishes negotiating.
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
             let frameLength = Int(buffer.frameLength)
             guard frameLength > 0 else { return }
-            var sum: Float = 0
-            for index in 0..<frameLength {
-                let value = channel[index]
-                sum += value * value
-            }
-            let rms = sqrt(sum / Float(frameLength))
-            let normalized = AudioLevelNormalizer.normalize(
-                rms: rms,
-                sensitivity: waveformSensitivity
-            )
-            DispatchQueue.main.async { self?.onLevel?(normalized) }
-
-            let ratio = targetFormat.sampleRate / format.sampleRate
-            let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * ratio))
-            guard let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: max(capacity, 1)) else { return }
-            var supplied = false
-            var conversionError: NSError?
-            let status = converter.convert(to: output, error: &conversionError) { _, inputStatus in
-                guard !supplied else {
-                    inputStatus.pointee = .noDataNow
-                    return nil
+            if let channel = buffer.floatChannelData?.pointee {
+                var sum: Float = 0
+                let stride = Int(buffer.stride)
+                for index in 0..<frameLength {
+                    let value = channel[index * stride]
+                    sum += value * value
                 }
-                supplied = true
-                inputStatus.pointee = .haveData
-                return buffer
+                let rms = sqrt(sum / Float(frameLength))
+                let normalized = AudioLevelNormalizer.normalize(
+                    rms: rms,
+                    sensitivity: waveformSensitivity
+                )
+                onLevel(normalized)
             }
-            guard status != .error, conversionError == nil,
-                  output.frameLength > 0, let samples = output.int16ChannelData?.pointee else { return }
-            let data = Data(bytes: samples, count: Int(output.frameLength) * MemoryLayout<Int16>.size)
-            self?.onPCMData?(data)
+            if let data = converter.convert(buffer) { onPCMData(data) }
         }
+        installedTap = true
 
+        guard isCurrent() else { return }
         engine.prepare()
+        guard isCurrent() else { return }
         try engine.start()
-        self.engine = engine
     }
 
     func stop() {
         guard let engine else { return }
-        engine.inputNode.removeTap(onBus: 0)
+        if installedTap {
+            engine.inputNode.removeTap(onBus: 0)
+            installedTap = false
+        }
         engine.stop()
         self.engine = nil
-        onLevel?(0.03)
     }
-
-    deinit { stop() }
 }
 
 enum RecorderError: LocalizedError {
@@ -83,7 +98,7 @@ enum RecorderError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noInputDevice: "没有检测到可用的麦克风输入设备"
+        case .noInputDevice: "麦克风暂未就绪，请稍后重试或检查输入设备"
         case .unsupportedInputFormat: "当前麦克风格式无法转换为语音识别需要的格式"
         }
     }

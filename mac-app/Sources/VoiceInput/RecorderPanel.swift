@@ -9,9 +9,11 @@ struct RecorderPanel: View {
     private var title: String {
         switch model.recorderState {
         case .idle: "待命"
+        case .starting: "正在准备"
         case .recording: "正在听"
         case .processing, .completed: model.processingFeedback.title
         case .cancelled: "已取消"
+        case .microphoneUnavailable: "无法连接麦克风"
         case .blocked: "无法完成"
         }
     }
@@ -22,10 +24,12 @@ struct RecorderPanel: View {
             model.effectiveShortcutMode == .hold
                 ? "按住 \(model.shortcutConfiguration.displayName) 开始说话"
                 : "按 \(model.shortcutConfiguration.displayName) 开始说话"
+        case .starting: "麦克风就绪后开始说话"
         case .recording:
             model.liveTranscript.isEmpty ? "请开始说话" : model.liveTranscript
         case .processing, .completed: model.processingFeedback.detail
         case .cancelled: "没有写入内容"
+        case .microphoneUnavailable: "请检查设备连接"
         case .blocked: model.recorderStatusMessage.isEmpty ? "请检查设置后重试" : model.recorderStatusMessage
         }
     }
@@ -35,9 +39,20 @@ struct RecorderPanel: View {
     }
 
     private var recordingActionHint: String {
-        model.effectiveShortcutMode == .hold
+        if model.isMouseRetryRecording && model.effectiveShortcutMode == .hold {
+            return "点击结束 · Esc 取消"
+        }
+        return model.effectiveShortcutMode == .hold
             ? "松开结束 · Esc 取消"
             : "再按 \(model.shortcutConfiguration.displayName) 结束 · Esc 取消"
+    }
+
+    private var actionHint: String {
+        switch model.recorderState {
+        case .starting: "点击或按 Esc 取消准备"
+        case .recording: recordingActionHint
+        default: hint
+        }
     }
 
     private var usesStateCapsule: Bool {
@@ -47,7 +62,7 @@ struct RecorderPanel: View {
     // Keep the final card intact while the native window fades after logical idle.
     private var capsuleState: RecorderUIState? {
         switch model.recorderState {
-        case .recording, .cancelled:
+        case .starting, .recording, .cancelled:
             model.recorderState
         case .processing:
             model.processingFeedback.overlayStyle == .compactLoading ? .processing : nil
@@ -55,7 +70,7 @@ struct RecorderPanel: View {
             model.processingFeedback.overlayStyle == .compactSuccess ? .completed : nil
         case .idle:
             lastCapsuleState
-        case .blocked:
+        case .blocked, .microphoneUnavailable:
             nil
         }
     }
@@ -70,16 +85,35 @@ struct RecorderPanel: View {
             ""
         case .blocked where model.hasProcessingElapsed:
             ProcessingDurationFormatter.total(seconds: model.processingElapsedSeconds)
-        case .idle, .cancelled, .blocked:
+        case .idle, .starting, .cancelled, .blocked, .microphoneUnavailable:
             model.shortcutConfiguration.displayName
         }
     }
 
     private var isReadOnlyStateCapsule: Bool {
-        usesStateCapsule && model.recorderState != .recording
+        usesStateCapsule && model.recorderState != .starting && model.recorderState != .recording
     }
 
     var body: some View {
+        Group {
+            if model.recorderState == .microphoneUnavailable {
+                MicrophoneErrorCard(
+                    canRetry: model.canRetryMicrophoneConnection,
+                    retryHint: model.microphoneConnectionHint,
+                    onRetry: { model.retryMicrophoneConnection() }
+                )
+            } else {
+                recorderActionButton
+            }
+        }
+        .onExitCommand { model.handleEscape() }
+        .onChange(of: model.recorderState) { _, state in
+            if state != .idle { lastCapsuleState = capsuleState }
+            if state == .completed && !usesStateCapsule { model.completionFeedbackDidAppear() }
+        }
+    }
+
+    private var recorderActionButton: some View {
         Button(action: primaryAction) {
             Group {
                 if usesStateCapsule {
@@ -106,12 +140,7 @@ struct RecorderPanel: View {
         .accessibilityIdentifier(usesStateCapsule ? "recorder-state-capsule" : "recorder-detailed-overlay")
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(accessibilityValue)
-        .accessibilityHint(model.recorderState == .recording ? recordingActionHint : hint)
-        .onExitCommand { model.handleEscape() }
-        .onChange(of: model.recorderState) { _, state in
-            if state != .idle { lastCapsuleState = capsuleState }
-            if state == .completed && !usesStateCapsule { model.completionFeedbackDidAppear() }
-        }
+        .accessibilityHint(actionHint)
     }
 
 
@@ -157,7 +186,7 @@ struct RecorderPanel: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 14)
                 .frame(height: 34)
-                .background(Color.white.opacity(0.54), in: RoundedRectangle(cornerRadius: 11))
+                .background(Color(nsColor: .controlBackgroundColor).opacity(0.54), in: RoundedRectangle(cornerRadius: 11))
             }
         }
         .frame(width: 410, height: model.recorderState == .completed ? 55 : 89)
@@ -184,10 +213,12 @@ struct RecorderPanel: View {
     private var footerStatus: String {
         switch model.recorderState {
         case .idle: model.microphoneState == .authorized ? "随时可以开始" : "需要授权"
+        case .starting: actionHint
         case .recording: recordingActionHint
         case .processing: ""
         case .completed: ""
         case .cancelled: "未写入"
+        case .microphoneUnavailable: "按 Esc 收起"
         case .blocked: "未写入"
         }
     }
@@ -195,25 +226,26 @@ struct RecorderPanel: View {
     @ViewBuilder
     private var statusIcon: some View {
         let icon = switch model.recorderState {
-        case .idle: "mic.fill"
+        case .idle, .starting: "mic.fill"
         case .recording: "waveform"
         case .processing: "cloud"
         case .completed: "checkmark"
         case .cancelled: "xmark"
-        case .blocked: "mic.slash"
+        case .blocked, .microphoneUnavailable: "mic.slash"
         }
         Image(systemName: icon)
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(model.recorderState == .completed ? Color.green : Color.primary)
             .frame(width: 30, height: 30)
             .background(
-                model.recorderState == .completed ? Color.green.opacity(0.13) : Color.white.opacity(0.55),
+                model.recorderState == .completed ? Color.green.opacity(0.13) : Color(nsColor: .controlBackgroundColor).opacity(0.55),
                 in: RoundedRectangle(cornerRadius: 9)
             )
     }
 
     private func primaryAction() {
         switch model.recorderState {
+        case .starting: model.cancelRecording()
         case .recording: model.finishRecording()
         case .processing, .completed, .cancelled: break
         default: model.performMicrophoneAction()
@@ -224,18 +256,20 @@ struct RecorderPanel: View {
         switch model.recorderState {
         case .processing, .completed:
             model.processingFeedback.accessibilityLabel
-        case .idle, .recording, .cancelled, .blocked:
+        case .idle, .starting, .recording, .cancelled, .blocked, .microphoneUnavailable:
             title
         }
     }
 
     private var accessibilityValue: String {
         switch model.recorderState {
+        case .starting:
+            hint
         case .recording where !model.liveTranscript.isEmpty:
             "实时转写：\(model.liveTranscript)，录音时长 \(formattedTime)"
         case .recording:
             "录音时长 \(formattedTime)"
-        case .idle, .processing, .completed, .cancelled, .blocked:
+        case .idle, .processing, .completed, .cancelled, .blocked, .microphoneUnavailable:
             ""
         }
     }

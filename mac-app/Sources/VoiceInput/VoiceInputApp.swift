@@ -1,11 +1,26 @@
 import AppKit
+import Combine
 import SwiftUI
 
 private final class VoiceInputAppCoordinator: ObservableObject {
     let model = ApplicationModel()
     private var recorderOverlayController: RecorderOverlayWindowController?
+    private var appearanceSubscription: AnyCancellable?
 
     func start() {
+        if appearanceSubscription == nil {
+            appearanceSubscription = model.$productPreferences
+                .map(\.appearance)
+                .removeDuplicates()
+                .sink { appearance in
+                    // nil restores live system inheritance for windows, panels and menus.
+                    switch appearance {
+                    case .system: NSApp.appearance = nil
+                    case .light: NSApp.appearance = NSAppearance(named: .aqua)
+                    case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+                    }
+                }
+        }
         if recorderOverlayController == nil {
             recorderOverlayController = RecorderOverlayWindowController(model: model)
         }

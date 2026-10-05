@@ -52,15 +52,19 @@ final class CrossApplicationTextInputClient {
     }
 
     private func captureTarget(application: NSRunningApplication) -> TextInputTargetCapture {
+        captureTarget(processIdentifier: application.processIdentifier)
+    }
 
+    func captureTarget(processIdentifier: pid_t) -> TextInputTargetCapture {
+        guard processIdentifier != ProcessInfo.processInfo.processIdentifier else { return .unavailable }
         guard isAccessibilityAuthorized else {
             return .target(CapturedTextInputTarget(
-                processIdentifier: application.processIdentifier,
+                processIdentifier: processIdentifier,
                 focusedElement: nil
             ))
         }
 
-        let applicationElement = AXUIElementCreateApplication(application.processIdentifier)
+        let applicationElement = AXUIElementCreateApplication(processIdentifier)
         var focusedValue: CFTypeRef?
         let focusedError = AXUIElementCopyAttributeValue(
             applicationElement,
@@ -73,7 +77,7 @@ final class CrossApplicationTextInputClient {
             CFGetTypeID(focusedValue) == AXUIElementGetTypeID()
         else {
             return .target(CapturedTextInputTarget(
-                processIdentifier: application.processIdentifier,
+                processIdentifier: processIdentifier,
                 focusedElement: nil
             ))
         }
@@ -86,7 +90,7 @@ final class CrossApplicationTextInputClient {
         var targetPID: pid_t = 0
         let pidError = AXUIElementGetPid(focusedElement, &targetPID)
         return .target(CapturedTextInputTarget(
-            processIdentifier: pidError == .success ? targetPID : application.processIdentifier,
+            processIdentifier: pidError == .success ? targetPID : processIdentifier,
             focusedElement: focusedElement
         ))
     }

@@ -106,9 +106,13 @@ final class RecorderOverlayWindowController {
         }
 
         panel.alphaValue = 1
-        guard positionOnCurrentScreen() else {
-            panel.orderOut(nil)
-            return
+        let continuesStartup = (lastState == .starting || lastState == .microphoneUnavailable)
+            && (state == .starting || state == .microphoneUnavailable || state == .recording)
+        if !continuesStartup || !panel.isVisible {
+            guard positionOnCurrentScreen() else {
+                panel.orderOut(nil)
+                return
+            }
         }
         panel.orderFrontRegardless()
     }

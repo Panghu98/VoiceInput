@@ -49,6 +49,7 @@ struct SettingsView: View {
             historySettings
             cloudProcessingSettings
         case .system:
+            appearanceSettings
             systemSettings
             permissionSettings
             aboutApplicationSettings
@@ -438,6 +439,26 @@ struct SettingsView: View {
                         .font(AppTypography.primary)
                     }
                 }
+            }
+        }
+    }
+
+    private var appearanceSettings: some View {
+        settingsSection(title: "外观") {
+            settingsRow(title: "主题", detail: "跟随系统时，随 macOS 自动切换浅色和深色。") {
+                Picker("主题", selection: Binding(
+                    get: { model.productPreferences.appearance },
+                    set: { model.setAppearance($0) }
+                )) {
+                    ForEach(AppAppearance.allCases) { appearance in
+                        Text(appearance.displayName).tag(appearance)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 132)
+                .accessibilityLabel("主题")
+                .accessibilityIdentifier("appearance-mode")
             }
         }
     }

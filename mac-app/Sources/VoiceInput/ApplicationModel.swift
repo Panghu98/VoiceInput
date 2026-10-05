@@ -46,11 +46,13 @@ enum AppPage: String, CaseIterable, Identifiable {
 
 enum RecorderUIState: Equatable {
     case idle
+    case starting
     case recording
     case processing
     case completed
     case cancelled
     case blocked
+    case microphoneUnavailable
 }
 
 enum FunctionKeyListenerFeedback: Equatable {
@@ -122,6 +124,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var liveTranscript = ""
     @Published private(set) var grammarStatus = ""
     @Published private(set) var recorderStatusMessage = ""
+    @Published private(set) var isMouseRetryRecording = false
+    @Published private var isRecordingShortcutPressed = false
+
+    var canRetryMicrophoneConnection: Bool {
+        !hasPreparedForTermination && MicrophoneRecoveryPolicy.canRetry(
+            isErrorActive: recorderState == .microphoneUnavailable,
+            isShortcutPressed: isRecordingShortcutPressed,
+            mode: effectiveShortcutMode
+        )
+    }
+
+    var microphoneConnectionHint: String {
+        effectiveShortcutMode == .hold && isRecordingShortcutPressed
+            ? "请先松开快捷键" : "请检查设备连接"
+    }
     @Published private(set) var shortcutConfiguration: ShortcutConfiguration
     @Published var shortcutMode: ShortcutMode
     @Published var isShortcutSheetPresented = false
@@ -163,6 +180,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private let diagnosticLog: DiagnosticLog
     private let rewriteClient: RewriteClient
     private var asrClient: RealtimeASRClient?
+    private var recordingSessionID: UUID?
+    private var recorderErrorID: UUID?
+    private var recordingPreparationTask: DispatchWorkItem?
+    private let recordingPreparationQueue = DispatchQueue(label: "com.panghu.voiceinput.recording-preparation", qos: .userInitiated)
     private var processingTask: Task<Void, Never>?
     private var shortcutMachine = ShortcutStateMachine()
     private var capturedTextInputTarget: CapturedTextInputTarget?
@@ -342,8 +363,6 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ]
         )
 
-        recorder.onLevel = { [weak self] level in self?.appendAudioLevel(level) }
-        recorder.onPCMData = { [weak self] data in self?.asrClient?.append(data) }
         hotKey.onEvent = { [weak self] event in
             DispatchQueue.main.async { self?.handleShortcut(event) }
         }
@@ -418,6 +437,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     func prepareForTermination() {
         guard !hasPreparedForTermination else { return }
         hasPreparedForTermination = true
+        recordingSessionID = nil
+        recordingPreparationTask?.cancel()
+        recordingPreparationTask = nil
         timer?.invalidate()
         timer = nil
         processingTimer?.invalidate()
@@ -525,7 +547,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         if !isWaveformPreviewMode,
            !MicrophoneGate.canStartRecording(microphoneState),
-           recorderState == .recording {
+           (recorderState == .starting || recorderState == .recording) {
             cancelRecording()
         }
     }
@@ -831,6 +853,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         showFeedback("音量反馈灵敏度已设为\(sensitivity.displayName)")
     }
 
+    func setAppearance(_ appearance: AppAppearance) {
+        productPreferences.appearance = appearance
+        preferenceStore.save(productPreferences)
+    }
+
     func setCompletionSoundEnabled(_ enabled: Bool) {
         productPreferences.completionSoundEnabled = enabled
         preferenceStore.save(productPreferences)
@@ -998,7 +1025,19 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func startRecording() {
-        guard recorderState != .recording, recorderState != .processing else { return }
+        beginRecording(isMouseRetry: false)
+    }
+
+    func retryMicrophoneConnection() {
+        guard canRetryMicrophoneConnection, shortcutMachine.beginRecording() else { return }
+        beginRecording(isMouseRetry: true)
+    }
+
+    private func beginRecording(isMouseRetry: Bool) {
+        guard recorderState != .starting, recorderState != .recording, recorderState != .processing,
+              !hasPreparedForTermination else { return }
+        recorderErrorID = nil
+        isMouseRetryRecording = isMouseRetry
         resetProcessingFeedback()
         capturedTextInputTarget = nil
 
@@ -1007,17 +1046,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             return
         }
 
+        let sessionID = UUID()
+        recordingSessionID = sessionID
+        // Publish feedback before AX, file I/O or audio hardware preparation.
+        resetWaveform()
+        liveTranscript = ""
+        grammarStatus = ""
+        recorderStatusMessage = ""
+        elapsedSeconds = 0
+        recorderState = .starting
+        let targetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let previousMicrophoneState = microphoneState
-        diagnosticLog.write(
-            .info,
-            component: "permission",
-            event: "check.requested",
-            metadata: [
-                "permission": "microphone",
-                "previous_state": previousMicrophoneState.rawValue,
-                "source": "recording_gate",
-            ]
-        )
         microphoneState = microphoneClient.currentState()
         logPermissionResult(
             permission: "microphone",
@@ -1030,82 +1069,119 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             return
         }
 
-        switch textInputClient.captureTarget() {
-        case .target(let target):
-            capturedTextInputTarget = target
-        case .secureField:
-            showRecorderError("此处不支持语音输入，请切换到普通文本框")
-            return
-        case .unavailable:
-            capturedTextInputTarget = nil
+        // Keep the key-down application even if the foreground application changes
+        // while its accessibility service is responding.
+        let preparation = DispatchWorkItem { [weak self, textInputClient, localModelStore] in
+            let target = targetPID.map { textInputClient.captureTarget(processIdentifier: $0) } ?? .unavailable
+            let configuration = Result { try localModelStore.load() }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.recordingSessionID == sessionID,
+                      self.recorderState == .starting else { return }
+                switch target {
+                case .target(let target): self.capturedTextInputTarget = target
+                case .secureField:
+                    self.showRecorderError("此处不支持语音输入，请切换到普通文本框")
+                    return
+                case .unavailable: self.capturedTextInputTarget = nil
+                }
+                guard case .success(let localConfiguration) = configuration else {
+                    self.showRecorderError("模型配置无法读取，请在设置中重新保存")
+                    return
+                }
+                guard !localConfiguration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    self.showRecorderError("请先在设置中配置 ASR 模型和 API Key")
+                    return
+                }
+                self.recordingPreparationTask = nil
+                self.startAudioSession(configuration: localConfiguration.asr, sessionID: sessionID)
+            }
         }
+        recordingPreparationTask = preparation
+        recordingPreparationQueue.async(execute: preparation)
+    }
 
-        let localConfiguration: LocalModelConfiguration
-        do {
-            localConfiguration = try localModelStore.load()
-        } catch {
-            capturedTextInputTarget = nil
-            showRecorderError("模型配置无法读取，请在设置中重新保存")
-            return
+    private func startAudioSession(configuration: ASRModelConnectionConfiguration, sessionID: UUID) {
+        processingTask?.cancel()
+        let client = RealtimeASRClient(diagnosticLog: diagnosticLog)
+        client.onTranscript = { [weak self] text in
+            guard let self, self.recordingSessionID == sessionID,
+                  self.recorderState == .recording else { return }
+            self.liveTranscript = text
         }
-        guard !localConfiguration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            capturedTextInputTarget = nil
-            showRecorderError("请先在设置中配置 ASR 模型和 API Key")
-            return
+        client.onFailure = { [weak self] message in
+            guard self?.recordingSessionID == sessionID else { return }
+            self?.handleRealtimeASRFailure(message)
         }
+        asrClient = client
         do {
-            resetWaveform()
-            liveTranscript = ""
-            grammarStatus = ""
-            recorderStatusMessage = ""
-            processingTask?.cancel()
-            let client = RealtimeASRClient(diagnosticLog: diagnosticLog)
-            client.onTranscript = { [weak self] text in
-                guard self?.recorderState == .recording else { return }
-                self?.liveTranscript = text
+            try client.start(configuration: configuration)
+            recorder.start(
+                waveformSensitivity: productPreferences.waveformSensitivity,
+                onLevel: { [weak self] level in
+                    guard let self, self.recordingSessionID == sessionID,
+                          self.recorderState == .recording else { return }
+                    self.appendAudioLevel(level)
+                },
+                onPCMData: { [weak client] data in client?.append(data) }
+            ) { [weak self] result in
+                guard let self, self.recordingSessionID == sessionID,
+                      self.recorderState == .starting else { return }
+                switch result {
+                case .success:
+                    self.recorderState = .recording
+                    self.startTimer()
+                    self.diagnosticLog.write(
+                        .info,
+                        component: "recorder",
+                        event: "recording.started",
+                        metadata: ["mode": self.productPreferences.writingMode.rawValue]
+                    )
+                case .failure(let error):
+                    self.handleRecordingStartFailure(error, isMicrophoneFailure: true)
+                }
             }
-            client.onFailure = { [weak self] message in
-                self?.handleRealtimeASRFailure(message)
-            }
-            try client.start(configuration: localConfiguration.asr)
-            asrClient = client
-            recorder.waveformSensitivity = productPreferences.waveformSensitivity
-            try recorder.start()
-            recorderState = .recording
-            elapsedSeconds = 0
-            startTimer()
-            diagnosticLog.write(
-                .info,
-                component: "recorder",
-                event: "recording.started",
-                metadata: ["mode": productPreferences.writingMode.rawValue]
-            )
         } catch {
-            capturedTextInputTarget = nil
-            asrClient?.cancel()
-            asrClient = nil
-            diagnosticLog.write(
-                .error,
-                component: "recorder",
-                event: "recording.start_failed",
-                metadata: DiagnosticErrorMetadata.make(
-                    error: error,
-                    category: Self.errorCategory(error),
-                    safeMessage: "录音设备启动失败"
-                )
-            )
-            showRecorderError(error.localizedDescription)
+            handleRecordingStartFailure(error, isMicrophoneFailure: false)
         }
     }
 
-    func finishRecording() {
-        guard recorderState == .recording else { return }
-        stopTimer()
+    private func handleRecordingStartFailure(_ error: Error, isMicrophoneFailure: Bool) {
         recorder.stop()
+        asrClient?.cancel()
+        asrClient = nil
+        diagnosticLog.write(
+            .error,
+            component: "recorder",
+            event: "recording.start_failed",
+            metadata: DiagnosticErrorMetadata.make(
+                error: error,
+                category: Self.errorCategory(error),
+                safeMessage: isMicrophoneFailure ? "录音设备启动失败" : "语音识别会话启动失败"
+            )
+        )
+        showRecorderError(error.localizedDescription, microphoneConnectionFailure: isMicrophoneFailure)
+    }
+
+    func finishRecording() {
+        if recorderState == .starting {
+            cancelRecording()
+            return
+        }
+        guard recorderState == .recording else { return }
+        _ = shortcutMachine.cancel()
+        stopTimer()
         resetWaveform()
         beginProcessingFeedback()
         diagnosticLog.write(.info, component: "recorder", event: "recording.finish_requested")
+        let sessionID = recordingSessionID
+        recorder.stop { [weak self] in
+            guard let self, self.recordingSessionID == sessionID,
+                  self.recorderState == .processing else { return }
+            self.finishStoppedRecording()
+        }
+    }
 
+    private func finishStoppedRecording() {
         if isQASimulatedRecording, let qaSimulatedInputConfiguration {
             isQASimulatedRecording = false
             waveformPreviewTimer?.invalidate()
@@ -1234,6 +1310,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func cancelRecording() {
+        recorderErrorID = nil
+        isMouseRetryRecording = false
+        recordingSessionID = nil
+        recordingPreparationTask?.cancel()
+        recordingPreparationTask = nil
         stopTimer()
         resetProcessingFeedback()
         recorder.stop()
@@ -1511,13 +1592,19 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     func handleEscape() {
         if isShortcutSheetPresented {
             cancelShortcutCapture()
-        } else if recorderState == .recording {
+        } else if recorderState == .microphoneUnavailable {
+            recorderErrorID = nil
+            recorderStatusMessage = ""
+            _ = shortcutMachine.cancel()
+            recorderState = .idle
+        } else if recorderState == .starting || recorderState == .recording {
             cancelRecording()
         }
     }
 
     private func synchronizeRecordingEscapeMonitor() {
-        let isRecording = recorderState == .recording
+        let isRecording = recorderState == .starting || recorderState == .recording
+            || recorderState == .microphoneUnavailable
         let isGlobalMonitorAvailable = recordingEscapeMonitor.setRecordingActive(isRecording)
         if isRecording, !isGlobalMonitorAvailable {
             diagnosticLog.write(
@@ -1529,6 +1616,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func handleShortcut(_ event: ShortcutEvent) {
+        let wasPressed = isRecordingShortcutPressed
+        isRecordingShortcutPressed = event == .pressed
+        // A held key from the failed attempt must be released before a new attempt.
+        if recorderState == .microphoneUnavailable, event == .pressed, wasPressed { return }
         diagnosticLog.write(
             .info,
             component: "hotkey",
@@ -1934,20 +2025,28 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
     }
 
-    private func showRecorderError(_ message: String) {
+    private func showRecorderError(_ message: String, microphoneConnectionFailure: Bool = false) {
+        let errorID = UUID()
+        recorderErrorID = errorID
+        recordingSessionID = nil
+        recordingPreparationTask?.cancel()
+        recordingPreparationTask = nil
         if processingStartedAt != nil {
             _ = finishProcessingMeasurement()
         }
         completionFeedbackTask?.cancel()
         completionFeedbackTask = nil
         isQASimulatedRecording = false
+        isMouseRetryRecording = false
         capturedTextInputTarget = nil
         _ = shortcutMachine.cancel()
-        recorderState = .blocked
-        recorderStatusMessage = message
+        recorderStatusMessage = microphoneConnectionFailure ? "请检查设备连接" : message
+        recorderState = microphoneConnectionFailure ? .microphoneUnavailable : .blocked
+        guard !microphoneConnectionFailure else { return }
         showFeedback(message)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-            guard self?.recorderState == .blocked else { return }
+            guard self?.recorderState == .blocked, self?.recorderErrorID == errorID else { return }
+            self?.recorderErrorID = nil
             self?.recorderState = .idle
             self?.recorderStatusMessage = ""
             self?.resetProcessingFeedback()
@@ -1955,7 +2054,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func handleRealtimeASRFailure(_ message: String) {
-        guard recorderState == .recording else { return }
+        guard recorderState == .starting || recorderState == .recording else { return }
         stopTimer()
         recorder.stop()
         resetWaveform()
@@ -2010,7 +2109,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             let action = FunctionKeyRegistrationPolicy.action(
                 isStandaloneFunctionKey: true,
                 isAccessibilityAuthorized: true,
-                isBusy: recorderState == .recording || recorderState == .processing,
+                isBusy: recorderState == .starting || recorderState == .recording || recorderState == .processing,
                 trigger: trigger
             )
             if action == .deferred {

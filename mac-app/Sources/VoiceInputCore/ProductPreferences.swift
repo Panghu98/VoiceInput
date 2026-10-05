@@ -1,5 +1,21 @@
 import Foundation
 
+public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case light
+    case dark
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .system: "跟随系统"
+        case .light: "浅色"
+        case .dark: "深色"
+        }
+    }
+}
+
 public enum WritingMode: String, CaseIterable, Codable, Identifiable, Sendable {
     case rewrite
     case verbatim
@@ -49,6 +65,7 @@ public struct ProductPreferences: Equatable, Sendable {
     public var waveformSensitivity: WaveformSensitivity
     public var completionSoundEnabled: Bool
     public var rewriteSystemPrompt: String?
+    public var appearance: AppAppearance
 
     public init(
         writingMode: WritingMode,
@@ -57,7 +74,8 @@ public struct ProductPreferences: Equatable, Sendable {
         grammarValidationEnabled: Bool = true,
         waveformSensitivity: WaveformSensitivity = .low,
         completionSoundEnabled: Bool = true,
-        rewriteSystemPrompt: String? = nil
+        rewriteSystemPrompt: String? = nil,
+        appearance: AppAppearance = .system
     ) {
         self.writingMode = writingMode
         self.dictionaryWords = dictionaryWords
@@ -66,6 +84,7 @@ public struct ProductPreferences: Equatable, Sendable {
         self.waveformSensitivity = waveformSensitivity
         self.completionSoundEnabled = completionSoundEnabled
         self.rewriteSystemPrompt = RewritePromptConfiguration.normalized(rewriteSystemPrompt)
+        self.appearance = appearance
     }
 
     public static let `default` = ProductPreferences(
@@ -98,6 +117,7 @@ public struct ProductPreferencesStore: @unchecked Sendable {
     public static let waveformSensitivityKey = "waveform.sensitivity"
     public static let rewriteSystemPromptKey = "rewrite.systemPrompt"
     public static let completionSoundEnabledKey = "feedback.completionSound.enabled"
+    public static let appearanceKey = "appearance.mode"
 
     private let defaults: UserDefaults
 
@@ -129,7 +149,9 @@ public struct ProductPreferencesStore: @unchecked Sendable {
                 .flatMap(WaveformSensitivity.init(rawValue:)) ?? .low,
             completionSoundEnabled: defaults.object(forKey: Self.completionSoundEnabledKey) == nil
                 ? true : defaults.bool(forKey: Self.completionSoundEnabledKey),
-            rewriteSystemPrompt: defaults.string(forKey: Self.rewriteSystemPromptKey)
+            rewriteSystemPrompt: defaults.string(forKey: Self.rewriteSystemPromptKey),
+            appearance: defaults.string(forKey: Self.appearanceKey)
+                .flatMap(AppAppearance.init(rawValue:)) ?? .system
         )
     }
 
@@ -141,5 +163,6 @@ public struct ProductPreferencesStore: @unchecked Sendable {
         defaults.set(preferences.waveformSensitivity.rawValue, forKey: Self.waveformSensitivityKey)
         defaults.set(preferences.completionSoundEnabled, forKey: Self.completionSoundEnabledKey)
         defaults.set(RewritePromptConfiguration.normalized(preferences.rewriteSystemPrompt), forKey: Self.rewriteSystemPromptKey)
+        defaults.set(preferences.appearance.rawValue, forKey: Self.appearanceKey)
     }
 }

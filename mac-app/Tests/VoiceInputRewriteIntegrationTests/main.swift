@@ -17,11 +17,13 @@ private struct ProbeArguments {
     let expectedModel: String?
     let formattingCases: Bool
     let mixedLanguageCases: Bool
+    let lightweightCases: Bool
     let iterations: Int
 }
 
 private struct ProbeResponse {
     let httpStatus: Int
+    let rawRewrittenText: String
     let rewrittenText: String
     let semanticGuardApplied: Bool
     let reasoningTokens: Int?
@@ -58,12 +60,13 @@ private enum IntegrationProbeError: LocalizedError {
     case expectedTermMissing
     case forbiddenTermPresent
     case invalidFormatting(FormattingKind)
+    case lightweightFailures(Int)
     case performanceTarget(p50: Int64, p95: Int64)
 
     var errorDescription: String? {
         switch self {
         case .usage:
-            "用法：VoiceInputRewriteIntegrationTests --config <model-config.json> --env <.env.integration.local> [--expected-model <model-id>] [--formatting-cases|--mixed-language-cases|--settings-prompt-case] [--iterations <1...100>]"
+            "用法：VoiceInputRewriteIntegrationTests --config <model-config.json> --env <.env.integration.local> [--expected-model <model-id>] [--formatting-cases|--mixed-language-cases|--lightweight-cases|--settings-prompt-case] [--iterations <1...100>]"
         case .invalidConfiguration:
             "改写配置不完整或端点无效"
         case .unexpectedModel(let expected, let actual):
@@ -94,6 +97,8 @@ private enum IntegrationProbeError: LocalizedError {
             "改写结果仍包含指定错误形式"
         case .invalidFormatting(let kind):
             "改写结果未满足 \(kind.rawValue) 结构约束"
+        case .lightweightFailures(let count):
+            "失败用例数=\(count)"
         case .performanceTarget(let p50, let p95):
             "未达到性能目标：p50=\(p50)ms p95=\(p95)ms"
         }
@@ -155,6 +160,7 @@ private func parseArguments() throws -> ProbeArguments {
         expectedModel: expectedModel,
         formattingCases: formattingCases,
         mixedLanguageCases: mixedLanguageCases,
+        lightweightCases: values.contains("--lightweight-cases"),
         iterations: iterations
     )
 }
@@ -295,6 +301,7 @@ private func executeProbe(
 
     return ProbeResponse(
         httpStatus: http.statusCode,
+        rawRewrittenText: rawRewrittenText.trimmingCharacters(in: .whitespacesAndNewlines),
         rewrittenText: rewrittenText.trimmingCharacters(in: .whitespacesAndNewlines),
         semanticGuardApplied: rawRewrittenText != productionResult.rewrittenText,
         reasoningTokens: reasoningTokens,
@@ -461,9 +468,121 @@ private func runFormattingProbe(
     print("✓ API-004 三类内容感知排版通过；总耗时 \(elapsedMilliseconds(since: totalStartedAt)) ms；未输出密钥、原始正文或改写正文")
 }
 
+// API-002 / REQ-001～003：固定 QA 正文及断言词只从忽略的环境文件读取。
+private func runLightweightProbe(
+    configuration: LocalModelConfiguration.RewriteStage,
+    environment: [String: String]
+) async throws {
+    let definitions: [(suffix: String, rules: [String])] = [
+        ("CLEANUP", ["FORBIDDEN_TOKENS", "ONCE_TOKENS"]),
+        ("CORRECTION", ["FORBIDDEN_TOKENS"]),
+        ("ALTERNATIVES", []),
+        ("TERM", ["EXPECTED_TERMS", "FORBIDDEN_TOKENS"]),
+        ("AMBIGUOUS", ["FORBIDDEN_TOKENS"]),
+        ("NESTED", ["LEAD_TOKENS", "PARENT_TOKENS", "CHILD_TOKENS"]),
+        ("COUNT_MISMATCH", ["LEAD_TOKENS", "PARENT_TOKENS", "FORBIDDEN_TOKENS"]),
+    ]
+    // 在首次请求前确认所有夹具与必要断言齐全，避免缺失配置被当作通过。
+    let fixtures = try definitions.enumerated().map { index, definition in
+        let prefix = "VOICEINPUT_LIGHTWEIGHT_\(definition.suffix)"
+        let input = try requireText(from: environment, key: "\(prefix)_TEXT")
+        let rules = try Dictionary(uniqueKeysWithValues: (["TOKENS"] + definition.rules).map { rule in
+            (rule, try tokens(from: environment, key: "\(prefix)_\(rule)"))
+        })
+        return (id: "API-002-LW\(index + 1)", input: input, rules: rules)
+    }
+    let totalStartedAt = ContinuousClock.now
+    var failures = 0
+    for fixture in fixtures {
+        let startedAt = ContinuousClock.now
+        print("\(fixture.id) chars=\(fixture.input.count) protected=\(fixture.rules["TOKENS"]!.count)")
+        do {
+            // 同一真实响应分别检查原始模型正文与生产最终正文；每个用例只请求一次。
+            let response = try await executeProbe(configuration: configuration, input: fixture.input, protectedTokens: [])
+            var casePassed = true
+            for (stage, text) in [("raw", response.rawRewrittenText), ("final", response.rewrittenText)] {
+                let protected = fixture.rules["TOKENS"]!
+                let lines = text.components(separatedBy: "\n")
+                let nonempty = lines.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                var checks: [(String, Bool)] = [
+                    ("protected", protected.allSatisfy(text.contains)),
+                    ("order", preservesOrder(protected, in: text)),
+                    ("forbidden_absent", (fixture.rules["FORBIDDEN_TOKENS"] ?? []).allSatisfy { !containsIgnoringCase($0, in: text) }),
+                    ("deduplicated", (fixture.rules["ONCE_TOKENS"] ?? []).allSatisfy { text.components(separatedBy: $0).count == 2 }),
+                    ("terms", (fixture.rules["EXPECTED_TERMS"] ?? []).allSatisfy { containsIgnoringCase($0, in: text) }),
+                    ("literal_newline_absent", !text.contains("\\n")),
+                    ("tab_absent", !text.contains("\t")),
+                ]
+                if let parents = fixture.rules["PARENT_TOKENS"], let lead = fixture.rules["LEAD_TOKENS"] {
+                    let topLines = nonempty.filter { $0.range(of: #"^\d+\. "#, options: .regularExpression) != nil }
+                    let childLines = nonempty.filter { $0.hasPrefix("    ") }
+                    let children = fixture.rules["CHILD_TOKENS"] ?? []
+                    let topValid = topLines.count == parents.count && zip(topLines, parents).enumerated().allSatisfy { index, pair in
+                        pair.0.hasPrefix("\(index + 1). ") && pair.0.contains(pair.1)
+                    }
+                    let childrenValid = childLines.count == children.count && zip(childLines, children).enumerated().allSatisfy { index, pair in
+                        pair.0.hasPrefix("    \(index + 1). ") && pair.0.contains(pair.1)
+                    }
+                    let nestingValid: Bool
+                    if let firstParent = topLines.first, let secondParent = topLines.dropFirst().first,
+                       let firstIndex = nonempty.firstIndex(of: firstParent), let secondIndex = nonempty.firstIndex(of: secondParent) {
+                        nestingValid = childLines.allSatisfy { line in
+                            guard let index = nonempty.firstIndex(of: line) else { return false }
+                            return index > firstIndex && index < secondIndex
+                        }
+                    } else {
+                        nestingValid = children.isEmpty
+                    }
+                    let listStart = lines.firstIndex { $0.hasPrefix("1. ") }
+                    let spacingValid = listStart.map { start in
+                        // 总领句与列表之间可有一个空行，条目之间不得有空行。
+                        (1...2).contains(start) && lines[1..<start].allSatisfy(\.isEmpty)
+                            && lines[start...].allSatisfy { !$0.isEmpty }
+                    } ?? false
+                    checks += [
+                        ("lead_in", lead.allSatisfy { nonempty.first?.contains($0) == true }),
+                        ("top_list", topValid),
+                        ("children", childrenValid && nestingValid),
+                        ("line_count", nonempty.count == 1 + parents.count + children.count),
+                        ("spacing", spacingValid),
+                    ]
+                } else {
+                    checks.append(("single_paragraph", nonempty.count == 1
+                        && text.range(of: #"^(?:- |\d+\. )"#, options: .regularExpression) == nil))
+                }
+                casePassed = casePassed && checks.allSatisfy { $0.1 }
+                print("\(fixture.id) \(stage) " + checks.map { "\($0.0)=\($0.1)" }.joined(separator: " "))
+                if !checks.allSatisfy({ $0.1 }) {
+                    let missingIndices = protected.enumerated().filter { !text.contains($0.element) }.map(\.offset)
+                    let lineShapes = nonempty.map { line in
+                        let indent = line.prefix(while: { $0 == " " }).count
+                        let trimmed = line.trimmingCharacters(in: .whitespaces)
+                        let marker = trimmed.range(of: #"^\d+[.．、)）]"#, options: .regularExpression) != nil ? "numeric"
+                            : (trimmed.range(of: #"^[-•·]"#, options: .regularExpression) != nil ? "bullet" : "text")
+                        return "\(indent):\(marker)"
+                    }
+                    let collapsedTerm = text.lowercased().filter { !$0.isWhitespace && $0 != "_" && $0 != "-" }
+                    let missingCompactMatches = missingIndices.map { index in
+                        text.lowercased().filter { !$0.isWhitespace }.contains(protected[index].lowercased().filter { !$0.isWhitespace })
+                    }
+                    print("\(fixture.id) \(stage) missing_indices=\(missingIndices) missing_compact_matches=\(missingCompactMatches) line_shapes=\(lineShapes) toolcall_variant=\(collapsedTerm.contains("toolcall")) functioncall_variant=\(collapsedTerm.contains("functioncall"))")
+                }
+            }
+            if !casePassed { failures += 1 }
+            print("\(fixture.id) passed=\(casePassed) HTTP=\(response.httpStatus) schema=true production_parse=true semantic_guard=\(response.semanticGuardApplied) duration_ms=\(response.durationMilliseconds)")
+        } catch {
+            failures += 1
+            // 不记录响应正文或可能含请求信息的底层错误，也不重试失败请求。
+            print("\(fixture.id) passed=false request_or_contract=false duration_ms=\(elapsedMilliseconds(since: startedAt))")
+        }
+    }
+    print("API-002 cases=\(fixtures.count) failed=\(failures) total_ms=\(elapsedMilliseconds(since: totalStartedAt))")
+    guard failures == 0 else { throw IntegrationProbeError.lightweightFailures(failures) }
+}
+
 do {
     let paths = try parseArguments()
-    let requestedCaseID = CommandLine.arguments.contains("--settings-prompt-case") ? "INT-PROMPT" : paths.mixedLanguageCases
+    let requestedCaseID = CommandLine.arguments.contains("--settings-prompt-case") ? "INT-PROMPT" : paths.lightweightCases ? "API-002" : paths.mixedLanguageCases
         ? "API-019"
         : (
             paths.formattingCases
@@ -491,6 +610,8 @@ do {
                 print("INT-PROMPT 诊断：HTTP=\(result.httpStatus) chars=\(result.rewrittenText.count) last_scalar=\(result.rewrittenText.unicodeScalars.last?.value ?? 0) semantic_guard=\(result.semanticGuardApplied)")
                 guard result.rewrittenText.hasSuffix("。") else { throw IntegrationProbeError.customPromptOutput }
                 print("✓ INT-PROMPT HTTP \(result.httpStatus)；自定义规则、四字段JSON、生产解析与保护词通过；耗时 \(result.durationMilliseconds) ms")
+            } else if paths.lightweightCases {
+                try await runLightweightProbe(configuration: configuration, environment: environment)
             } else if paths.mixedLanguageCases {
                 try await runMixedLanguageProbe(configuration: configuration, environment: environment)
             } else if paths.formattingCases {
@@ -512,7 +633,7 @@ do {
     }
     dispatchMain()
 } catch {
-    let requestedCaseID = CommandLine.arguments.contains("--mixed-language-cases")
+    let requestedCaseID = CommandLine.arguments.contains("--lightweight-cases") ? "API-002" : CommandLine.arguments.contains("--mixed-language-cases")
         ? "API-019"
         : (
             CommandLine.arguments.contains("--formatting-cases")

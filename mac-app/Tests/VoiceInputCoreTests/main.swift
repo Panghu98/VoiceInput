@@ -781,6 +781,19 @@ let preferenceSuiteName = "VoiceInputCoreTests.preferences.\(UUID().uuidString)"
 let preferenceDefaults = UserDefaults(suiteName: preferenceSuiteName)!
 defer { preferenceDefaults.removePersistentDomain(forName: preferenceSuiteName) }
 let preferenceStore = ProductPreferencesStore(defaults: preferenceDefaults)
+tests.check(preferenceStore.load().appearance == .system, "UT-THEME-01 旧配置缺少外观时跟随系统")
+preferenceDefaults.set("unknown", forKey: ProductPreferencesStore.appearanceKey)
+tests.check(preferenceStore.load().appearance == .system, "UT-THEME-01 未知外观值安全回退到跟随系统")
+for appearance in AppAppearance.allCases {
+    var themedPreferences = ProductPreferences.default
+    themedPreferences.appearance = appearance
+    themedPreferences.writingMode = .verbatim
+    themedPreferences.completionSoundEnabled = false
+    preferenceStore.save(themedPreferences)
+    let reloaded = ProductPreferencesStore(defaults: preferenceDefaults).load()
+    tests.check(reloaded == themedPreferences, "UT-THEME-02 \(appearance.displayName)重载后保留主题及其他偏好")
+}
+preferenceDefaults.removePersistentDomain(forName: preferenceSuiteName)
 tests.check(preferenceStore.load().completionSoundEnabled, "UT-201 完成提示音默认开启")
 var soundPreferences = preferenceStore.load()
 soundPreferences.completionSoundEnabled = false
@@ -965,7 +978,7 @@ let processingRequest = try RewriteRequestBuilder.request(
 let processingBody = String(data: processingRequest.httpBody ?? Data(), encoding: .utf8) ?? ""
 tests.check(processingBody.contains("我昨天去北京明天回来"), "UT-023 改写请求使用本次 ASR 文本")
 tests.check(
-    processingBody.contains("grammar_valid") && processingBody.contains("保留数字、否定"),
+    processingBody.contains("grammar_valid") && processingBody.contains("保留数字、时间、名称、否定"),
     "UT-023 改写请求包含语法校验与语义保护"
 )
 tests.check(
@@ -975,7 +988,7 @@ tests.check(
     "UT-081 改写请求明确四字段类型和空数组约束"
 )
 tests.check(
-    processingBody.contains("有先后关系")
+    processingBody.contains("明确编号、步骤或先后关系")
         && processingBody.contains("1. ")
         && processingBody.contains("无先后关系")
         && processingBody.contains("- ")
@@ -984,23 +997,20 @@ tests.check(
     "UT-043 改写请求包含四类内容感知排版规则"
 )
 tests.check(
-    processingBody.contains("不要添加原文没有的标题")
-        && processingBody.contains("不得新增")
-        && processingBody.contains("保持原始顺序")
-        && processingBody.contains("原文已有的总领句")
+    processingBody.contains("不添加标题、解释、总结或代码块")
+        && processingBody.contains("不补充事实、不概括总结")
+        && processingBody.contains("保持独立事项的内容与顺序")
+        && processingBody.contains("保留原有总领句")
         && processingBody.contains("目的、动作、范围、对象、数量和条件"),
     "UT-043 排版规则禁止标题扩写与顺序变化"
 )
 tests.check(
-    processingBody.contains("本次完整转写的上下文")
-        && processingBody.contains("音近中文")
-        && processingBody.contains("错误空格")
-        && processingBody.contains("错误拼写")
-        && processingBody.contains("个人词典中的写法优先")
-        && processingBody.contains("技术语境明确且唯一指向 tool call")
-        && processingBody.contains("证据不足时保留原文")
-        && processingBody.contains("不要全文翻译")
-        && processingBody.contains("不要使用本次转写之外的上下文"),
+    processingBody.contains("仅依据本次完整转写")
+        && processingBody.contains("语义和读音证据充分、指向唯一")
+        && processingBody.contains("修正识别错误、专有名词、英文拼写和空格")
+        && processingBody.contains("若提供个人词典，确认命中后优先采用其写法")
+        && processingBody.contains("不确定则保留原文")
+        && processingBody.contains("不猜测、不扩写、不全文翻译"),
     "UT-081 中英混合提示词限定上下文纠错与保守边界"
 )
 let processingBodyObject = try JSONSerialization.jsonObject(with: processingRequest.httpBody ?? Data()) as? [String: Any]
@@ -1176,6 +1186,65 @@ let parsedGuardedRewrite = try RewriteRequestBuilder.parseResponse(
 tests.check(
     parsedGuardedRewrite.rewrittenText.hasPrefix("进行以下三点优化：\n\n1. "),
     "UT-045 生产响应解析路径应用总领句保护"
+)
+let nestedOrderedText = "检查以下两组内容：\n\n1. 客户端。\n    1. 安装。\n    2. 恢复备份。\n2. 服务端。"
+let nestedBulletText = "检查两组内容：\n\n- 客户端\n    - 安装\n        - 确认版本\n    - 恢复备份\n- 服务端"
+let mixedListText = "检查以下两组内容：\n\n1. 客户端。\n    - 安装\n    - 恢复备份\n2. 服务端。"
+let numericListText = "进行以下两项检查：\n\n1. 核对版本 12.3、排名第 2、批次 2026.10 和数量 3.5；保留分类 2、其他事项。\n2. 2026 年的结果保持不变。"
+for (name, sourceText, rewrittenText) in [
+    ("有序子项", "检查以下两组内容。第一点，客户端。第二点，服务端。", nestedOrderedText),
+    ("多层无序子项", "检查两组内容：客户端和服务端。", nestedBulletText),
+    ("混合子项", "检查以下两组内容。第一点，客户端。第二点，服务端。", mixedListText),
+    ("正文真实数字", "进行以下两项检查。第一点，核对版本、排名和数量。第二点，保持结果。", numericListText),
+] {
+    let responseContent = try JSONSerialization.data(withJSONObject: [
+        "rewritten_text": rewrittenText,
+        "removed_tokens": [String](),
+        "grammar_valid": true,
+        "grammar_issues": [String](),
+    ])
+    let response = try JSONSerialization.data(withJSONObject: [
+        "choices": [["message": ["content": String(data: responseContent, encoding: .utf8)!]]],
+    ])
+    let parsed = try RewriteRequestBuilder.parseResponse(response, sourceText: sourceText)
+    tests.check(parsed.rewrittenText == rewrittenText, "UT-PROMPT 生产解析保留\(name)的换行、缩进与内容")
+    tests.check(
+        RewriteSemanticPreserver.preserve(sourceText: sourceText, result: parsed) == parsed,
+        "UT-PROMPT \(name)后处理保持幂等"
+    )
+}
+let inlineBulletResult = RewriteSemanticPreserver.preserve(
+    sourceText: "检查两组内容：客户端和服务端。",
+    result: RewriteResult(
+        rewrittenText: "- 客户端。- 服务端。",
+        removedTokens: [], grammarValid: true, grammarIssues: []
+    )
+)
+tests.check(
+    inlineBulletResult.rewrittenText == "检查两组内容：\n\n- 客户端。\n- 服务端。",
+    "UT-PROMPT 明确句末边界的行内项目仍拆为多行"
+)
+let spacedInlineOrderedResult = RewriteSemanticPreserver.preserve(
+    sourceText: "检查以下两项。第一点，检查接口。第二点，补充测试。",
+    result: RewriteResult(
+        rewrittenText: "1. 检查接口 2. 补充测试",
+        removedTokens: [], grammarValid: true, grammarIssues: []
+    )
+)
+tests.check(
+    spacedInlineOrderedResult.rewrittenText == "检查以下两项：\n\n1. 检查接口\n2. 补充测试",
+    "UT-PROMPT 空格分隔的明确行内编号仍拆为多行"
+)
+let spacedInlineBulletResult = RewriteSemanticPreserver.preserve(
+    sourceText: "检查两项：接口和测试。",
+    result: RewriteResult(
+        rewrittenText: "- 检查接口 - 补充测试",
+        removedTokens: [], grammarValid: true, grammarIssues: []
+    )
+)
+tests.check(
+    spacedInlineBulletResult.rewrittenText == "检查两项：\n\n- 检查接口\n- 补充测试",
+    "UT-PROMPT 空格分隔的明确行内项目仍拆为多行"
 )
 
 var grammarPreferences = ProductPreferences.default
@@ -1660,10 +1729,10 @@ promptPreferences.rewriteSystemPrompt = RewritePromptConfiguration.defaultText
 promptStore.save(promptPreferences)
 tests.check(promptStore.load().rewriteSystemPrompt == nil, "UT-PROMPT 重置默认清除覆盖值")
 tests.check(RewritePromptConfiguration.normalized("  \n ") == nil, "UT-PROMPT 空白规范化为默认")
-func promptRequest(_ prompt: String?, mode: WritingMode = .rewrite) throws -> NSDictionary {
+func promptRequest(_ prompt: String?, mode: WritingMode = .rewrite, grammarEnabled: Bool = true) throws -> NSDictionary {
     let request = try RewriteRequestBuilder.request(
         baseURL: "https://example.com/v1", model: .qwenPlus, apiKey: "test-key",
-        rawText: "明天下午三点开会", writingMode: mode, grammarValidationEnabled: true,
+        rawText: "明天下午三点开会", writingMode: mode, grammarValidationEnabled: grammarEnabled,
         dictionaryWords: ["VoiceInput"], systemPrompt: prompt
     )
     return try JSONSerialization.jsonObject(with: request.httpBody!) as! NSDictionary
@@ -1671,16 +1740,149 @@ func promptRequest(_ prompt: String?, mode: WritingMode = .rewrite) throws -> NS
 let defaultPromptRequest = try promptRequest(nil)
 let resetPromptRequest = try promptRequest(RewritePromptConfiguration.defaultText)
 tests.check(defaultPromptRequest.isEqual(resetPromptRequest), "UT-PROMPT 默认与重置请求完全一致")
+let defaultPromptMessages = defaultPromptRequest["messages"] as! [[String: String]]
+let defaultSystemContent = defaultPromptMessages[0]["content"]!
+let defaultPromptContent = defaultPromptMessages[1]["content"]!
+let defaultPromptData = try JSONSerialization.jsonObject(with: Data(defaultPromptContent.utf8)) as! NSDictionary
+tests.check(
+    defaultPromptMessages[0]["role"] == "system"
+        && defaultSystemContent.hasPrefix(RewritePromptConfiguration.defaultText + "\n\n")
+        && defaultSystemContent.components(separatedBy: RewritePromptConfiguration.defaultText).count == 2
+        && !defaultPromptContent.contains(RewritePromptConfiguration.introduction),
+    "UT-PROMPT 默认规则完整且仅一次进入system角色"
+)
+tests.check(
+    ["【角色】", "【任务】", "【输出格式】", "去口头词", "去重复", "处理修正", "纠正术语", "轻度润色", "每级缩进 4 个空格"]
+        .allSatisfy { RewritePromptConfiguration.defaultText.contains($0) },
+    "UT-PROMPT 新默认包含已批准的处理职责与缩进要求"
+)
+tests.check(
+    !defaultPromptContent.contains("{{transcript}}")
+        && !defaultSystemContent.contains("{{transcript}}")
+        && !RewritePromptConfiguration.defaultText.contains("【待处理转写】")
+        && !defaultSystemContent.contains("明天下午三点开会")
+        && defaultPromptContent.components(separatedBy: "明天下午三点开会").count == 2
+        && defaultPromptData["raw_text"] as? String == "明天下午三点开会",
+    "UT-PROMPT 模板不保存占位符且实际输入只注入一次"
+)
+tests.check(
+    defaultSystemContent.contains("rewritten_text 字段只包含整理后的正文")
+        && defaultSystemContent.components(separatedBy: "只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。").count == 2
+        && defaultPromptData.count == 2
+        && defaultPromptData["dictionary_words"] as? [String] == ["VoiceInput"],
+    "UT-PROMPT 协议仅在system约束且user仅含正文与词典数据"
+)
+let grammarDisabledRequest = try promptRequest(nil, grammarEnabled: false)
+let grammarDisabledMessages = grammarDisabledRequest["messages"] as! [[String: String]]
+let grammarDisabledContent = grammarDisabledMessages[0]["content"]!
+tests.check(
+    grammarDisabledContent.components(separatedBy: "仍执行上述整理与排版规则，但不额外修正语法。").count == 2
+        && !grammarDisabledContent.contains("同时修正明显语病")
+        && defaultSystemContent.components(separatedBy: "在执行上述整理规则的基础上，同时修正明显语病、缺失助词和标点。").count == 2
+        && grammarDisabledMessages[1]["content"] == defaultPromptContent,
+    "UT-PROMPT 语法开关只改变system附加约束且保留整理任务"
+)
 let customPromptRequest = try promptRequest(customPrompt)
 let promptMessages = customPromptRequest["messages"] as! [[String: String]]
-tests.check(promptMessages[0]["role"] == "system" && promptMessages[0]["content"]!.contains(customPrompt), "UT-PROMPT 自定义指令进入system角色")
+tests.check(
+    promptMessages[0]["role"] == "system"
+        && promptMessages[0]["content"] == customPrompt + defaultSystemContent.dropFirst(RewritePromptConfiguration.defaultText.count),
+    "UT-PROMPT 自定义指令独立进入system角色且不叠加默认"
+)
 let dynamicPrompt = promptMessages[1]["content"]!
-tests.check(dynamicPrompt.contains("grammar_valid") && dynamicPrompt.contains("removed_tokens") && dynamicPrompt.contains("VoiceInput") && dynamicPrompt.contains("明天下午三点开会"), "UT-PROMPT JSON结构、词典与当前输入仍受约束")
+tests.check(dynamicPrompt == defaultPromptContent, "UT-PROMPT 自定义规则与默认规则使用完全相同的user数据")
 tests.check(!dynamicPrompt.contains(RewritePromptConfiguration.introduction), "UT-PROMPT 自定义规则不与默认指令叠加")
 let verbatimCustomRequest = try promptRequest(customPrompt, mode: .verbatim)
 let verbatimDefaultRequest = try promptRequest(nil, mode: .verbatim)
-tests.check(verbatimCustomRequest.isEqual(verbatimDefaultRequest), "UT-PROMPT 原声模式不受自定义提示词影响")
+let verbatimMessages = verbatimDefaultRequest["messages"] as! [[String: String]]
+tests.check(
+    verbatimCustomRequest.isEqual(verbatimDefaultRequest)
+        && verbatimMessages[0]["content"] == "输出合法 JSON，不要使用 Markdown 代码块。"
+        && verbatimMessages[1]["content"]!.contains("语法校验：检查并修正明显语病、缺失助词和标点。")
+        && verbatimMessages[1]["content"]!.hasSuffix("原始转写：明天下午三点开会"),
+    "UT-PROMPT 原声模式保留原消息结构与语法规则且不受自定义提示词影响"
+)
 promptDefaults.removePersistentDomain(forName: promptSuite)
+
+var microphoneMouseToggle = ShortcutStateMachine()
+tests.check(
+    microphoneMouseToggle.beginRecording() && microphoneMouseToggle.state == .recording,
+    "UT-MIC-RECOVERY 鼠标重试同步快捷键录音状态"
+)
+tests.check(
+    !microphoneMouseToggle.beginRecording() && microphoneMouseToggle.state == .recording,
+    "UT-MIC-RECOVERY 重复鼠标启动不再次接受开始请求"
+)
+tests.check(
+    microphoneMouseToggle.handle(.pressed, mode: .toggle) == .stop
+        && microphoneMouseToggle.state == .idle,
+    "UT-MIC-RECOVERY 鼠标重试后第一次切换快捷键结束录音"
+)
+tests.check(
+    microphoneMouseToggle.handle(.released, mode: .toggle) == .none,
+    "UT-MIC-RECOVERY 切换模式停止后的释放不重新启动"
+)
+tests.check(
+    !MicrophoneRecoveryPolicy.canRetry(isErrorActive: false, isShortcutPressed: false, mode: .toggle)
+        && !MicrophoneRecoveryPolicy.canRetry(isErrorActive: false, isShortcutPressed: false, mode: .hold),
+    "UT-MIC-RECOVERY 错误已结束或取消时不允许重试"
+)
+tests.check(
+    !MicrophoneRecoveryPolicy.canRetry(isErrorActive: true, isShortcutPressed: true, mode: .hold),
+    "UT-MIC-RECOVERY 按住模式旧按键未释放时禁止重试"
+)
+tests.check(
+    MicrophoneRecoveryPolicy.canRetry(isErrorActive: true, isShortcutPressed: false, mode: .hold),
+    "UT-MIC-RECOVERY 按住模式释放旧按键后允许明确重试"
+)
+tests.check(
+    MicrophoneRecoveryPolicy.canRetry(isErrorActive: true, isShortcutPressed: true, mode: .toggle)
+        && MicrophoneRecoveryPolicy.canRetry(isErrorActive: true, isShortcutPressed: false, mode: .toggle),
+    "UT-MIC-RECOVERY 切换模式不受按住模式释放门禁影响"
+)
+
+var microphoneMouseHold = ShortcutStateMachine()
+_ = microphoneMouseHold.handle(.pressed, mode: .hold)
+_ = microphoneMouseHold.cancel()
+tests.check(
+    microphoneMouseHold.handle(.released, mode: .hold) == .none
+        && microphoneMouseHold.state == .idle,
+    "UT-MIC-RECOVERY 启动失败归零后旧释放不启动或停止会话"
+)
+tests.check(
+    microphoneMouseHold.beginRecording()
+        && microphoneMouseHold.handle(.released, mode: .hold) == .none
+        && microphoneMouseHold.handle(.released, mode: .hold) == .none
+        && microphoneMouseHold.state == .recording,
+    "UT-MIC-RECOVERY 鼠标重试忽略新按下之前的迟到或重复释放"
+)
+tests.check(
+    microphoneMouseHold.handle(.pressed, mode: .hold) == .none
+        && microphoneMouseHold.state == .recording
+        && microphoneMouseHold.handle(.released, mode: .hold) == .stop,
+    "UT-MIC-RECOVERY 鼠标重试后的完整按下释放结束按住模式录音"
+)
+tests.check(
+    microphoneMouseHold.beginRecording()
+        && microphoneMouseHold.cancel() == .cancel
+        && microphoneMouseHold.cancel() == .none
+        && microphoneMouseHold.handle(.released, mode: .hold) == .none,
+    "UT-MIC-RECOVERY 取消鼠标重试可重复调用且旧释放不产生动作"
+)
+tests.check(
+    microphoneMouseHold.handle(.pressed, mode: .hold) == .start
+        && microphoneMouseHold.handle(.released, mode: .hold) == .stop,
+    "UT-MIC-RECOVERY 取消鼠标重试后原按住快捷键行为保持不变"
+)
+
+var microphoneRepeatedRetry = ShortcutStateMachine()
+_ = microphoneRepeatedRetry.beginRecording()
+_ = microphoneRepeatedRetry.handle(.pressed, mode: .hold)
+tests.check(
+    !microphoneRepeatedRetry.beginRecording()
+        && microphoneRepeatedRetry.handle(.released, mode: .hold) == .stop,
+    "UT-MIC-RECOVERY 重复鼠标启动不重置已按下后的释放动作"
+)
 
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

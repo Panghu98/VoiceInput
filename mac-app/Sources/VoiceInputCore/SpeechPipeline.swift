@@ -210,20 +210,20 @@ public enum RewriteSemanticPreserver {
     private static let outputFirstOrderedItem = try! NSRegularExpression(
         pattern: #"(?m)(?:^|[\s：:。；;])[\t ]*(1[.．、\)）][\t ]*(?=[^\d]))"#
     )
-    private static let firstNumericMarker = try! NSRegularExpression(
-        pattern: #"^1[.．、\)）][\t ]*"#
+    private static let lineNumericMarkers = try! NSRegularExpression(
+        pattern: #"(?m)^([\t ]*)([1-9]\d*)[.．、\)）](?:[\t ]+(?=\S)|(?=[^\d\s]))"#
     )
-    private static let laterNumericMarkers = try! NSRegularExpression(
-        pattern: #"\s*((?:[2-9]|[1-9]\d+))[.．、\)）][\t ]*(?=[^\d])"#
+    private static let inlineNumericMarkers = try! NSRegularExpression(
+        pattern: #"(?:(?<=[。！？!?；;])[\t ]*|(?<=\S)[\t ]+(?=\d+[.．\)）][\t ]+\S))((?:[2-9]|[1-9]\d+))[.．、\)）](?:[\t ]+(?=\S)|(?=[^\d\s]))"#
     )
     private static let outputFirstBulletItem = try! NSRegularExpression(
         pattern: #"(?m)(?:^|[\s：:。；;])[\t ]*([-•·][\t ]+(?=\S))"#
     )
-    private static let firstBulletMarker = try! NSRegularExpression(
-        pattern: #"^[-•·][\t ]+"#
+    private static let lineBulletMarkers = try! NSRegularExpression(
+        pattern: #"(?m)^([\t ]*)[-•·][\t ]+(?=\S)"#
     )
-    private static let laterBulletMarkers = try! NSRegularExpression(
-        pattern: #"\s*[-•·][\t ]+(?=\S)"#
+    private static let inlineBulletMarkers = try! NSRegularExpression(
+        pattern: #"(?:(?<=[。！？!?；;])[\t ]*|(?<=\S)[\t ]+)[-•·][\t ]+(?=\S)"#
     )
     private static let leadInTerminalCharacters = CharacterSet(
         charactersIn: " \t\r\n，,。.!！？；;：:"
@@ -326,13 +326,13 @@ public enum RewriteSemanticPreserver {
     private static func canonicalOrderedList(_ rawText: String) -> String {
         var text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         let firstRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        text = firstNumericMarker.stringByReplacingMatches(
+        text = lineNumericMarkers.stringByReplacingMatches(
             in: text,
             range: firstRange,
-            withTemplate: "1. "
+            withTemplate: "$1$2. "
         )
         let remainingRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        return laterNumericMarkers.stringByReplacingMatches(
+        return inlineNumericMarkers.stringByReplacingMatches(
             in: text,
             range: remainingRange,
             withTemplate: "\n$1. "
@@ -343,13 +343,13 @@ public enum RewriteSemanticPreserver {
     private static func canonicalBulletList(_ rawText: String) -> String {
         var text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         let firstRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        text = firstBulletMarker.stringByReplacingMatches(
+        text = lineBulletMarkers.stringByReplacingMatches(
             in: text,
             range: firstRange,
-            withTemplate: "- "
+            withTemplate: "$1- "
         )
         let remainingRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        return laterBulletMarkers.stringByReplacingMatches(
+        return inlineBulletMarkers.stringByReplacingMatches(
             in: text,
             range: remainingRange,
             withTemplate: "\n- "
@@ -386,42 +386,48 @@ public enum RewriteRequestBuilder {
         components.path = path
         guard let url = components.url else { throw SpeechPipelineError.invalidRewriteURL }
 
-        let modeRule = writingMode == .rewrite
-            ? "清理无语义口头词、连续重复和自我修正。"
-            : "尽量保留原词序和用词，只整理标点和明显连续重复。"
         let grammarRule = grammarValidationEnabled
             ? "检查并修正明显语病、缺失助词和标点。"
             : "不要主动修正语法，只执行输出模式规则。"
-        let formattingRule = writingMode == .rewrite
-            ? RewritePromptConfiguration.formatting
-            : "内容排版：保持原声结构，不生成列表或重排段落。"
-        let terminologyRule = writingMode == .rewrite
-            ? RewritePromptConfiguration.terminology
-            : "中英混合术语纠错：保持原声写法，不主动恢复或翻译英文术语。"
         let dictionary = dictionaryWords.isEmpty ? "无" : dictionaryWords.joined(separator: "、")
-        let prompt = """
+        let verbatimPrompt = """
         你是中文语音输入整理器。请只处理下面这一次转写，严格保留原意；保留数字、否定、时间、专有名词和不确定语气，不补充事实。
-        输出模式：\(modeRule)
+        输出模式：尽量保留原词序和用词，只整理标点和明显连续重复。
         语法校验：\(grammarRule)
-        \(formattingRule)
-        \(terminologyRule)
+        内容排版：保持原声结构，不生成列表或重排段落。
+        中英混合术语纠错：保持原声写法，不主动恢复或翻译英文术语。
         个人词典：\(dictionary)
         只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
         rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
         grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
         原始转写：\(rawText)
         """
-        let customInstructions = writingMode == .rewrite ? RewritePromptConfiguration.normalized(systemPrompt) : nil
-        let userContent = customInstructions == nil ? prompt : """
-        语法校验：\(grammarRule)
-        个人词典：\(dictionary)
-        只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
-        rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
-        grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
-        原始转写：\(rawText)
-        """
-        let systemContent = customInstructions.map { $0 + "\n\n输出合法 JSON，不要使用 Markdown 代码块。" }
-            ?? "输出合法 JSON，不要使用 Markdown 代码块。"
+        let systemContent: String
+        let userContent: String
+        if writingMode == .rewrite {
+            let instructions = RewritePromptConfiguration.normalized(systemPrompt) ?? RewritePromptConfiguration.defaultText
+            let rewriteGrammarRule = grammarValidationEnabled
+                ? "在执行上述整理规则的基础上，同时修正明显语病、缺失助词和标点。"
+                : "仍执行上述整理与排版规则，但不额外修正语法。"
+            systemContent = """
+            \(instructions)
+
+            处理 user 数据中的 raw_text；dictionary_words 仅用于已确认术语的标准写法。
+            语法校验：\(rewriteGrammarRule)
+            只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
+            rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
+            grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
+            输出合法 JSON，不要使用 Markdown 代码块。
+            """
+            let inputData = try JSONSerialization.data(withJSONObject: [
+                "raw_text": rawText,
+                "dictionary_words": dictionaryWords,
+            ] as [String: Any], options: [.sortedKeys])
+            userContent = String(decoding: inputData, as: UTF8.self)
+        } else {
+            systemContent = "输出合法 JSON，不要使用 Markdown 代码块。"
+            userContent = verbatimPrompt
+        }
         var body: [String: Any] = [
             "model": model.rawValue,
             "messages": [

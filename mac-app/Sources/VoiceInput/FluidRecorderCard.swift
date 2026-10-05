@@ -9,7 +9,6 @@ struct FluidRecorderCard: View {
     let time: String
     let reduceMotion: Bool
     var onCompletionPresented: () -> Void = {}
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var shownState: RecorderUIState = .recording
     @State private var expanded = true
     @State private var recordingOpacity = 1.0
@@ -19,10 +18,14 @@ struct FluidRecorderCard: View {
     @State private var savedTime = "00:00"
     @State private var contractionStartedAt: Date?
 
-    private var visibleTranscript: String { state == .recording ? transcript : savedTranscript }
+    private var visibleTranscript: String {
+        state == .starting ? "" : state == .recording ? transcript : savedTranscript
+    }
+    private var recordingText: String {
+        state == .starting ? "麦克风就绪后开始说话" : visibleTranscript.isEmpty ? "请开始说话" : visibleTranscript
+    }
     private var textHeight: CGFloat {
-        let value = visibleTranscript.isEmpty ? "请开始说话" : visibleTranscript
-        let bounds = (value as NSString).boundingRect(
+        let bounds = (recordingText as NSString).boundingRect(
             with: NSSize(width: 256, height: CGFloat.greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: NSFont.systemFont(ofSize: 12)]
@@ -33,7 +36,7 @@ struct FluidRecorderCard: View {
     var body: some View {
         ZStack(alignment: .top) {
             recordingContent.frame(width: 272).padding(.top, 6).opacity(recordingOpacity)
-                .allowsHitTesting(state == .recording)
+                .allowsHitTesting(state == .starting || state == .recording)
             HStack(spacing: 9) {
                 if shownState == .processing {
                     BreathingDots(reduceMotion: reduceMotion)
@@ -49,7 +52,7 @@ struct FluidRecorderCard: View {
         }
         .frame(width: expanded ? 288 : 136, height: expanded ? textHeight + 70 : 44, alignment: .top)
         .clipShape(RoundedRectangle(cornerRadius: expanded ? 18 : 22, style: .continuous))
-        .background { shell }
+        .background { RecorderCardShell(cornerRadius: expanded ? 18 : 22) }
         // Header center stays at y=24. Only the transcript region collapses upward.
         .offset(y: expanded ? 0 : 2)
         .frame(width: 288, height: 102, alignment: .top)
@@ -64,33 +67,20 @@ struct FluidRecorderCard: View {
         }
     }
 
-    @ViewBuilder private var shell: some View {
-        let shape = RoundedRectangle(cornerRadius: expanded ? 18 : 22, style: .continuous)
-        if reduceTransparency {
-            shape.fill(Color(nsColor: .windowBackgroundColor))
-                .overlay(shape.stroke(Color.primary.opacity(0.08)))
-        } else if #available(macOS 26.0, *) {
-            Color.clear.glassEffect(.regular, in: shape)
-        } else {
-            shape.fill(.regularMaterial)
-                .overlay(shape.stroke(Color.primary.opacity(0.08)))
-                .shadow(color: .black.opacity(0.10), radius: 10, y: 4)
-        }
-    }
-
     private var recordingContent: some View {
         VStack(spacing: 4) {
             HStack(spacing: 9) {
-                Image(systemName: "waveform").font(.system(size: 14, weight: .semibold)).frame(width: 20)
-                Text("正在听").font(.system(size: 13, weight: .medium))
+                Image(systemName: state == .starting ? "mic.fill" : "waveform")
+                    .font(.system(size: 14, weight: .semibold)).frame(width: 20)
+                Text(state == .starting ? "正在准备" : "正在听").font(.system(size: 13, weight: .medium))
                 Spacer(minLength: 4)
                 LiveWaveform(samples: state == .recording ? levels : [])
-                Text(state == .recording ? time : savedTime)
+                Text(state == .starting ? "取消" : state == .recording ? time : savedTime)
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                     .frame(width: 34, alignment: .trailing)
             }
             .padding(.horizontal, 5).frame(height: 36)
-            RecorderLiveTranscript(text: visibleTranscript.isEmpty ? "请开始说话" : visibleTranscript)
+            RecorderLiveTranscript(text: recordingText)
                 .font(.system(size: 12))
                 .foregroundStyle(visibleTranscript.isEmpty ? .secondary : .primary)
                 .frame(height: textHeight)
@@ -100,20 +90,24 @@ struct FluidRecorderCard: View {
     }
 
     private func captureRecording() {
+        if state == .starting {
+            savedTranscript = ""; savedLevels = []; savedTime = "00:00"
+            return
+        }
         guard state == .recording else { return }
         savedTranscript = transcript; savedLevels = levels; savedTime = time
     }
 
     private func settle(_ target: RecorderUIState) {
-        if target == .recording { contractionStartedAt = nil }
-        shownState = target; expanded = target == .recording
+        if target == .starting || target == .recording { contractionStartedAt = nil }
+        shownState = target; expanded = target == .starting || target == .recording
         recordingOpacity = expanded ? 1 : 0; feedbackOpacity = expanded ? 0 : 1
     }
 
     @MainActor private func transition(to target: RecorderUIState) async {
-        if reduceMotion || target == .recording { settle(target); captureRecording(); return }
+        if reduceMotion || target == .starting || target == .recording { settle(target); captureRecording(); return }
         do {
-            if shownState == .recording {
+            if shownState == .starting || shownState == .recording {
                 if contractionStartedAt == nil {
                     contractionStartedAt = Date()
                     withAnimation(.easeInOut(duration: 0.12)) { recordingOpacity = 0 }
@@ -134,6 +128,25 @@ struct FluidRecorderCard: View {
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) { feedbackOpacity = 1 }
         } catch {
             // A newer model state cancels this task; never finish a stale transition.
+        }
+    }
+}
+
+struct RecorderCardShell: View {
+    let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if reduceTransparency {
+            shape.fill(Color(nsColor: .windowBackgroundColor))
+                .overlay(shape.stroke(Color.primary.opacity(0.08)))
+        } else if #available(macOS 26.0, *) {
+            Color.clear.glassEffect(.regular, in: shape)
+        } else {
+            shape.fill(.regularMaterial)
+                .overlay(shape.stroke(Color.primary.opacity(0.08)))
+                .shadow(color: .black.opacity(0.10), radius: 10, y: 4)
         }
     }
 }
