@@ -1,0 +1,215 @@
+[
+  {
+    "timestamp": "2026-10-06T12:48:05.836Z",
+    "level": "ERROR",
+    "component": "asr",
+    "event": "session.failed",
+    "metadata": {
+      "error_code": "0"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:05.836Z",
+    "level": "ERROR",
+    "component": "asr",
+    "event": "session.terminated",
+    "metadata": {
+      "duration_ms": "8240",
+      "error_code": "0"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:05.837Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.closed",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:13.404Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "session.starting",
+    "metadata": {
+      "model": "volc.seedasr.sauc.duration"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:13.503Z",
+    "level": "INFO",
+    "component": "recorder",
+    "event": "recording.started",
+    "metadata": {
+      "mode": "rewrite"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:13.548Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.opened",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:13.626Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "session.updated",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:14.940Z",
+    "level": "INFO",
+    "component": "recorder",
+    "event": "recording.finish_requested",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:14.956Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "audio.finished",
+    "metadata": {
+      "bytes_sent": "0",
+      "chunks_sent": "0"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:15.034Z",
+    "level": "ERROR",
+    "component": "asr",
+    "event": "session.failed",
+    "metadata": {
+      "error_code": "5"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:15.035Z",
+    "level": "ERROR",
+    "component": "asr",
+    "event": "session.terminated",
+    "metadata": {
+      "duration_ms": "1630",
+      "error_code": "5"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:15.035Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.closed",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:15.942Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "session.starting",
+    "metadata": {
+      "model": "volc.seedasr.sauc.duration"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:16.036Z",
+    "level": "INFO",
+    "component": "recorder",
+    "event": "recording.started",
+    "metadata": {
+      "mode": "rewrite"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:16.101Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.opened",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:16.158Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "session.updated",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:23.090Z",
+    "level": "INFO",
+    "component": "recorder",
+    "event": "recording.cancelled",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:23.096Z",
+    "level": "ERROR",
+    "component": "asr",
+    "event": "session.terminated",
+    "metadata": {
+      "duration_ms": "7148",
+      "error_code": "1"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:23.100Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.closed",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:38.412Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "session.starting",
+    "metadata": {
+      "model": "volc.seedasr.sauc.duration"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:38.499Z",
+    "level": "INFO",
+    "component": "recorder",
+    "event": "recording.started",
+    "metadata": {
+      "mode": "rewrite"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:38.620Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.opened",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:38.707Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "session.updated",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:41.430Z",
+    "level": "INFO",
+    "component": "recorder",
+    "event": "recording.cancelled",
+    "metadata": {}
+  },
+  {
+    "timestamp": "2026-10-06T12:48:41.439Z",
+    "level": "ERROR",
+    "component": "asr",
+    "event": "session.terminated",
+    "metadata": {
+      "duration_ms": "3017",
+      "error_code": "1"
+    }
+  },
+  {
+    "timestamp": "2026-10-06T12:48:41.443Z",
+    "level": "INFO",
+    "component": "asr",
+    "event": "websocket.closed",
+    "metadata": {}
+  }
+]

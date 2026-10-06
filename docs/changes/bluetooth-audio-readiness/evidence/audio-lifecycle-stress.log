@@ -1,0 +1,459 @@
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544412s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.038s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.539789s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.147s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.033s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.535s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544338s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.036s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.543304s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.538s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.543704s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.543882s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.036s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.538s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.545616s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.088s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.541s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.546280s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.038s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.541s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.546945s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.147s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.541s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.542961s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.067s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.034s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.537s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544467s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.038s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544629s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.003s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.088s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.543708s
+PASS REC-001 slow startup keeps main queue responsive (0.006s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.054s)
+PASS REC-012 two empty attempts fail once and release both backends (0.148s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.003s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.035s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544690s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.147s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.086s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.038s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.540s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.545856s
+PASS REC-001 slow startup keeps main queue responsive (0.006s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.001s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.007s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.038s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.145s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.086s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.038s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.547533s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.038s)
+PASS REC-009 first level and PCM survive the starting gate (0.038s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.148s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.035s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.541s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.545341s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.054s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.540s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.542187s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.002s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.007s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.145s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.035s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.536s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544894s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.053s)
+PASS REC-012 two empty attempts fail once and release both backends (0.147s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.035s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.002s)
+18/18 passed, total 0.539s; fake backends only
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/lifecycle
+Exit: 0
+Elapsed: 0.544230s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.037s)
+PASS REC-009 first level and PCM survive the starting gate (0.037s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.146s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.069s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+18/18 passed, total 0.539s; fake backends only

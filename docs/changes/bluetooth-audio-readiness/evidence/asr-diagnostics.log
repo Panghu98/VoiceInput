@@ -1,0 +1,6 @@
+PASS ASR-DIAG-001 first append and cancellation totals
+PASS ASR-DIAG-002 control and audio queue tags
+PASS ASR-DIAG-003 first successful nonempty audio send
+PASS ASR-DIAG-004 failed sends and zero-PCM termination
+PASS ASR-DIAG-005 nonempty transcript and content privacy
+ASR startup diagnostic checks: 5/5 passed; no microphone or service used

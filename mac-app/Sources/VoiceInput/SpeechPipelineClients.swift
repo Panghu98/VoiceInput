@@ -2,6 +2,16 @@ import Foundation
 import VoiceInputCore
 
 final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
+    private enum MessageKind {
+        case control
+        case audio(bytes: Int)
+    }
+
+    private struct PendingMessage {
+        let message: URLSessionWebSocketTask.Message
+        let kind: MessageKind
+    }
+
     var onTranscript: ((String) -> Void)?
     var onFailure: ((String) -> Void)?
 
@@ -10,7 +20,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     private let diagnosticSessionID = UUID().uuidString
     private var session: URLSession?
     private var task: URLSessionWebSocketTask?
-    private var pendingMessages: [URLSessionWebSocketTask.Message] = []
+    private var pendingMessages: [PendingMessage] = []
     private var protocolKind: ASRProtocolKind = .qwenRealtime
     private var qwenSendGate = QwenRealtimeASRSendGate()
     private var doubaoSendGate = DoubaoRealtimeASRSendGate()
@@ -22,8 +32,11 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     private var timeoutWorkItem: DispatchWorkItem?
     private var isClosed = false
     private var terminalError: Error?
+    // These count client append calls. Legacy *_sent log aliases retain this meaning.
     private var audioChunkCount = 0
     private var audioByteCount = 0
+    private var hasLoggedFirstAudioSend = false
+    private var hasLoggedFirstTranscript = false
     private var startedAt = ContinuousClock.now
 
     init(diagnosticLog: DiagnosticLog = .shared) {
@@ -56,6 +69,8 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             pendingMessages.removeAll()
             audioChunkCount = 0
             audioByteCount = 0
+            hasLoggedFirstAudioSend = false
+            hasLoggedFirstTranscript = false
             startedAt = .now
         }
         diagnosticLog.write(
@@ -78,10 +93,17 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
 
     func append(_ pcmData: Data) {
         guard !pcmData.isEmpty else { return }
+        let appendedAt = ContinuousClock.now
         stateQueue.async { [weak self] in
             guard let self, !self.isClosed else { return }
             self.audioChunkCount += 1
             self.audioByteCount += pcmData.count
+            if self.audioChunkCount == 1 {
+                self.log(.info, "audio.first_appended", metadata: [
+                    "duration_ms": String(self.startedAt.duration(to: appendedAt).milliseconds),
+                    "bytes": String(pcmData.count),
+                ])
+            }
             switch self.protocolKind {
             case .qwenRealtime:
                 self.enqueueQwenActionsLocked(self.qwenSendGate.append(pcmData))
@@ -267,6 +289,13 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     }
 
     private func publishTranscriptLocked(_ text: String, completed: Bool) {
+        if !hasLoggedFirstTranscript, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            hasLoggedFirstTranscript = true
+            log(.info, "transcript.first_nonempty", metadata: [
+                "duration_ms": String(startedAt.duration(to: .now).milliseconds),
+                "characters": String(text.count),
+            ])
+        }
         partialTranscript = text
         if completed { finalTranscript = text }
         log(
@@ -282,15 +311,15 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         stateQueue.async { [weak self] in self?.enqueueLocked(text: text) }
     }
 
-    private func enqueueLocked(text: String) {
+    private func enqueueLocked(text: String, kind: MessageKind = .control) {
         guard !isClosed else { return }
-        pendingMessages.append(.string(text))
+        pendingMessages.append(PendingMessage(message: .string(text), kind: kind))
         sendNextLocked()
     }
 
-    private func enqueueLocked(data: Data) {
+    private func enqueueLocked(data: Data, kind: MessageKind = .control) {
         guard !isClosed else { return }
-        pendingMessages.append(.data(data))
+        pendingMessages.append(PendingMessage(message: .data(data), kind: kind))
         sendNextLocked()
     }
 
@@ -299,7 +328,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             for action in actions {
                 switch action {
                 case .audio(let data):
-                    enqueueLocked(text: try QwenRealtimeASRMessageBuilder.audioAppend(data))
+                    enqueueLocked(text: try QwenRealtimeASRMessageBuilder.audioAppend(data), kind: .audio(bytes: data.count))
                 case .commit:
                     enqueueLocked(text: try QwenRealtimeASRMessageBuilder.commit())
                 case .finish:
@@ -310,6 +339,9 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
                         metadata: [
                             "chunks_sent": String(audioChunkCount),
                             "bytes_sent": String(audioByteCount),
+                            "chunks_appended": String(audioChunkCount),
+                            "bytes_appended": String(audioByteCount),
+                            "count_scope": "client_append",
                         ]
                     )
                 }
@@ -324,7 +356,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             for action in actions {
                 switch action {
                 case .audio(let data, let isFinal):
-                    enqueueLocked(data: try DoubaoASRFrameBuilder.audioPacket(data, isFinal: isFinal))
+                    enqueueLocked(data: try DoubaoASRFrameBuilder.audioPacket(data, isFinal: isFinal), kind: .audio(bytes: data.count))
                     if isFinal {
                         log(
                             .info,
@@ -332,6 +364,9 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
                             metadata: [
                                 "chunks_sent": String(audioChunkCount),
                                 "bytes_sent": String(audioByteCount),
+                                "chunks_appended": String(audioChunkCount),
+                                "bytes_appended": String(audioByteCount),
+                                "count_scope": "client_append",
                             ]
                         )
                     }
@@ -346,14 +381,31 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         guard !isSending, !pendingMessages.isEmpty, let task else { return }
         isSending = true
         let message = pendingMessages.removeFirst()
-        task.send(message) { [weak self] error in
+        task.send(message.message) { [weak self] error in
+            let completedAt = ContinuousClock.now
             self?.stateQueue.async { [weak self] in
-                guard let self else { return }
-                self.isSending = false
-                if let error { self.finishLocked(.failure(error)) }
-                else { self.sendNextLocked() }
+                self?.handleSendCompletionLocked(error, kind: message.kind, completedAt: completedAt)
             }
         }
+    }
+
+    private func handleSendCompletionLocked(_ error: Error?, kind: MessageKind, completedAt: ContinuousClock.Instant) {
+        isSending = false
+        guard !isClosed else { return }
+        if let error {
+            finishLocked(.failure(error))
+            return
+        }
+        if case .audio(let bytes) = kind, bytes > 0, !hasLoggedFirstAudioSend {
+            hasLoggedFirstAudioSend = true
+            // URLSession completion does not acknowledge server receipt or recognition.
+            log(.info, "audio.first_send_completed", metadata: [
+                "duration_ms": String(startedAt.duration(to: completedAt).milliseconds),
+                "bytes": String(bytes),
+                "completion_scope": "urlsession_send_callback",
+            ])
+        }
+        sendNextLocked()
     }
 
     private func finishLocked(_ result: Result<String, Error>) {
@@ -372,6 +424,8 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
                     safeMessage: "ASR 会话异常终止"
                 ).merging([
                     "duration_ms": String(startedAt.duration(to: .now).milliseconds),
+                    "chunks_appended": String(audioChunkCount),
+                    "bytes_appended": String(audioByteCount),
                 ]) { current, _ in current }
             )
         } else {
@@ -379,7 +433,11 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             log(
                 .info,
                 "session.succeeded",
-                metadata: ["duration_ms": String(startedAt.duration(to: .now).milliseconds)]
+                metadata: [
+                    "duration_ms": String(startedAt.duration(to: .now).milliseconds),
+                    "chunks_appended": String(audioChunkCount),
+                    "bytes_appended": String(audioByteCount),
+                ]
             )
         }
         timeoutWorkItem?.cancel()

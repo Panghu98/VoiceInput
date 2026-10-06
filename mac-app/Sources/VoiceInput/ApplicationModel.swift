@@ -375,6 +375,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             component: "app",
             event: "started",
             metadata: [
+                "app_version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
+                "app_build": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
                 "asr_model": localConfiguration.asr.model.rawValue,
                 "rewrite_model": localConfiguration.rewrite.model.rawValue,
                 "asr_configured": String(!localConfiguration.asr.apiKey.isEmpty),
@@ -1084,6 +1086,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         recorderStatusMessage = ""
         elapsedSeconds = 0
         recorderState = .starting
+        diagnosticLog.write(.info, component: "recorder", event: "recording.requested",
+                            metadata: ["session_id": sessionID.uuidString])
         let targetPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let previousMicrophoneState = microphoneState
         microphoneState = microphoneClient.currentState()
@@ -1151,7 +1155,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                           self.recorderState == .recording else { return }
                     self.appendAudioLevel(level)
                 },
-                onPCMData: { [weak client] data in client?.append(data) }
+                onPCMData: { [weak client] data in client?.append(data) },
+                onFailure: { [weak self] error in
+                    guard let self, self.recordingSessionID == sessionID,
+                          self.recorderState == .recording else { return }
+                    self.handleRecordingFailure(error, isMicrophoneFailure: true, duringRecording: true)
+                }
             ) { [weak self] result in
                 guard let self, self.recordingSessionID == sessionID,
                       self.recorderState == .starting else { return }
@@ -1163,29 +1172,37 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                         .info,
                         component: "recorder",
                         event: "recording.started",
-                        metadata: ["mode": self.productPreferences.writingMode.rawValue]
+                        metadata: ["mode": self.productPreferences.writingMode.rawValue,
+                                   "session_id": sessionID.uuidString,
+                                   "ready_basis": "first_pcm"]
                     )
                 case .failure(let error):
-                    self.handleRecordingStartFailure(error, isMicrophoneFailure: true)
+                    self.handleRecordingFailure(error, isMicrophoneFailure: true)
                 }
             }
         } catch {
-            handleRecordingStartFailure(error, isMicrophoneFailure: false)
+            handleRecordingFailure(error, isMicrophoneFailure: false)
         }
     }
 
-    private func handleRecordingStartFailure(_ error: Error, isMicrophoneFailure: Bool) {
+    private func handleRecordingFailure(_ error: Error, isMicrophoneFailure: Bool,
+                                        duringRecording: Bool = false) {
+        stopTimer()
         recorder.stop()
         asrClient?.cancel()
         asrClient = nil
+        resetWaveform()
+        liveTranscript = ""
         diagnosticLog.write(
             .error,
             component: "recorder",
-            event: "recording.start_failed",
+            event: duringRecording ? "recording.input_failed" : "recording.start_failed",
             metadata: DiagnosticErrorMetadata.make(
                 error: error,
                 category: Self.errorCategory(error),
-                safeMessage: isMicrophoneFailure ? "录音设备启动失败" : "语音识别会话启动失败"
+                safeMessage: isMicrophoneFailure
+                    ? (duringRecording ? "录音设备输入中断" : "录音设备启动失败")
+                    : "语音识别会话启动失败"
             )
         )
         showRecorderError(error.localizedDescription, microphoneConnectionFailure: isMicrophoneFailure)

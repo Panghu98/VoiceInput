@@ -1,0 +1,11 @@
+{
+  "version": "0.1.52",
+  "build": "52",
+  "installed_sha256": "48583bea4bfd0cc3393e8d96b4e2b152b795cb590cb2e0793fbbc4743722339e",
+  "dist_sha256": "48583bea4bfd0cc3393e8d96b4e2b152b795cb590cb2e0793fbbc4743722339e",
+  "old_backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.51-51-audio-20261006-210114.app",
+  "terminated_idle_pids": [
+    26571
+  ],
+  "foreground_actions": false
+}

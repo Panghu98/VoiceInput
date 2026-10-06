@@ -1,0 +1,31 @@
+[
+  {
+    "name": "asr-diagnostics",
+    "command": [
+      "bash",
+      "scripts/test-asr-startup-diagnostics.sh"
+    ],
+    "seconds": 7.325,
+    "exit": 0
+  },
+  {
+    "name": "pcm-compile",
+    "command": [
+      "swiftc",
+      "mac-app/Sources/VoiceInput/RecorderPCMConverter.swift",
+      "mac-app/scripts/test-recorder-pcm-converter.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-readiness-tests-6rlqonye/pcm-test"
+    ],
+    "seconds": 0.544,
+    "exit": 0
+  },
+  {
+    "name": "pcm-test",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-readiness-tests-6rlqonye/pcm-test"
+    ],
+    "seconds": 0.026,
+    "exit": 0
+  }
+]

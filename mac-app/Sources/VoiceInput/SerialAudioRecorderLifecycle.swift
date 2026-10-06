@@ -6,75 +6,66 @@ protocol AudioRecorderBackend: AnyObject {
         onLevel: @escaping (Double) -> Void,
         onPCMData: @escaping (Data) -> Void
     ) throws
+    func setFailureHandler(_ handler: @escaping (Error) -> Void)
     func stop()
+}
+
+extension AudioRecorderBackend {
+    func setFailureHandler(_ handler: @escaping (Error) -> Void) {}
+}
+
+enum AudioRecorderStartupError: LocalizedError, Equatable {
+    case noPCM
+    case configurationChanged
+    case conversionFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .noPCM: "麦克风未提供音频，请检查输入设备后重试"
+        case .configurationChanged: "麦克风连接已变化，请重试"
+        case .conversionFailed: "麦克风音频转换失败，请检查输入设备后重试"
+        }
+    }
+
+    var diagnosticReason: String {
+        switch self {
+        case .noPCM: "no_pcm"
+        case .configurationChanged: "configuration_changed"
+        case .conversionFailed: "conversion_failed"
+        }
+    }
 }
 
 /// Owns every backend operation on one queue. The lock only orders requests and
 /// admits callbacks; it is never held while touching an audio device.
 final class SerialAudioRecorderLifecycle {
-    private let state = State()
+    private let state: State
+
+    init(firstPCMTimeout: TimeInterval = 2,
+         onDiagnostic: @escaping (String, [String: String]) -> Void = { _, _ in }) {
+        state = State(firstPCMTimeout: firstPCMTimeout, onDiagnostic: onDiagnostic)
+    }
 
     func start(
         makeBackend: @escaping () -> AudioRecorderBackend,
         onLevel: @escaping (Double) -> Void,
         onPCMData: @escaping (Data) -> Void,
+        onFailure: ((Error) -> Void)? = nil,
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
         let state = state
         state.lock.lock()
         state.generation &+= 1
-        let generation = state.generation
+        let session = Session(generation: state.generation, makeBackend: makeBackend,
+                              onLevel: onLevel, onPCMData: onPCMData,
+                              onFailure: onFailure, completion: completion)
         state.acceptingPCM = true
         state.queue.async {
-            guard state.isCurrent(generation) else { return }
+            guard state.isCurrent(session.generation) else { return }
             state.stopBackend()
-            guard state.isCurrent(generation) else { return }
-            let backend = makeBackend()
-            state.backend = backend
-            do {
-                guard state.isCurrent(generation) else {
-                    state.stopBackend()
-                    return
-                }
-                try backend.start(
-                    isCurrent: { state.isCurrent(generation) },
-                    onLevel: { level in
-                        DispatchQueue.main.async {
-                            guard state.isAccepting(generation) else { return }
-                            onLevel(level)
-                        }
-                    },
-                    onPCMData: { data in
-                        state.lock.lock()
-                        defer { state.lock.unlock() }
-                        guard state.generation == generation, state.acceptingPCM else { return }
-                        // Keep this session's callback. An admitted packet precedes
-                        // stop on the same queue, even if stop is requested now.
-                        state.queue.async {
-                            guard state.startedGeneration == generation else { return }
-                            onPCMData(data)
-                        }
-                    }
-                )
-                guard state.isCurrent(generation) else {
-                    state.stopBackend()
-                    return
-                }
-                state.startedGeneration = generation
-                DispatchQueue.main.async {
-                    guard state.isCurrent(generation) else { return }
-                    completion(.success(()))
-                }
-            } catch {
-                state.stopBackend()
-                state.lock.lock()
-                if state.generation == generation { state.acceptingPCM = false }
-                state.lock.unlock()
-                DispatchQueue.main.async {
-                    guard state.isCurrent(generation) else { return }
-                    completion(.failure(error))
-                }
-            }
+            guard state.isCurrent(session.generation) else { return }
+            state.session = session
+            state.startAttempt(session)
         }
         state.lock.unlock()
     }
@@ -88,6 +79,7 @@ final class SerialAudioRecorderLifecycle {
         state.acceptingPCM = false
         state.queue.async {
             state.stopBackend()
+            state.session = nil
             if let completion { DispatchQueue.main.async(execute: completion) }
         }
         state.lock.unlock()
@@ -95,13 +87,153 @@ final class SerialAudioRecorderLifecycle {
 
     deinit { stop() }
 
+    private final class Session {
+        let generation: UInt64
+        let makeBackend: () -> AudioRecorderBackend
+        let onLevel: (Double) -> Void
+        let onPCMData: (Data) -> Void
+        let onFailure: ((Error) -> Void)?
+        let completion: (Result<Void, Error>) -> Void
+        let requestedAt = DispatchTime.now().uptimeNanoseconds
+        var attempt: UInt64 = 0
+        var startedAttempt: UInt64?
+        var ready = false
+        var firstLevel: Double?
+        var timeout: DispatchWorkItem?
+
+        init(generation: UInt64, makeBackend: @escaping () -> AudioRecorderBackend,
+             onLevel: @escaping (Double) -> Void, onPCMData: @escaping (Data) -> Void,
+             onFailure: ((Error) -> Void)?, completion: @escaping (Result<Void, Error>) -> Void) {
+            self.generation = generation
+            self.makeBackend = makeBackend
+            self.onLevel = onLevel
+            self.onPCMData = onPCMData
+            self.onFailure = onFailure
+            self.completion = completion
+        }
+    }
+
     private final class State {
         let queue = DispatchQueue(label: "com.panghu.voiceinput.audio-recorder", qos: .userInitiated)
         let lock = NSLock()
+        let firstPCMTimeout: TimeInterval
+        let onDiagnostic: (String, [String: String]) -> Void
         var generation: UInt64 = 0 // Protected by lock.
         var acceptingPCM = false // Protected by lock.
+        var activeAttempt: UInt64 = 0 // Protected by lock.
         var backend: AudioRecorderBackend? // Accessed only on queue.
-        var startedGeneration: UInt64? // Accessed only on queue.
+        var session: Session? // Accessed only on queue.
+
+        init(firstPCMTimeout: TimeInterval, onDiagnostic: @escaping (String, [String: String]) -> Void) {
+            self.firstPCMTimeout = max(0.01, firstPCMTimeout)
+            self.onDiagnostic = onDiagnostic
+        }
+
+        func startAttempt(_ session: Session) {
+            guard isCurrent(session.generation) else { return }
+            session.attempt &+= 1
+            let attempt = session.attempt
+            session.firstLevel = nil
+            lock.lock()
+            activeAttempt = attempt
+            lock.unlock()
+            let backend = session.makeBackend()
+            self.backend = backend
+            backend.setFailureHandler { [weak self, weak session] error in
+                guard let self, let session else { return }
+                self.admit(session, attempt: attempt) {
+                    self.fail(session, attempt: attempt, error: error)
+                }
+            }
+            do {
+                try backend.start(
+                    isCurrent: { [weak self] in self?.isAccepting(session.generation, attempt: attempt) == true },
+                    onLevel: { [weak self, weak session] level in
+                        guard let self, let session else { return }
+                        self.admit(session, attempt: attempt) {
+                            guard self.session === session, session.startedAttempt == attempt else { return }
+                            if !session.ready {
+                                session.firstLevel = level
+                            } else {
+                                DispatchQueue.main.async {
+                                    guard self.isAccepting(session.generation, attempt: attempt) else { return }
+                                    session.onLevel(level)
+                                }
+                            }
+                        }
+                    },
+                    onPCMData: { [weak self, weak session] data in
+                        guard !data.isEmpty, let self, let session else { return }
+                        self.admit(session, attempt: attempt) {
+                            // Admitted packets stay ahead of stop on this queue.
+                            guard self.session === session, session.startedAttempt == attempt else { return }
+                            if !session.ready {
+                                session.ready = true
+                                session.timeout?.cancel()
+                                session.timeout = nil
+                                self.diagnose("capture.first_pcm", session: session,
+                                              metadata: ["bytes": String(data.count)])
+                                let firstLevel = session.firstLevel
+                                DispatchQueue.main.async {
+                                    guard self.isCurrent(session.generation) else { return }
+                                    session.completion(.success(()))
+                                    // The owner enters .recording before its first level.
+                                    if let firstLevel, self.isAccepting(session.generation, attempt: attempt) {
+                                        session.onLevel(firstLevel)
+                                    }
+                                }
+                            }
+                            session.onPCMData(data)
+                        }
+                    }
+                )
+                guard isAccepting(session.generation, attempt: attempt) else {
+                    stopBackend()
+                    return
+                }
+                session.startedAttempt = attempt
+                diagnose("capture.engine_started", session: session)
+                let timeout = DispatchWorkItem { [weak self, weak session] in
+                    guard let self, let session, !session.ready else { return }
+                    self.fail(session, attempt: attempt, error: AudioRecorderStartupError.noPCM)
+                }
+                session.timeout = timeout
+                queue.asyncAfter(deadline: .now() + firstPCMTimeout, execute: timeout)
+            } catch {
+                fail(session, attempt: attempt, error: error)
+            }
+        }
+
+        func fail(_ session: Session, attempt: UInt64, error: Error) {
+            guard self.session === session, session.attempt == attempt,
+                  isAccepting(session.generation, attempt: attempt) else { return }
+            let wasReady = session.ready
+            let canRetry = !wasReady && attempt == 1 && error is AudioRecorderStartupError
+            diagnose(canRetry ? "capture.retry" : "capture.failed", session: session,
+                     metadata: ["reason": (error as? AudioRecorderStartupError)?.diagnosticReason ?? "backend_failed"])
+            stopBackend()
+            if canRetry {
+                startAttempt(session)
+                return
+            }
+            lock.lock()
+            if generation == session.generation { acceptingPCM = false }
+            lock.unlock()
+            self.session = nil
+            DispatchQueue.main.async {
+                guard self.isCurrent(session.generation) else { return }
+                if wasReady { session.onFailure?(error) }
+                else { session.completion(.failure(error)) }
+            }
+        }
+
+        /// Ordering admission and enqueue with stop preserves its drain barrier.
+        func admit(_ session: Session, attempt: UInt64, _ operation: @escaping () -> Void) {
+            lock.lock()
+            defer { lock.unlock() }
+            guard generation == session.generation, acceptingPCM, activeAttempt == attempt else { return }
+            queue.async(execute: operation)
+        }
 
         func isCurrent(_ expected: UInt64) -> Bool {
             lock.lock()
@@ -109,16 +241,26 @@ final class SerialAudioRecorderLifecycle {
             return generation == expected
         }
 
+        func isAccepting(_ expected: UInt64, attempt: UInt64) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return generation == expected && acceptingPCM && activeAttempt == attempt
+        }
+
         func stopBackend() {
-            startedGeneration = nil
+            session?.timeout?.cancel()
+            session?.timeout = nil
+            session?.startedAttempt = nil
             backend?.stop()
             backend = nil
         }
 
-        func isAccepting(_ expected: UInt64) -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return generation == expected && acceptingPCM
+        func diagnose(_ event: String, session: Session, metadata: [String: String] = [:]) {
+            var metadata = metadata
+            metadata["generation"] = String(session.generation)
+            metadata["attempt"] = String(session.attempt)
+            metadata["elapsed_ms"] = String((DispatchTime.now().uptimeNanoseconds - session.requestedAt) / 1_000_000)
+            onDiagnostic(event, metadata)
         }
     }
 }

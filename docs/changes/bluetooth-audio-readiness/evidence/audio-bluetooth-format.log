@@ -1,0 +1,14 @@
+Command: swiftc mac-app/Sources/VoiceInput/RecorderPCMConverter.swift mac-app/scripts/test-recorder-bluetooth-format.swift -o /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/bluetooth-format
+Exit: 0
+Elapsed: 0.472180s
+
+Command: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-audio-checks-i4j2c_4j/bluetooth-format
+Exit: 0
+Elapsed: 0.018697s
+PASS BTPCM-001 16 kHz mono Float32, interleaved=false, 3200 bytes, RMS 0.25
+PASS BTPCM-002 16 kHz mono Int16, interleaved=true, 3200 bytes, RMS 0.25
+PASS BTPCM-003 16 kHz mono Int16, interleaved=false, 3200 bytes, RMS 0.25
+PASS BTPCM-004 16 kHz mono Float32, interleaved=true, 3200 bytes, RMS 0.25
+PASS BTPCM-005 valid silent PCM survives and resets RMS
+PASS BTPCM-006 empty buffer is not an audio-converter error
+6/6 passed, total 0.006s; generated PCM only, no audio device opened

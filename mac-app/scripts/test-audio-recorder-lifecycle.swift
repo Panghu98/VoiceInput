@@ -31,6 +31,7 @@ private final class FakeBackend: AudioRecorderBackend {
         var touchedMainThread = false
         var onLevel: ((Double) -> Void)?
         var onPCMData: ((Data) -> Void)?
+        var onFailure: ((Error) -> Void)?
     }
     let status = Locked(Status())
     let startGate: DispatchSemaphore?
@@ -71,6 +72,14 @@ private final class FakeBackend: AudioRecorderBackend {
         event("stop")
     }
 
+    func setFailureHandler(_ handler: @escaping (Error) -> Void) {
+        status.update { $0.onFailure = handler }
+    }
+
+    func fail(_ error: Error = AudioRecorderStartupError.configurationChanged) {
+        status.read().onFailure?(error)
+    }
+
     // Deliberately retain callbacks after stop to simulate a late render callback.
     func emit(_ byte: UInt8) {
         let callbacks = status.read()
@@ -89,6 +98,17 @@ private final class FakeBackend: AudioRecorderBackend {
             ("REC-005 startup failure cleans backend and reports once", failedStartup),
             ("REC-006 stop drains admitted PCM and waits for actual shutdown", stopDrain),
             ("REC-007 destruction cancels an in-flight startup", destruction),
+            ("REC-008 engine return without PCM is not ready", waitsForPCM),
+            ("REC-009 first level and PCM survive the starting gate", firstPacket),
+            ("REC-010 empty PCM cannot announce readiness", emptyPCM),
+            ("REC-011 first PCM timeout rebuilds once and rejects old callbacks", timeoutRecovery),
+            ("REC-012 two empty attempts fail once and release both backends", timeoutFailure),
+            ("REC-013 stopped engine during preparation rebuilds once", configurationRecovery),
+            ("REC-014 running engine failure reports once without silent restart", runningFailure),
+            ("REC-015 cancellation while waiting for PCM cancels retry", cancelWaitingForPCM),
+            ("REC-016 PCM immediately followed by failure orders readiness then failure", readyThenFailure),
+            ("REC-017 repeated conversion failure retries once and fails precisely", conversionFailure),
+            ("REC-018 valid silent PCM is sufficient for readiness", silentPCM),
         ]
         var failures = 0
         let totalStart = Date()
@@ -126,6 +146,7 @@ private final class FakeBackend: AudioRecorderBackend {
         try wait("main queue stalled while backend startup was blocked") { mainRan }
         try expect(!completed, "startup completed before gate released")
         gate.signal()
+        backend.emit(1)
         try wait("missing main-thread startup completion") { completed }
         var stopped = false
         lifecycle.stop { stopped = Thread.isMainThread }
@@ -191,10 +212,10 @@ private final class FakeBackend: AudioRecorderBackend {
                         onPCMData: { data in packets.update { $0.append(contentsOf: data) } }) { _ in started = true }
         old.emit(1)
         gate.signal()
-        try wait("new backend did not start") { started }
+        try wait("new backend did not start") { new.status.read().starts == 1 }
         old.emit(2)
         new.emit(3)
-        try wait("new callbacks were lost") { packets.read() == [3] && levels == [3] }
+        try wait("new callbacks were lost") { started && packets.read() == [3] && levels == [3] }
         try expect(oldCallbacks.read() == 0, "old callbacks crossed session boundary")
         try expect(events.read() == ["old.start", "old.stop", "new.start"], "backend operations overlapped or reordered")
     }
@@ -233,8 +254,9 @@ private final class FakeBackend: AudioRecorderBackend {
             packetGate.wait()
             events.update { $0.append("PCM") }
         }) { _ in started = true }
-        try wait("backend did not start") { started }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
         backend.emit(1)
+        try wait("first packet did not announce readiness") { started }
         try wait("PCM did not reach queue") { packetEntered.read() }
         lifecycle.stop {
             events.update { $0.append("completion") }
@@ -269,5 +291,213 @@ private final class FakeBackend: AudioRecorderBackend {
         DispatchQueue.main.async { mainDrained = true }
         try wait("main queue did not drain") { mainDrained }
         try expect(completions == 0, "destroyed recorder delivered completion")
+    }
+
+    private static func waitsForPCM() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        defer { lifecycle.stop() }
+        let backend = FakeBackend()
+        var completed = false
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in }, onPCMData: { _ in }) { _ in completed = true }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.03))
+        try expect(!completed, "engine.start returning incorrectly announced ready with zero PCM")
+        backend.emit(1)
+        try wait("first PCM did not announce ready") { completed }
+    }
+
+    private static func firstPacket() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal(); lifecycle.stop() }
+        let backend = FakeBackend(startGate: gate)
+        var completed = false
+        var levels: [Double] = []
+        let packets = Locked([UInt8]())
+        lifecycle.start(makeBackend: { backend }, onLevel: { value in
+            if completed { levels.append(value) }
+        }, onPCMData: { data in packets.update { $0.append(contentsOf: data) } }) { _ in completed = true }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.emit(7)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.03))
+        gate.signal()
+        try wait("first PCM and first level were not delivered after readiness") {
+            completed && levels == [7] && packets.read() == [7]
+        }
+    }
+
+    private static func emptyPCM() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        defer { lifecycle.stop() }
+        let backend = FakeBackend()
+        var completed = false
+        let packets = Locked(0)
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in },
+                        onPCMData: { _ in packets.update { $0 += 1 } }) { _ in completed = true }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.status.read().onPCMData?(Data())
+        RunLoop.current.run(until: Date().addingTimeInterval(0.03))
+        try expect(!completed && packets.read() == 0, "empty PCM incorrectly announced ready or escaped to ASR")
+    }
+
+    private static func timeoutRecovery() throws {
+        let lifecycle = SerialAudioRecorderLifecycle(firstPCMTimeout: 0.05)
+        defer { lifecycle.stop() }
+        let old = FakeBackend()
+        let fresh = FakeBackend()
+        let constructions = Locked(0)
+        let packets = Locked([UInt8]())
+        var completions = 0
+        var levels: [Double] = []
+        lifecycle.start(makeBackend: {
+            var index = 0
+            constructions.update { $0 += 1; index = $0 }
+            return index == 1 ? old : fresh
+        }, onLevel: { levels.append($0) }, onPCMData: { data in packets.update { $0.append(contentsOf: data) } }) {
+            if case .success = $0 { completions += 1 }
+        }
+        try wait("timeout did not construct a replacement") { fresh.status.read().starts == 1 }
+        old.emit(8)
+        old.fail()
+        fresh.emit(3)
+        try wait("replacement did not become ready") { completions == 1 && levels == [3] && packets.read() == [3] }
+        try expect(constructions.read() == 2 && old.status.read().stops == 1, "retry did not fully release the old engine")
+    }
+
+    private static func timeoutFailure() throws {
+        let lifecycle = SerialAudioRecorderLifecycle(firstPCMTimeout: 0.03)
+        defer { lifecycle.stop() }
+        let backends = Locked([FakeBackend]())
+        let packets = Locked(0)
+        var failures = 0
+        var runtimeFailures = 0
+        lifecycle.start(makeBackend: {
+            let backend = FakeBackend()
+            backends.update { $0.append(backend) }
+            return backend
+        }, onLevel: { _ in }, onPCMData: { _ in packets.update { $0 += 1 } },
+                        onFailure: { _ in runtimeFailures += 1 }) { result in
+            if case .failure(let error) = result, error as? AudioRecorderStartupError == .noPCM { failures += 1 }
+        }
+        try wait("zero PCM attempts did not fail") { failures == 1 }
+        backends.read().forEach { $0.emit(9); $0.fail() }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.08))
+        try expect(backends.read().count == 2, "retry was unbounded")
+        try expect(backends.read().allSatisfy { $0.status.read().stops == 1 }, "failed engines were not released exactly once")
+        try expect(failures == 1 && runtimeFailures == 0 && packets.read() == 0, "failure leaked callbacks or duplicate reports")
+    }
+
+    private static func configurationRecovery() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        defer { lifecycle.stop() }
+        let old = FakeBackend()
+        let fresh = FakeBackend()
+        let constructions = Locked(0)
+        var ready = false
+        lifecycle.start(makeBackend: {
+            var index = 0
+            constructions.update { $0 += 1; index = $0 }
+            return index == 1 ? old : fresh
+        }, onLevel: { _ in }, onPCMData: { _ in }) { if case .success = $0 { ready = true } }
+        try wait("backend did not start") { old.status.read().starts == 1 }
+        old.fail()
+        try wait("configuration change did not rebuild") { fresh.status.read().starts == 1 }
+        fresh.emit(2)
+        try wait("rebuilt backend did not become ready") { ready }
+        try expect(old.status.read().stops == 1 && constructions.read() == 2, "configuration recovery did not isolate engines")
+    }
+
+    private static func runningFailure() throws {
+        let lifecycle = SerialAudioRecorderLifecycle(firstPCMTimeout: 0.03)
+        defer { lifecycle.stop() }
+        let backend = FakeBackend()
+        let constructions = Locked(0)
+        let packets = Locked([UInt8]())
+        var completions = 0
+        var failures = 0
+        lifecycle.start(makeBackend: { constructions.update { $0 += 1 }; return backend },
+                        onLevel: { _ in }, onPCMData: { data in packets.update { $0.append(contentsOf: data) } },
+                        onFailure: { _ in failures += 1 }) { _ in completions += 1 }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.emit(1)
+        try wait("backend did not become ready") { completions == 1 }
+        backend.fail()
+        try wait("running failure was not delivered") { failures == 1 }
+        backend.fail()
+        backend.emit(9)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.06))
+        try expect(constructions.read() == 1 && backend.status.read().stops == 1,
+                   "running failure silently restarted or failed to release hardware")
+        try expect(completions == 1 && failures == 1 && packets.read() == [1], "running failure duplicated completion or admitted late PCM")
+    }
+
+    private static func cancelWaitingForPCM() throws {
+        let lifecycle = SerialAudioRecorderLifecycle(firstPCMTimeout: 0.03)
+        let backend = FakeBackend()
+        let constructions = Locked(0)
+        var completions = 0
+        lifecycle.start(makeBackend: { constructions.update { $0 += 1 }; return backend },
+                        onLevel: { _ in }, onPCMData: { _ in }) { _ in completions += 1 }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        var stopped = false
+        lifecycle.stop { stopped = true }
+        try wait("waiting backend did not stop") { stopped }
+        backend.emit(9)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.08))
+        try expect(constructions.read() == 1 && completions == 0 && backend.status.read().stops == 1,
+                   "cancelled readiness timeout retried or reported completion")
+    }
+
+    private static func readyThenFailure() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        defer { lifecycle.stop() }
+        let backend = FakeBackend()
+        var events: [String] = []
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in }, onPCMData: { _ in backend.fail() },
+                        onFailure: { _ in events.append("failure") }) { result in
+            if case .success = result { events.append("ready") }
+        }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.emit(1)
+        // Let both background events enqueue while the main queue is occupied.
+        Thread.sleep(forTimeInterval: 0.03)
+        try wait("immediate runtime failure lost the readiness transition") { events == ["ready", "failure"] }
+    }
+
+    private static func conversionFailure() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        defer { lifecycle.stop() }
+        let backends = Locked([FakeBackend]())
+        var failures = 0
+        lifecycle.start(makeBackend: {
+            let backend = FakeBackend()
+            backends.update { $0.append(backend) }
+            return backend
+        }, onLevel: { _ in }, onPCMData: { _ in }) { result in
+            if case .failure(let error) = result, error as? AudioRecorderStartupError == .conversionFailed { failures += 1 }
+        }
+        try wait("backend did not start") { backends.read().first?.status.read().starts == 1 }
+        backends.read()[0].fail(AudioRecorderStartupError.conversionFailed)
+        try wait("conversion failure did not rebuild") {
+            backends.read().count == 2 && backends.read()[1].status.read().starts == 1
+        }
+        backends.read()[1].fail(AudioRecorderStartupError.conversionFailed)
+        try wait("second conversion failure lost its reason") { failures == 1 }
+        try expect(backends.read().count == 2 && backends.read().allSatisfy { $0.status.read().stops == 1 },
+                   "conversion failure leaked an engine or retried more than once")
+    }
+
+    private static func silentPCM() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        defer { lifecycle.stop() }
+        let backend = FakeBackend()
+        var ready = false
+        let packets = Locked(0)
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in }, onPCMData: { data in
+            if data == Data([0, 0]) { packets.update { $0 += 1 } }
+        }) { if case .success = $0 { ready = true } }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.status.read().onPCMData?(Data([0, 0]))
+        try wait("silence was confused with missing input") { ready && packets.read() == 1 }
     }
 }

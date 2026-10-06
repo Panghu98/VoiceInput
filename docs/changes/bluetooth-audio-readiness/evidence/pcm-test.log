@@ -1,0 +1,9 @@
+PASS PCM-001 24000 Hz, 1 channels, interleaved=false -> 1589 initial and 1600 steady mono int16 frames
+PASS PCM-002 48000 Hz, 2 channels, interleaved=false -> 1360 initial and 1600 steady mono int16 frames
+PASS PCM-003 44100 Hz, 2 channels, interleaved=false -> 1480 initial and 1600 steady mono int16 frames
+PASS PCM-004 24000 Hz, 1 channels, interleaved=false -> 1589 initial and 1600 steady mono int16 frames
+PASS PCM-005 48000 Hz, 2 channels, interleaved=true -> 1360 initial and 1600 steady mono int16 frames
+PASS PCM-006 48000 Hz, 2 channels, interleaved=false -> 1360 initial and 1600 steady mono int16 frames
+PASS PCM-007 empty input emits no PCM
+PASS PCM-008 format change clears prior converter samples
+8/8 passed, total 0.012s; generated PCM only, no audio device opened
