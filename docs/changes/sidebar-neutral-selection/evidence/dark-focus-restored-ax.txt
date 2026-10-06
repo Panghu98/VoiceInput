@@ -1,0 +1,45 @@
+Window: "声流", App: 声流.
+0 标准窗口 声流, ID: main, Secondary Actions: Raise
+	1 分离组 main, SidebarNavigationSplitView
+		2 container
+			3 滚动区
+				4 列表 边栏
+					5 row (selectable) 输入
+					6 row (selectable) 主页
+					7 row (selectable) 词典
+					8 row (selectable) 历史
+					9 row (selectable) 设置
+					10 row (selectable) 模型
+					11 row (selected) 录音与输入
+					12 row (selectable) 数据与隐私
+					13 row (selectable) 系统
+			14 文本 模型待配置
+		15 分离器 (disabled, settable, float) 225
+		16 滚动区
+			17 text 录音与输入 快捷键 录音快捷键 Fn
+			18 按钮 更改录音快捷键
+			19 文本 触发方式
+			20 弹出式按钮 (disabled) Description: 触发方式, Help: Fn 固定为按一次开始、再按一次结束, Value: 按键切换
+			21 文本 Fn 监听
+			22 按钮 测试 Fn
+			23 text Fn 监听已注册 输入反馈 输入完成提示音
+			24 按钮 Description: 试听输入完成提示音, Help: 成功写入后播放轻快双音
+			25 开关按钮 Description: 输入完成提示音, Help: 成功写入后播放轻快双音, Value: on
+			26 文本 Help: 仅影响波形，不改变录音音量, Value: 波形灵敏度
+			27 弹出式按钮 Description: 波形灵敏度、波形灵敏度, Help: 仅影响波形，不改变录音音量, Value: 低
+	28 工具栏
+		29 按钮 Description: 隐藏边栏, Secondary Actions: Increment, Decrement, Delete, Cancel
+	30 关闭按钮
+	31 全屏幕按钮 Help: 此按钮也可以执行缩放窗口的操作, Secondary Actions: 缩放窗口
+	32 最小化按钮
+33 menu bar
+	34 VoiceInput
+	35 编辑
+	36 显示
+	37 窗口
+	38 帮助
+
+Selected:
+	11 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

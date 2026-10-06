@@ -1,0 +1,16 @@
+Signing mode: local
+Signing identity: VoiceInput Local Code Signing
+Generated: /Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Resources/VoiceInputIcon.png
+Generated: /Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Resources/VoiceInput.icns
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[1/4] Write swift-version--1AB21518FC5DEDBE.txt
+[3/5] Compiling VoiceInput AppModels.swift
+[3/5] Write Objects.LinkFileList
+[4/5] Linking VoiceInput
+Build of product 'VoiceInput' complete! (8.03s)
+/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/.VoiceInput.app.tmp: replacing existing signature
+/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app/Contents/Info.plist: OK
+Built: /Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app
+Bundle size: 4272 KB

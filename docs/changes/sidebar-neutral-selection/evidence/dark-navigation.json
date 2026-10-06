@@ -1,0 +1,18 @@
+[
+  {
+    "action": "Click History",
+    "selected": "row (selected) 历史"
+  },
+  {
+    "action": "Down across section",
+    "selected": "row (selected) 模型"
+  },
+  {
+    "action": "Up across section",
+    "selected": "row (selected) 历史"
+  },
+  {
+    "action": "Click Input",
+    "selected": "row (selected) 录音与输入"
+  }
+]

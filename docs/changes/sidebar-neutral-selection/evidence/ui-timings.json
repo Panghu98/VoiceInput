@@ -1,0 +1,26 @@
+[
+  {
+    "case": "UI-1 system/light",
+    "seconds": 1.6905
+  },
+  {
+    "case": "UI-1 keyboard/Tab",
+    "seconds": 2.1946
+  },
+  {
+    "case": "UI-2 system/dark",
+    "seconds": 0.9709
+  },
+  {
+    "case": "UI-2 cross-section/mouse",
+    "seconds": 3.0644
+  },
+  {
+    "case": "UI-2 hide/reopen",
+    "seconds": 0.4737
+  },
+  {
+    "case": "UI-3 normal restore",
+    "seconds": 0.7533
+  }
+]

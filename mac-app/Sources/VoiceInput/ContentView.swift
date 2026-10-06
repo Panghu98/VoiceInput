@@ -92,12 +92,28 @@ struct ContentView: View {
     private func navigationRow(_ page: AppPage) -> some View {
         Label {
             Text(page.title)
+                .foregroundStyle(Color(nsColor: .labelColor))
         } icon: {
             Image(systemName: page.systemImage)
+                .foregroundStyle(Color(nsColor: model.selectedPage == page ? .labelColor : .secondaryLabelColor))
                 .offset(x: iconLeadingAdjustment(for: page))
                 .frame(width: 20, alignment: .leading)
         }
             .font(AppTypography.primary)
+            .listItemTint(.monochrome)
+            .listRowBackground(
+                model.selectedPage == page
+                    ? RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(nsColor: .unemphasizedSelectedContentBackgroundColor))
+                        .padding(.horizontal, 10)
+                    : nil
+            )
+            .background {
+                SidebarSelectionAppearance()
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .tag(page)
     }
 

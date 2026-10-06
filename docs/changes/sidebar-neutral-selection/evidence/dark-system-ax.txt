@@ -1,0 +1,52 @@
+Window: "声流", App: 声流.
+0 标准窗口 声流, ID: main, Secondary Actions: Raise
+	1 分离组 main, SidebarNavigationSplitView
+		2 container
+			3 滚动区
+				4 列表 边栏
+					5 row (selectable) 输入
+					6 row (selectable) 主页
+					7 row (selectable) 词典
+					8 row (selectable) 历史
+					9 row (selectable) 设置
+					10 row (selectable) 模型
+					11 row (selectable) 录音与输入
+					12 row (selectable) 数据与隐私
+					13 row (selected) 系统
+			14 文本 模型待配置
+		15 分离器 (disabled, settable, float) 225
+		16 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			17 text 系统 外观 主题
+			18 弹出式按钮 Description: 主题、主题, Value: 深色, ID: appearance-mode
+			19 text 登录项 登录时启动
+			20 开关按钮 Description: 登录时启动, Value: on
+			21 text 权限 麦克风
+			22 按钮 重新检查
+			23 text 麦克风可用 辅助功能
+			24 按钮 辅助功能，可监听 Fn 并写入其他应用，重新检查
+			25 text 可监听 Fn 并写入其他应用 关于声流
+			26 unknown 应用版本 0.1.46，构建 47
+			27 text 诊断 仅记录阶段、耗时和脱敏错误。
+			28 按钮 Description: 诊断日志，当前日志加四份轮转，约五 MB，~/Library/Logs/VoiceInput/voice-input.log, Secondary Actions: 在 Finder 中显示, Help: 当前日志 + 4 份轮转（约 5 MB） · ~/Library/Logs/VoiceInput/voice-input.log、当前日志 + 4 份轮转（约 5 MB） · ~/Library/Logs/VoiceInput/voice-input.log
+			29 滚动条 (settable, float) 0
+				30 值指示器 (settable, float) 0
+				31 增箭头按钮
+				32 减箭头按钮
+				33 增页面按钮
+				34 减页面按钮
+	35 工具栏
+		36 按钮 Description: 隐藏边栏, Secondary Actions: Increment, Decrement, Delete, Cancel
+	37 关闭按钮
+	38 全屏幕按钮 Help: 此按钮也可以执行缩放窗口的操作, Secondary Actions: 缩放窗口
+	39 最小化按钮
+40 menu bar
+	41 VoiceInput
+	42 编辑
+	43 显示
+	44 窗口
+	45 帮助
+
+Selected:
+	13 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
