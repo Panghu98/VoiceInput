@@ -1,0 +1,37 @@
+Window: "声流", App: 声流.
+0 标准窗口 声流, ID: main, Secondary Actions: Raise
+	1 分离组 main, SidebarNavigationSplitView
+		2 container
+			3 滚动区
+				4 列表 边栏
+					5 row (selectable) 输入
+					6 row (selectable) 主页
+					7 row (selectable) 词典
+					8 row (selectable) 历史
+					9 row (selectable) 设置
+					10 row (selectable) 模型
+					11 row (selectable) 录音与输入
+					12 row (selected) 数据与隐私
+					13 row (selectable) 系统
+			14 文本 模型已配置
+		15 分离器 (disabled, settable, float) 225
+		16 滚动区
+			17 text 数据与隐私 历史记录 完整本地历史 默认关闭；最近结果仅本次会话可见
+			18 开关按钮 Description: 完整本地历史, Value: on
+			19 text 云端处理 录音完成后 用后删除 音频 → 语音识别 → 轻量改写
+	20 工具栏
+		21 按钮 Description: 隐藏边栏, Secondary Actions: Increment, Decrement, Delete, Cancel
+	22 关闭按钮
+	23 全屏幕按钮 Help: 此按钮也可以执行缩放窗口的操作, Secondary Actions: 缩放窗口
+	24 最小化按钮
+25 menu bar
+	26 VoiceInput
+	27 编辑
+	28 显示
+	29 窗口
+	30 帮助
+
+Selected:
+	12 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

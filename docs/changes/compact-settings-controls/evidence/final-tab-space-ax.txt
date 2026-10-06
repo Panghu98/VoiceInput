@@ -1,0 +1,3 @@
+The following is a diff from the previous accessibility tree for Window: "声流" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~			39 开关按钮 Description: 输入完成提示音, Help: 成功写入后播放轻快双音, Value: off
+The focused UI element is 39 开关按钮 Description: 输入完成提示音, Help: 成功写入后播放轻快双音, Value: off

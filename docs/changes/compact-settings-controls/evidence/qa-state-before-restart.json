@@ -1,0 +1,9 @@
+{
+  "switches": {
+    "grammar.validation.enabled": true,
+    "feedback.completionSound.enabled": true,
+    "history.enabled": true
+  },
+  "config_unchanged_after_cancel": true,
+  "config_sha256": "d93f20667ea4dd9553f94a8af16156af9407b53ed2a19f3ba8e1a2eef4f45126"
+}

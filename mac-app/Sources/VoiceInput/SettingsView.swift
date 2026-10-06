@@ -20,6 +20,7 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .top)
         }
         .font(AppTypography.primary)
+        .buttonStyle(SettingsActionButtonStyle())
         .background(Color(nsColor: .windowBackgroundColor))
         .sheet(isPresented: $model.isShortcutSheetPresented) {
             ShortcutCaptureSheet().environmentObject(model)
@@ -109,7 +110,7 @@ struct SettingsView: View {
                         .accessibilityLabel(apiKeyHelp.accessibilityLabel)
                     if hasKey, !isDirty {
                         Button("移除密钥") { credentialRemovalStage = stage }
-                            .buttonStyle(.plain).foregroundStyle(.red)
+                            .buttonStyle(SettingsActionButtonStyle(isDestructive: true))
                             .accessibilityLabel("移除\(stage == .asr ? "语音识别" : "轻量改写")密钥")
                     }
                 }
@@ -159,7 +160,6 @@ struct SettingsView: View {
                             else { promptBeforeReset = nil }
                         }
                     }
-                    .buttonStyle(.borderedProminent)
                     .disabled(!isDirty || validationState.isValidating)
                     .accessibilityLabel(isASR ? "保存 ASR 配置" : "保存改写配置")
                 }
@@ -168,7 +168,7 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
-            .toggleStyle(.switch)
+            .toggleStyle(SettingsSwitchStyle())
             .controlSize(.regular)
         }
     }
@@ -221,7 +221,7 @@ struct SettingsView: View {
                         model.draftRewritePrompt = previous
                         promptBeforeReset = nil
                         model.modelConfigurationDidChange(.rewrite)
-                    }.buttonStyle(.plain).foregroundStyle(.blue)
+                    }
                 }
             }
         }
@@ -591,7 +591,7 @@ struct SettingsView: View {
                 }
             }
             VStack(spacing: 10) { content() }
-                .toggleStyle(.switch)
+                .toggleStyle(SettingsSwitchStyle())
                 .controlSize(.regular)
                 .padding(16)
                 .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
@@ -604,7 +604,7 @@ struct SettingsView: View {
         detail: String? = nil,
         @ViewBuilder control: () -> Content
     ) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+        HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(AppTypography.primary)
                 if let detail, !detail.isEmpty {

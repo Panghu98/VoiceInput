@@ -1,0 +1,27 @@
+The following is a diff from the previous accessibility tree for Window: "声流" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 16-26
+~					6 row (selectable) 主页
+~					13 row (selected) 系统
++		38 滚动区 Secondary Actions: Scroll Up, Scroll Down
++			39 text 系统 外观 主题
++			40 弹出式按钮 Description: 主题、主题, Value: 浅色, ID: appearance-mode
++			41 text 登录项 登录时启动
++			42 开关按钮 Description: 登录时启动, Value: on
++			43 text 权限 麦克风 麦克风可用
++			44 按钮 重新检查
++			45 text 辅助功能 可监听 Fn 并写入其他应用
++			46 按钮 辅助功能，可监听 Fn 并写入其他应用，重新检查
++			47 文本 关于声流
++			48 unknown 应用版本 0.1.47，构建 48
++			49 text 诊断 仅记录阶段、耗时和脱敏错误。
++			50 按钮 Description: 诊断日志，当前日志加四份轮转，约五 MB，~/Library/Logs/VoiceInput/voice-input.log, Secondary Actions: 在 Finder 中显示, Help: 当前日志 + 4 份轮转（约 5 MB） · ~/Library/Logs/VoiceInput/voice-input.log、当前日志 + 4 份轮转（约 5 MB） · ~/Library/Logs/VoiceInput/voice-input.log
++			51 滚动条 (settable, float) 0
++				52 值指示器 (settable, float) 0
++				53 增箭头按钮
++				54 减箭头按钮
++				55 增页面按钮
++				56 减页面按钮
+Selected:
+	13 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

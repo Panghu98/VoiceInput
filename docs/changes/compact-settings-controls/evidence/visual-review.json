@@ -1,0 +1,13 @@
+{
+  "images_decodable": [
+    "evidence/final-light-models.jpg",
+    "evidence/final-remove-confirmation.jpg",
+    "evidence/final-tab.jpg",
+    "evidence/dark-models.jpg",
+    "evidence/dark-input.jpg",
+    "evidence/normal-system.jpg"
+  ],
+  "independent_visual_review": "浅深色按钮、开关和文字对齐通过；主题Picker可见右缘略向内缩，保留原生菜单布局。",
+  "sensitive_content": "只有隔离演示值的安全字段圆点；系统页不含真实凭据。",
+  "all_images_original": true
+}
