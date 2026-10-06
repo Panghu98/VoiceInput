@@ -1,0 +1,350 @@
+{
+  "candidate" : "First 0.1.45 (46) build with a fixed 20 pt leading icon frame, before per-symbol bearing correction.",
+  "captures" : [
+    {
+      "file" : "before.jpg",
+      "icon_left_range_px" : 9,
+      "icon_left_x_px_in_row_order" : [
+        38,
+        43,
+        38,
+        41,
+        42,
+        45,
+        36
+      ],
+      "image_sha256" : "8bf0fc48456e50f7bb719bc04a25bc70797d28589517f8e2f7f3707fefda0c68",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "rows" : [
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 39,
+            "x" : 38,
+            "y" : 157
+          },
+          "id" : "home",
+          "selected" : false,
+          "text_ink_y_px" : 163,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 29,
+            "x" : 43,
+            "y" : 220
+          },
+          "id" : "dictionary",
+          "selected" : false,
+          "text_ink_y_px" : 227,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 37,
+            "x" : 38,
+            "y" : 285
+          },
+          "id" : "history",
+          "selected" : false,
+          "text_ink_y_px" : 290,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 33,
+            "width" : 34,
+            "x" : 41,
+            "y" : 414
+          },
+          "id" : "models",
+          "selected" : false,
+          "text_ink_y_px" : 419,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 32,
+            "x" : 42,
+            "y" : 477
+          },
+          "id" : "input",
+          "selected" : false,
+          "text_ink_y_px" : 483,
+          "text_leading_ink_x_px" : 94
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 28,
+            "x" : 45,
+            "y" : 541
+          },
+          "id" : "privacy",
+          "selected" : false,
+          "text_ink_y_px" : 548,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 45,
+            "x" : 36,
+            "y" : 604
+          },
+          "id" : "system",
+          "selected" : true,
+          "text_ink_y_px" : 610,
+          "text_leading_ink_x_px" : 93
+        }
+      ],
+      "selected_background_color_bounds_px" : {
+        "height" : 63,
+        "width" : 409,
+        "x" : 20,
+        "y" : 590
+      }
+    },
+    {
+      "file" : "preliminary-after.jpg",
+      "icon_left_range_px" : 7,
+      "icon_left_x_px_in_row_order" : [
+        42,
+        41,
+        38,
+        41,
+        41,
+        45,
+        41
+      ],
+      "image_sha256" : "938eed4c07713abd11dd4132f58a57d1264872dd46c00156e6730752391d1682",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "rows" : [
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 39,
+            "x" : 42,
+            "y" : 157
+          },
+          "id" : "home",
+          "selected" : false,
+          "text_ink_y_px" : 163,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 29,
+            "x" : 41,
+            "y" : 220
+          },
+          "id" : "dictionary",
+          "selected" : false,
+          "text_ink_y_px" : 227,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 37,
+            "x" : 38,
+            "y" : 285
+          },
+          "id" : "history",
+          "selected" : false,
+          "text_ink_y_px" : 290,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 33,
+            "width" : 34,
+            "x" : 41,
+            "y" : 414
+          },
+          "id" : "models",
+          "selected" : false,
+          "text_ink_y_px" : 419,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 31,
+            "x" : 41,
+            "y" : 477
+          },
+          "id" : "input",
+          "selected" : false,
+          "text_ink_y_px" : 483,
+          "text_leading_ink_x_px" : 94
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 28,
+            "x" : 45,
+            "y" : 541
+          },
+          "id" : "privacy",
+          "selected" : false,
+          "text_ink_y_px" : 548,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 45,
+            "x" : 41,
+            "y" : 604
+          },
+          "id" : "system",
+          "selected" : true,
+          "text_ink_y_px" : 610,
+          "text_leading_ink_x_px" : 93
+        }
+      ],
+      "selected_background_color_bounds_px" : {
+        "height" : 63,
+        "width" : 409,
+        "x" : 20,
+        "y" : 590
+      }
+    },
+    {
+      "file" : "preliminary-input-selected.jpg",
+      "icon_left_range_px" : 7,
+      "icon_left_x_px_in_row_order" : [
+        42,
+        41,
+        38,
+        41,
+        42,
+        45,
+        40
+      ],
+      "image_sha256" : "8899a7a26b0f652f8b77264bca75e0056f5fc6cc20348a88e4dd46e67b56d439",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "rows" : [
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 39,
+            "x" : 42,
+            "y" : 157
+          },
+          "id" : "home",
+          "selected" : false,
+          "text_ink_y_px" : 163,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 29,
+            "x" : 41,
+            "y" : 220
+          },
+          "id" : "dictionary",
+          "selected" : false,
+          "text_ink_y_px" : 227,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 37,
+            "x" : 38,
+            "y" : 285
+          },
+          "id" : "history",
+          "selected" : false,
+          "text_ink_y_px" : 290,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 33,
+            "width" : 34,
+            "x" : 41,
+            "y" : 414
+          },
+          "id" : "models",
+          "selected" : false,
+          "text_ink_y_px" : 419,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 30,
+            "x" : 42,
+            "y" : 478
+          },
+          "id" : "input",
+          "selected" : true,
+          "text_ink_y_px" : 483,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 28,
+            "x" : 45,
+            "y" : 541
+          },
+          "id" : "privacy",
+          "selected" : false,
+          "text_ink_y_px" : 548,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 46,
+            "x" : 40,
+            "y" : 604
+          },
+          "id" : "system",
+          "selected" : false,
+          "text_ink_y_px" : 610,
+          "text_leading_ink_x_px" : 94
+        }
+      ],
+      "selected_background_color_bounds_px" : {
+        "height" : 63,
+        "width" : 409,
+        "x" : 20,
+        "y" : 462
+      }
+    }
+  ],
+  "checked_at_utc" : "2026-10-06T03:34:58Z",
+  "method" : {
+    "capture_scale" : 2,
+    "coordinates" : "Original image pixels, top-left; measured visible glyph ink rather than SwiftUI layout frames.",
+    "decoder" : "AppKit NSBitmapImageRep",
+    "edge_uncertainty_px" : 1,
+    "scope" : "Existing before and first-candidate screenshots only. No source edits.",
+    "thresholds" : "Blue icon: B-R>0.22, B>0.6,G>0.2. Selected white icon/text: all RGB>0.8. Dark text: all RGB<0.4. Each icon/text uses a separate row and x ROI; selected background uses saturated blue pixels."
+  },
+  "results" : {
+    "conclusion" : "First candidate keeps the text column and selection frame, but visible symbol left edges remain 42,41,38,41,41,45,41 px. The 7 px spread exceeds JPEG/antialiasing uncertainty. Privacy is 4 px (2 pt) right of waveform; history is 3 px left. Further correction required; do not report exact visible left alignment as passed.",
+    "selected_background_preserved" : true,
+    "text_column_and_vertical_position_preserved" : true,
+    "visible_icon_left_alignment" : "FAIL"
+  }
+}

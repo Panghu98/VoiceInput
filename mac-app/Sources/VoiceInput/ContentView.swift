@@ -90,8 +90,24 @@ struct ContentView: View {
     }
 
     private func navigationRow(_ page: AppPage) -> some View {
-        Label(page.title, systemImage: page.systemImage)
+        Label {
+            Text(page.title)
+        } icon: {
+            Image(systemName: page.systemImage)
+                .offset(x: iconLeadingAdjustment(for: page))
+                .frame(width: 20, alignment: .leading)
+        }
             .font(AppTypography.primary)
             .tag(page)
+    }
+
+    private func iconLeadingAdjustment(for page: AppPage) -> CGFloat {
+        // Align the visible glyphs within the column, accounting for SF Symbols' side bearings.
+        switch page {
+        case .home: -0.5
+        case .history: 1.5
+        case .privacy: -2
+        default: 0
+        }
     }
 }
