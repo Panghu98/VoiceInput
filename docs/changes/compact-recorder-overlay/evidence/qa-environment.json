@@ -1,0 +1,31 @@
+{
+  "qa_directory": "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactOverlay-psqhtcu9.noindex",
+  "defaults_suite": "VoiceInputQA.CompactOverlay.20261006",
+  "baseline_sha256": "87eb8378be6cbf5da910ba4c4d708faf6342e925e6606ffee4e39a9c7b3f7433",
+  "production_preference_hashes": {
+    "NSSplitView Subview Frames main, SidebarNavigationSplitView": "5a0ca3cc249c40d75f246f53bd25f6791d0ea296490b79c5f9d1f8502d67c3e4",
+    "NSSplitView Subview Frames main-AppWindow-1, SidebarNavigationSplitView": "f2e997d115f7abe7ab8cae57e7dbafdd0792d7ff8598a7b059e7f9e14458b90a",
+    "NSSplitView Subview Frames main-AppWindow-2, SidebarNavigationSplitView": "f2e997d115f7abe7ab8cae57e7dbafdd0792d7ff8598a7b059e7f9e14458b90a",
+    "NSSplitView Subview Frames main-AppWindow-3, SidebarNavigationSplitView": "f2e997d115f7abe7ab8cae57e7dbafdd0792d7ff8598a7b059e7f9e14458b90a",
+    "NSWindow Frame main": "5dcf204c034d218f4f8b9032478a1e561e85396b315df13d3b4dd57b12ed9743",
+    "NSWindow Frame main-AppWindow-1": "17887a87267c07632462d14959b69e717ea4f8438f4d34b27456197887e0a639",
+    "appearance.mode": "699e17783e416c192bc6546a942c198560780d48d856bd16316c9f105608429c",
+    "dictionary.words": "d2dc82282ceba590c58c527afa0dc1a39a9b47820ffd34fff67e1896763ba1a5",
+    "feedback.completionSound.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "grammar.validation.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "history.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "models.asr": "b5b7fdbc0259e26c0d3122c005bb398035aee13333fb0b76f61c2aa9a816c144",
+    "models.asr.baseURL": "bf248071f96f70600293eada098d983017b9d6a73972e52c66295ee9f49809ee",
+    "models.rewrite": "0974c54b99fa6efa2039929ce61b9e1fd6cac9b0f219cb323c11dd0acdbf7bcf",
+    "models.rewrite.baseURL": "ebefdb68f04454d2770c69006ee7f9c6132142ad45dd3fc10446a2921643ed84",
+    "shortcut.configuration": "92b65133e53b500cd2cc34317908a89047aa9e774d23d09444c793ce973c9151",
+    "shortcut.mode": "49bfb8703fd31e303e62b9afdfd7d8945b42bf0e81a188444052da93e7b91239",
+    "waveform.sensitivity": "8defa5eef0f17f253898550b9a2c3db4e4fe26d2cb42806607c8e1901181b028",
+    "writing.mode": "1a758c2d3c4633f742983c9f04b93de743f05bff787194d62dd8cf0537ca3910"
+  },
+  "production_file_hashes": {
+    "model-config.json": "b96ed1ed176b386106aa46fc7e4b7165a021618043a794c45d96a7cc96027fa2",
+    "daily-character-statistics.json": "fdeb7ba89a07ac0dc8d6998ddd3a4d84822c6519ba75ca5295d053efb78b1f63",
+    "input-history.json": "c95643747df4c1194d3392b698efc1805c12be68ca75c89b3c5bed4bbb0f3dc9"
+  }
+}

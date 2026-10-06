@@ -1,0 +1,22 @@
+{
+  "state": "starting",
+  "command": [
+    "open",
+    "-n",
+    "/Applications/VoiceInput.app",
+    "--args",
+    "--qa-defaults-suite",
+    "VoiceInputQA.CompactOverlay.20261006",
+    "--qa-model-config",
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactOverlay-psqhtcu9.noindex/model-config.json",
+    "--qa-history-file",
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactOverlay-psqhtcu9.noindex/history.json",
+    "--qa-statistics-file",
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactOverlay-psqhtcu9.noindex/statistics.json",
+    "--waveform-preview",
+    "--qa-recorder-state",
+    "starting"
+  ],
+  "started_at_epoch": 1791257214.214491,
+  "exit_code": 0
+}

@@ -130,30 +130,23 @@ struct RecorderPanel: View {
 
 
     private var detailedOverlay: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 9) {
-                Image(systemName: model.recorderState == .completed ? "checkmark.circle" : "exclamationmark.circle")
-                    .font(.system(size: 14, weight: .medium))
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 5)
-            .frame(height: 36)
-            Text(hint)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32, alignment: .topLeading)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 9)
+        HStack(spacing: 9) {
+            Image(systemName: model.recorderState == .completed ? "checkmark.circle" : "exclamationmark.circle")
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            Text(model.recorderState == .blocked ? hint : title)
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
         }
-        .frame(width: RecorderOverlayLayout.width - 16)
-        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height)
-        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.cornerRadius) }
-        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius, style: .continuous))
+        .padding(.horizontal, 13)
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.compactHeight)
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.compactCornerRadius) }
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.compactCornerRadius, style: .continuous))
+        .offset(y: 2)
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height, alignment: .top)
         .help(hint)
     }
 
@@ -194,18 +187,20 @@ struct RecorderLiveTranscript: View {
     let text: String
     private let endAnchor = "recorder-live-transcript-end"
     @State private var followsTail = true
+    private var singleLineText: String {
+        text.split(whereSeparator: \.isNewline).joined(separator: " ")
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(text)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    Text(singleLineText)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     Color.clear
                         .frame(width: 1, height: 1)
                         .id(endAnchor)
-                        .onAppear { followsTail = true }
                 }
             }
             .scrollIndicators(.hidden)
@@ -220,7 +215,7 @@ struct RecorderLiveTranscript: View {
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
         DispatchQueue.main.async {
-            proxy.scrollTo(endAnchor, anchor: .bottom)
+            proxy.scrollTo(endAnchor, anchor: .trailing)
         }
     }
 }
@@ -233,7 +228,7 @@ private struct TranscriptScrollTracking: ViewModifier {
                 if phase == .interacting { followsTail = false }
                 if phase == .idle {
                     let geometry = context.geometry
-                    followsTail = geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 2
+                    followsTail = geometry.contentOffset.x + geometry.containerSize.width >= geometry.contentSize.width - 2
                 }
             }
         } else {
