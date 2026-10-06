@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Used by one input tap. Its source format follows delivered buffers, because
+/// Used by one serial conversion worker. Its format follows delivered buffers, because
 /// opening a Bluetooth microphone can change the device's sample rate/channels.
 final class RecorderPCMConverter {
     enum FailureReason: String {
@@ -63,6 +63,39 @@ final class RecorderPCMConverter {
             failureReason = .conversionFailed
             return nil
         }
+        return pcmData(output)
+    }
+
+    /// Flush genuine samples retained by the resampler after the last hardware
+    /// block. Passing endOfStream is not a synthetic silent audio packet.
+    func finish() -> Data? {
+        failureReason = nil
+        guard let converter else { return nil }
+        guard let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: 4096) else {
+            failureReason = .allocationFailed
+            return nil
+        }
+        var result = Data()
+        for _ in 0..<16 {
+            var error: NSError?
+            let status = converter.convert(to: output, error: &error) { _, inputStatus in
+                inputStatus.pointee = .endOfStream
+                return nil
+            }
+            guard status != .error, error == nil else {
+                failureReason = .conversionFailed
+                return nil
+            }
+            if let data = pcmData(output) { result.append(data) }
+            if status == .endOfStream || output.frameLength == 0 {
+                return result.isEmpty ? nil : result
+            }
+        }
+        failureReason = .conversionFailed
+        return nil
+    }
+
+    private func pcmData(_ output: AVAudioPCMBuffer) -> Data? {
         // A resampler may need more input before it emits its first samples.
         guard output.frameLength > 0, let samples = output.int16ChannelData?.pointee else { return nil }
         // Meter the canonical PCM, including when the input node emits Int16

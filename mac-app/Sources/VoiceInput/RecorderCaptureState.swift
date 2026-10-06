@@ -1,0 +1,54 @@
+import Foundation
+
+/// Only used by setup, the conversion worker and configuration notifications;
+/// never accessed from the realtime sink block.
+final class RecorderCaptureState {
+    private let lock = NSLock()
+    private let startedAt = DispatchTime.now().uptimeNanoseconds
+    private let onDiagnostic: (String, [String: String]) -> Void
+    private var started = false
+    private var configurationChanged = false
+    private var failure = false
+
+    init(onDiagnostic: @escaping (String, [String: String]) -> Void = { _, _ in }) {
+        self.onDiagnostic = onDiagnostic
+    }
+
+    /// A notification can precede engine.start returning. Remember it so setup
+    /// does not keep an obsolete format just because running was still false.
+    @discardableResult func recordConfigurationChange() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        configurationChanged = true
+        return started
+    }
+
+    func checkConfiguration() throws {
+        lock.lock()
+        let changed = configurationChanged
+        lock.unlock()
+        if changed { throw AudioRecorderStartupError.configurationChanged }
+    }
+
+    func markStarted() throws {
+        lock.lock()
+        started = true
+        let changed = configurationChanged
+        lock.unlock()
+        if changed { throw AudioRecorderStartupError.configurationChanged }
+    }
+
+    func claimFailure() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !failure else { return false }
+        failure = true
+        return true
+    }
+
+    func log(_ event: String, _ values: [String: String] = [:]) {
+        var metadata = values
+        metadata["elapsed_ms"] = String((DispatchTime.now().uptimeNanoseconds - startedAt) / 1_000_000)
+        onDiagnostic(event, metadata)
+    }
+}

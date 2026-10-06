@@ -5,6 +5,9 @@ import VoiceInputCore
 private enum ProbeError: LocalizedError {
     case usage
     case missingAPIKey
+    case unexpectedConfiguration
+    case invalidSendActions
+    case unexpectedTranscript
     case synthesisFailed(String)
     case invalidWave
     case unexpectedMessage
@@ -18,6 +21,12 @@ private enum ProbeError: LocalizedError {
             "用法：VoiceInputDoubaoASRIntegrationTests (--env <.env.integration.local> | --config <model-config.json>)"
         case .missingAPIKey:
             "未配置 VOICEINPUT_DOUBAO_ASR_API_KEY"
+        case .unexpectedConfiguration:
+            "仅允许应用现有豆包模型与正式优化流式端点"
+        case .invalidSendActions:
+            "生产发送门未保持立即发送、顺序或唯一空终包"
+        case .unexpectedTranscript:
+            "固定句语义匹配失败，正文未输出"
         case .synthesisFailed(let tool):
             "固定非敏感测试音频生成失败：\(tool)"
         case .invalidWave:
@@ -34,20 +43,15 @@ private enum ProbeError: LocalizedError {
     }
 }
 
-private struct LocalModelConfiguration: Decodable {
-    struct ASRStage: Decodable {
-        let apiKey: String
-    }
-
-    let asr: ASRStage
-}
-
 private struct ProbeMetrics {
     let audioBytes: Int
     let packetCount: Int
     let partialCount: Int
     let finalCharacters: Int
+    let expectedPhraseMatches: Bool
     let firstResponseMilliseconds: Int64
+    let firstSendStartedMilliseconds: Int64
+    let firstSendCompletedMilliseconds: Int64
     let totalMilliseconds: Int64
 }
 
@@ -57,20 +61,31 @@ private func elapsedMilliseconds(since start: ContinuousClock.Instant) -> Int64 
         + Int64(duration.components.attoseconds / 1_000_000_000_000_000)
 }
 
-private func loadAPIKeyFromArguments() throws -> String {
+private func loadConfigurationFromArguments() throws -> ASRModelConnectionConfiguration {
     let arguments = Array(CommandLine.arguments.dropFirst()).filter { $0 != "--" }
+    let configuration: ASRModelConnectionConfiguration
     if let index = arguments.firstIndex(of: "--env"), arguments.indices.contains(index + 1) {
-        return try loadAPIKey(from: arguments[index + 1])
-    }
-    if let index = arguments.firstIndex(of: "--config"), arguments.indices.contains(index + 1) {
+        configuration = ASRModelConnectionConfiguration(
+            model: .doubaoSeedASRRealtime,
+            baseURL: ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
+            apiKey: try loadAPIKey(from: arguments[index + 1])
+        )
+    } else if let index = arguments.firstIndex(of: "--config"), arguments.indices.contains(index + 1) {
+        struct SavedConfiguration: Decodable { let asr: ASRModelConnectionConfiguration }
         let data = try Data(contentsOf: URL(fileURLWithPath: arguments[index + 1]))
-        let apiKey = try JSONDecoder().decode(LocalModelConfiguration.self, from: data).asr.apiKey
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ProbeError.missingAPIKey
-        }
-        return apiKey
+        configuration = try JSONDecoder().decode(SavedConfiguration.self, from: data).asr
+    } else {
+        throw ProbeError.usage
     }
-    throw ProbeError.usage
+    guard !configuration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        throw ProbeError.missingAPIKey
+    }
+    // Do not send the approved fixed audio to a changed or unreviewed destination.
+    guard configuration.model == .doubaoSeedASRRealtime,
+          configuration.baseURL == ASRModel.doubaoSeedASRRealtime.defaultBaseURL else {
+        throw ProbeError.unexpectedConfiguration
+    }
+    return configuration
 }
 
 private func loadAPIKey(from path: String) throws -> String {
@@ -183,6 +198,7 @@ private func receive(
         group.addTask { try await task.receive() }
         group.addTask {
             try await Task.sleep(nanoseconds: timeoutSeconds * 1_000_000_000)
+            task.cancel(with: .goingAway, reason: nil)
             throw ProbeError.finalTranscriptTimedOut
         }
         guard let first = try await group.next() else { throw ProbeError.finalTranscriptTimedOut }
@@ -191,12 +207,11 @@ private func receive(
     }
 }
 
-private func runProbe(apiKey: String, pcm: Data) async throws -> ProbeMetrics {
-    let configuration = ASRModelConnectionConfiguration(
-        model: .doubaoSeedASRRealtime,
-        baseURL: ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
-        apiKey: apiKey
-    )
+private func runProbe(
+    configuration: ASRModelConnectionConfiguration,
+    pcm: Data,
+    chunkBytes: Int
+) async throws -> ProbeMetrics {
     let request = try ModelValidationRequestBuilder.asrRequest(
         baseURL: configuration.baseURL,
         model: configuration.model,
@@ -218,17 +233,39 @@ private func runProbe(apiKey: String, pcm: Data) async throws -> ProbeMetrics {
     if case .failed(let code, _) = firstEvent { throw ProbeError.serverRejected(code) }
     let firstResponseMilliseconds = elapsedMilliseconds(since: startedAt)
 
-    let packetSize = 3_200
-    let packetCount = Int(ceil(Double(pcm.count) / Double(packetSize)))
-    for packetIndex in 0..<packetCount {
-        let lowerBound = packetIndex * packetSize
-        let upperBound = min(lowerBound + packetSize, pcm.count)
-        let isFinal = packetIndex == packetCount - 1
-        try await task.send(.data(try DoubaoASRFrameBuilder.audioPacket(
-            Data(pcm[lowerBound..<upperBound]),
-            isFinal: isFinal
-        )))
-        if !isFinal { try await Task.sleep(nanoseconds: 100_000_000) }
+    var gate = DoubaoRealtimeASRSendGate()
+    guard gate.markSessionReady().isEmpty else { throw ProbeError.invalidSendActions }
+    var packetCount = 0
+    var sentBytes = 0
+    var sentPCM = Data()
+    var firstSendStartedMilliseconds: Int64 = 0
+    var firstSendCompletedMilliseconds: Int64 = 0
+    for lowerBound in stride(from: 0, to: pcm.count, by: chunkBytes) {
+        let upperBound = min(lowerBound + chunkBytes, pcm.count)
+        let chunk = Data(pcm[lowerBound..<upperBound])
+        let actions = gate.append(chunk)
+        guard actions == [.audio(chunk, isFinal: false)] else { throw ProbeError.invalidSendActions }
+        for case .audio(let data, let isFinal) in actions {
+            let frame = try DoubaoASRFrameBuilder.audioPacket(data, isFinal: isFinal)
+            if packetCount == 0 { firstSendStartedMilliseconds = elapsedMilliseconds(since: startedAt) }
+            try await task.send(.data(frame))
+            if packetCount == 0 { firstSendCompletedMilliseconds = elapsedMilliseconds(since: startedAt) }
+            packetCount += 1
+            sentBytes += data.count
+            sentPCM.append(data)
+        }
+        // Pace only the synthetic source. Production has no timer or minimum
+        // packet length between append and URLSession.send.
+        if upperBound < pcm.count {
+            try await Task.sleep(nanoseconds: UInt64(chunk.count) * 1_000_000_000 / 32_000)
+        }
+    }
+    let terminalActions = gate.requestFinish()
+    guard terminalActions == [.audio(Data(), isFinal: true)],
+          sentBytes == pcm.count, sentPCM == pcm else { throw ProbeError.invalidSendActions }
+    for case .audio(let data, let isFinal) in terminalActions {
+        try await task.send(.data(try DoubaoASRFrameBuilder.audioPacket(data, isFinal: isFinal)))
+        packetCount += 1
     }
 
     var partialCount = 0
@@ -242,12 +279,19 @@ private func runProbe(apiKey: String, pcm: Data) async throws -> ProbeMetrics {
         case .completed(let text):
             let finalCharacters = text.trimmingCharacters(in: .whitespacesAndNewlines).count
             guard finalCharacters > 0 else { throw ProbeError.emptyFinalTranscript }
+            let normalized = text.replacingOccurrences(of: "三", with: "3")
+                .filter { $0.isLetter || $0.isNumber }
+            let expectedPhraseMatches = normalized == "今天下午3点开会"
+            guard expectedPhraseMatches else { throw ProbeError.unexpectedTranscript }
             return ProbeMetrics(
                 audioBytes: pcm.count,
                 packetCount: packetCount,
                 partialCount: partialCount,
                 finalCharacters: finalCharacters,
+                expectedPhraseMatches: expectedPhraseMatches,
                 firstResponseMilliseconds: firstResponseMilliseconds,
+                firstSendStartedMilliseconds: firstSendStartedMilliseconds,
+                firstSendCompletedMilliseconds: firstSendCompletedMilliseconds,
                 totalMilliseconds: elapsedMilliseconds(since: startedAt)
             )
         case .failed(let code, _):
@@ -257,20 +301,24 @@ private func runProbe(apiKey: String, pcm: Data) async throws -> ProbeMetrics {
 }
 
 private func main() async throws {
-    let apiKey = try loadAPIKeyFromArguments()
+    let configuration = try loadConfigurationFromArguments()
     let temporaryDirectory = FileManager.default.temporaryDirectory
         .appendingPathComponent("voiceinput-doubao-asr-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: temporaryDirectory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: temporaryDirectory) }
 
     let pcm = try generateTestPCM(in: temporaryDirectory)
-    print("API-013 输入：固定非敏感合成语音；16 kHz PCM；audio_bytes=\(pcm.count)")
-    print("API-013 预期：真实握手、初始化响应、非空最终转写；不输出密钥、音频或正文")
-    let metrics = try await runProbe(apiKey: apiKey, pcm: pcm)
-    print("✓ API-013 初始化响应 \(metrics.firstResponseMilliseconds) ms")
-    print("✓ API-013 packets=\(metrics.packetCount) partial_events=\(metrics.partialCount)")
-    print("✓ API-013 final_characters=\(metrics.finalCharacters) total=\(metrics.totalMilliseconds) ms")
-    print("✓ API-013 临时音频已安排清理；未输出密钥或转写正文")
+    print("INT-ASR 输入：已批准的系统合成固定句；16 kHz PCM；audio_bytes=\(pcm.count)")
+    print("INT-ASR 预期：生产 gate/frame 立即发送、字节守恒、空终包、非空正确最终结果；不输出密钥、音频或正文")
+    for chunkBytes in [640, 3_200] {
+        let metrics = try await runProbe(configuration: configuration, pcm: pcm, chunkBytes: chunkBytes)
+        print("✓ INT-ASR chunk_bytes=\(chunkBytes) ready_ms=\(metrics.firstResponseMilliseconds) first_send_call_ms=\(metrics.firstSendStartedMilliseconds) first_send_callback_ms=\(metrics.firstSendCompletedMilliseconds)")
+        print("✓ INT-ASR packets=\(metrics.packetCount) audio_bytes=\(metrics.audioBytes) byte_conservation=true empty_final_packets=1 partial_events=\(metrics.partialCount)")
+        print("✓ INT-ASR final_characters=\(metrics.finalCharacters) expected_phrase_matches=\(metrics.expectedPhraseMatches) total_ms=\(metrics.totalMilliseconds)")
+    }
+    try FileManager.default.removeItem(at: temporaryDirectory)
+    print("✓ INT-ASR 临时音频已删除；未打开麦克风、未播放、未输出密钥或转写正文")
+
 }
 
 Task {
@@ -279,7 +327,7 @@ Task {
         Darwin.exit(EXIT_SUCCESS)
     } catch {
         let message = (error as? LocalizedError)?.errorDescription ?? "未知错误"
-        FileHandle.standardError.write(Data("✗ API-013 \(message)\n".utf8))
+        FileHandle.standardError.write(Data("✗ INT-ASR \(message)\n".utf8))
         Darwin.exit(EXIT_FAILURE)
     }
 }

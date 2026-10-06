@@ -684,17 +684,21 @@ tests.check(
 )
 let doubaoReadyActions = doubaoSendGate.markSessionReady()
 tests.check(
-    doubaoReadyActions == [.audio(Data(doubaoAudioBytes.prefix(3_200)), isFinal: false)],
-    "UT-058 豆包会话就绪后按顺序发送并暂留最新完整包"
+    doubaoReadyActions == [
+        .audio(Data(doubaoAudioBytes.prefix(1_600)), isFinal: false),
+        .audio(Data(doubaoAudioBytes.dropFirst(1_600).prefix(3_200)), isFinal: false),
+        .audio(Data(doubaoAudioBytes.dropFirst(4_800).prefix(1_600)), isFinal: false),
+    ],
+    "UT-058 豆包会话就绪后立即按序发送全部缓存且不等待凑包"
 )
 let doubaoNextActions = doubaoSendGate.append(Data(doubaoAudioBytes.dropFirst(6_400)))
 tests.check(
-    doubaoNextActions == [.audio(Data(doubaoAudioBytes.dropFirst(3_200).prefix(3_200)), isFinal: false)],
-    "UT-058 豆包新音频到达时发送上一完整包"
+    doubaoNextActions == [.audio(Data(doubaoAudioBytes.suffix(3_200)), isFinal: false)],
+    "UT-058 豆包新音频到达时立即发送当前包"
 )
 tests.check(
-    doubaoSendGate.requestFinish() == [.audio(Data(doubaoAudioBytes.suffix(3_200)), isFinal: true)],
-    "UT-058 豆包结束时最后真实音频包携带 final 标记"
+    doubaoSendGate.requestFinish() == [.audio(Data(), isFinal: true)],
+    "UT-058 豆包结束时发送空 final 且不重复尾音"
 )
 tests.check(doubaoSendGate.append(Data([0x01])).isEmpty, "UT-058 豆包结束请求后丢弃迟到音频")
 tests.check(DoubaoASRSessionDecision.decision(for: doubaoReady) == .ready, "UT-059 豆包初始化响应只打开音频门禁")

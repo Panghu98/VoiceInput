@@ -181,6 +181,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private let rewriteClient: RewriteClient
     private var asrClient: RealtimeASRClient?
     private var recordingSessionID: UUID?
+    private var recordingAudioDeliveryGate: RecordingAudioDeliveryGate?
+    private var recordingInputReady = false
+    private var recordingTargetReady = false
+    private var pendingRecordingLevel: Double?
+    @Published private(set) var recorderFeedbackStartedAt: ContinuousClock.Instant?
     private var recorderErrorID: UUID?
     private var recordingPreparationTask: DispatchWorkItem?
     private let recordingPreparationQueue = DispatchQueue(label: "com.panghu.voiceinput.recording-preparation", qos: .userInitiated)
@@ -459,6 +464,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         guard !hasPreparedForTermination else { return }
         hasPreparedForTermination = true
         recordingSessionID = nil
+        recordingAudioDeliveryGate?.cancel()
+        recordingAudioDeliveryGate = nil
         recordingPreparationTask?.cancel()
         recordingPreparationTask = nil
         timer?.invalidate()
@@ -892,10 +899,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     func recorderFeedbackDidAppear(_ state: RecorderUIState) {
         guard qaRecorderPreviewState == nil,
               recorderState == state,
-              state == .completed || state == .cancelled,
-              completionFeedbackTask == nil else { return }
-        // Input was already delivered in completeRecording. This timer only hides feedback.
-        scheduleFeedbackDismissal(for: state)
+              state == .completed || state == .cancelled else { return }
+        // The model owns the deadline; appearing late must never restart it.
         if state == .completed, completionSoundGate.consume() {
             _ = completionSoundPlayer.play()
         }
@@ -1071,14 +1076,18 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         isMouseRetryRecording = isMouseRetry
         resetProcessingFeedback()
         capturedTextInputTarget = nil
+        let sessionID = UUID()
+        recordingSessionID = sessionID
+        recordingAudioDeliveryGate?.cancel()
+        recordingAudioDeliveryGate = nil
+        recordingInputReady = false
+        recordingTargetReady = false
+        pendingRecordingLevel = nil
 
         if let qaSimulatedInputConfiguration {
             startQASimulatedRecording(qaSimulatedInputConfiguration)
             return
         }
-
-        let sessionID = UUID()
-        recordingSessionID = sessionID
         // Publish feedback before AX, file I/O or audio hardware preparation.
         resetWaveform()
         liveTranscript = ""
@@ -1102,14 +1111,23 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             return
         }
 
-        // Keep the key-down application even if the foreground application changes
-        // while its accessibility service is responding.
-        let preparation = DispatchWorkItem { [weak self, textInputClient, localModelStore] in
+        // Saved configuration is already in memory; unsaved edits do not affect this session.
+        let configuration = ASRModelConnectionConfiguration(
+            model: savedConfiguration.asr, baseURL: savedEndpoints.asrBaseURL, apiKey: savedASRAPIKey
+        )
+        guard !configuration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            showRecorderError("请先在设置中配置 ASR 模型和 API Key")
+            return
+        }
+
+        // Resolve the key-down target in parallel with hardware/network startup.
+        // Audio stays local until this check permits delivery.
+        let preparation = DispatchWorkItem { [weak self, textInputClient] in
             let target = targetPID.map { textInputClient.captureTarget(processIdentifier: $0) } ?? .unavailable
-            let configuration = Result { try localModelStore.load() }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.recordingSessionID == sessionID,
                       self.recorderState == .starting else { return }
+                self.recordingPreparationTask = nil
                 switch target {
                 case .target(let target): self.capturedTextInputTarget = target
                 case .secureField:
@@ -1117,20 +1135,33 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     return
                 case .unavailable: self.capturedTextInputTarget = nil
                 }
-                guard case .success(let localConfiguration) = configuration else {
-                    self.showRecorderError("模型配置无法读取，请在设置中重新保存")
-                    return
-                }
-                guard !localConfiguration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    self.showRecorderError("请先在设置中配置 ASR 模型和 API Key")
-                    return
-                }
-                self.recordingPreparationTask = nil
-                self.startAudioSession(configuration: localConfiguration.asr, sessionID: sessionID)
+                self.recordingTargetReady = true
+                self.diagnosticLog.write(.info, component: "recorder", event: "recording.target_ready",
+                                         metadata: ["session_id": sessionID.uuidString])
+                self.recordingAudioDeliveryGate?.allowDelivery()
+                self.publishRecordingReadyIfPrepared(sessionID: sessionID)
             }
         }
         recordingPreparationTask = preparation
         recordingPreparationQueue.async(execute: preparation)
+        startAudioSession(configuration: configuration, sessionID: sessionID)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.recordingSessionID == sessionID,
+                  self.recorderState == .starting, !self.recordingTargetReady else { return }
+            self.showRecorderError("输入位置暂未就绪，请重新尝试")
+        }
+    }
+
+    private func publishRecordingReadyIfPrepared(sessionID: UUID) {
+        guard recordingSessionID == sessionID, recorderState == .starting,
+              recordingInputReady, recordingTargetReady else { return }
+        recorderState = .recording
+        if let pendingRecordingLevel { appendAudioLevel(pendingRecordingLevel) }
+        self.pendingRecordingLevel = nil
+        startTimer()
+        diagnosticLog.write(.info, component: "recorder", event: "recording.started",
+                            metadata: ["mode": productPreferences.writingMode.rawValue,
+                                       "session_id": sessionID.uuidString, "ready_basis": "first_pcm_and_target"])
     }
 
     private func startAudioSession(configuration: ASRModelConnectionConfiguration, sessionID: UUID) {
@@ -1146,19 +1177,27 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             self?.handleRealtimeASRFailure(message)
         }
         asrClient = client
+        let deliveryGate = RecordingAudioDeliveryGate(onData: { [weak client] in client?.append($0) }) { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.recordingSessionID == sessionID else { return }
+                self.showRecorderError("输入位置检查超时，请重新尝试")
+            }
+        }
+        recordingAudioDeliveryGate = deliveryGate
         do {
             try client.start(configuration: configuration)
             recorder.start(
                 waveformSensitivity: productPreferences.waveformSensitivity,
                 onLevel: { [weak self] level in
-                    guard let self, self.recordingSessionID == sessionID,
-                          self.recorderState == .recording else { return }
-                    self.appendAudioLevel(level)
+                    guard let self, self.recordingSessionID == sessionID else { return }
+                    if self.recorderState == .recording { self.appendAudioLevel(level) }
+                    else if self.recorderState == .starting { self.pendingRecordingLevel = level }
                 },
-                onPCMData: { [weak client] data in client?.append(data) },
+                onPCMData: { [weak deliveryGate] data in deliveryGate?.append(data) },
                 onFailure: { [weak self] error in
                     guard let self, self.recordingSessionID == sessionID,
-                          self.recorderState == .recording else { return }
+                          self.recorderState == .starting || self.recorderState == .recording
+                            || self.recorderState == .processing else { return }
                     self.handleRecordingFailure(error, isMicrophoneFailure: true, duringRecording: true)
                 }
             ) { [weak self] result in
@@ -1166,16 +1205,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                       self.recorderState == .starting else { return }
                 switch result {
                 case .success:
-                    self.recorderState = .recording
-                    self.startTimer()
-                    self.diagnosticLog.write(
-                        .info,
-                        component: "recorder",
-                        event: "recording.started",
-                        metadata: ["mode": self.productPreferences.writingMode.rawValue,
-                                   "session_id": sessionID.uuidString,
-                                   "ready_basis": "first_pcm"]
-                    )
+                    self.recordingInputReady = true
+                    self.publishRecordingReadyIfPrepared(sessionID: sessionID)
                 case .failure(let error):
                     self.handleRecordingFailure(error, isMicrophoneFailure: true)
                 }
@@ -1229,6 +1260,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func finishStoppedRecording() {
+        let sessionID = recordingSessionID
         if isQASimulatedRecording, let qaSimulatedInputConfiguration {
             isQASimulatedRecording = false
             waveformPreviewTimer?.invalidate()
@@ -1240,7 +1272,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 metadata: ["characters": String(qaSimulatedInputConfiguration.text.count)]
             )
             DispatchQueue.main.asyncAfter(deadline: .now() + qaSimulatedInputConfiguration.processingDelay) { [weak self] in
-                guard let self, self.recorderState == .processing else { return }
+                guard let self, self.recordingSessionID == sessionID,
+                      self.recorderState == .processing else { return }
                 self.completeRecording(
                     rawText: qaSimulatedInputConfiguration.text,
                     rewriteResult: nil,
@@ -1296,7 +1329,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                        !rewriteConfiguration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         do {
                             DispatchQueue.main.async { [weak self] in
-                                guard self?.recorderState == .processing else { return }
+                                guard self?.recordingSessionID == sessionID,
+                                      self?.recorderState == .processing else { return }
                                 self?.processingFeedback = .rewriting
                                 self?.recorderStatusMessage = ProcessingFeedback.rewriting.title
                             }
@@ -1329,7 +1363,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 }
                 guard !Task.isCancelled else { return }
                 DispatchQueue.main.async { [weak self] in
-                    self?.completeRecording(
+                    guard let self, self.recordingSessionID == sessionID,
+                          self.recorderState == .processing else { return }
+                    self.completeRecording(
                         rawText: rawText,
                         preparedText: preparedText,
                         rewriteResult: rewriteResult,
@@ -1340,7 +1376,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 return
             } catch {
                 DispatchQueue.main.async { [weak self] in
-                    self?.diagnosticLog.write(
+                    guard let self, self.recordingSessionID == sessionID,
+                          self.recorderState == .processing else { return }
+                    self.diagnosticLog.write(
                         .error,
                         component: "pipeline",
                         event: "asr.failed",
@@ -1350,7 +1388,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                             safeMessage: "语音识别处理失败"
                         )
                     )
-                    self?.showRecorderError(RealtimeASRClient.userFacingMessage(for: error))
+                    self.showRecorderError(RealtimeASRClient.userFacingMessage(for: error))
                 }
             }
         }
@@ -1358,9 +1396,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func cancelRecording() {
         guard qaRecorderPreviewState == nil else { return }
+        guard recorderState == .starting || recorderState == .recording
+            || recorderState == .processing else { return }
         recorderErrorID = nil
         isMouseRetryRecording = false
         recordingSessionID = nil
+        recordingAudioDeliveryGate?.cancel()
+        recordingAudioDeliveryGate = nil
         recordingPreparationTask?.cancel()
         recordingPreparationTask = nil
         stopTimer()
@@ -1376,7 +1418,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         liveTranscript = ""
         diagnosticLog.write(.info, component: "recorder", event: "recording.cancelled")
         _ = shortcutMachine.cancel()
+        recorderFeedbackStartedAt = .now
         recorderState = .cancelled
+        scheduleFeedbackDismissal(for: .cancelled)
     }
 
     func saveShortcut(_ configuration: ShortcutConfiguration) {
@@ -1643,14 +1687,14 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             recorderStatusMessage = ""
             _ = shortcutMachine.cancel()
             recorderState = .idle
-        } else if recorderState == .starting || recorderState == .recording {
+        } else if recorderState == .starting || recorderState == .recording || recorderState == .processing {
             cancelRecording()
         }
     }
 
     private func synchronizeRecordingEscapeMonitor() {
         let isRecording = recorderState == .starting || recorderState == .recording
-            || recorderState == .microphoneUnavailable
+            || recorderState == .processing || recorderState == .microphoneUnavailable
         let shouldMonitor = isRecording || (qaRecorderPreviewState != nil && recorderState != .idle)
         let isGlobalMonitorAvailable = recordingEscapeMonitor.setRecordingActive(shouldMonitor)
         if shouldMonitor, !isGlobalMonitorAvailable {
@@ -1695,6 +1739,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 }
             }
         }
+        // Ignored recording presses must not arm a new shortcut session while processing.
+        guard recorderState != .processing else { return }
         let action = shortcutMachine.handle(event, mode: effectiveShortcutMode)
         diagnosticLog.write(
             .info,
@@ -1922,6 +1968,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         persistOverride: Bool? = nil,
         isProductionCompletion: Bool = true
     ) {
+        guard recorderState == .processing else { return }
+        let sessionID = recordingSessionID
         asrClient = nil
         processingTask = nil
         let preparedText = preparedText ?? LeadingSpeechFillerSanitizer.sanitize(rawText)
@@ -1943,11 +1991,6 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         let finalText = productPreferences.writingMode == .verbatim
             ? result.rawText
             : result.rewrittenText
-        recordDailyCharacterStatistics(
-            finalText: finalText,
-            isProductionCompletion: isProductionCompletion,
-            completedAt: result.timestamp
-        )
         let capturedTarget = capturedTextInputTarget
         let currentCapture = textInputClient.captureTarget()
         let currentAvailability: CompletionTextInputTargetAvailability
@@ -1979,7 +2022,16 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         capturedTextInputTarget = nil
         // Never wait for the success animation: write first, then publish feedback.
-        let insertionOutcome = textInputClient.insert(finalText, into: target)
+        let insertionOutcome = textInputClient.insert(finalText, into: target, isStillValid: { [weak self] in
+            self?.recordingSessionID == sessionID && self?.recorderState == .processing
+        })
+        // Target activation pumps the run loop; cancellation can arrive inside insert.
+        guard recordingSessionID == sessionID, recorderState == .processing else { return }
+        recordDailyCharacterStatistics(
+            finalText: finalText,
+            isProductionCompletion: isProductionCompletion,
+            completedAt: result.timestamp
+        )
         let processingDurationMilliseconds = finishProcessingMeasurement()
         if let rewriteResult, productPreferences.grammarValidationEnabled {
             grammarStatus = rewriteResult.grammarValid
@@ -2021,7 +2073,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         recorderStatusMessage = processingFeedback.title
         completionSoundGate.prepare(outcome: insertionOutcome, enabled: productPreferences.completionSoundEnabled)
+        recorderFeedbackStartedAt = .now
         recorderState = .completed
+        scheduleFeedbackDismissal(for: .completed)
         if productPreferences.historyEnabled && !persisted {
             showFeedback("历史保存失败，本次会话仍可查看")
         }
@@ -2077,8 +2131,19 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         let errorID = UUID()
         recorderErrorID = errorID
         recordingSessionID = nil
+        recordingAudioDeliveryGate?.cancel()
+        recordingAudioDeliveryGate = nil
         recordingPreparationTask?.cancel()
         recordingPreparationTask = nil
+        stopTimer()
+        recorder.stop()
+        processingTask?.cancel()
+        processingTask = nil
+        asrClient?.cancel()
+        asrClient = nil
+        resetWaveform()
+        liveTranscript = ""
+        recorderFeedbackStartedAt = nil
         if processingStartedAt != nil {
             _ = finishProcessingMeasurement()
         }
@@ -2381,8 +2446,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func runQASimulatedShortcutSequence(_ configuration: QASimulatedInputConfiguration) {
         handleShortcut(.pressed)
         guard recorderState == .recording, isQASimulatedRecording else { return }
+        let sessionID = recordingSessionID
         DispatchQueue.main.asyncAfter(deadline: .now() + configuration.completionDelay) { [weak self] in
-            guard let self, self.recorderState == .recording, self.isQASimulatedRecording else { return }
+            guard let self, self.recordingSessionID == sessionID,
+                  self.recorderState == .recording, self.isQASimulatedRecording else { return }
             self.handleShortcut(.released)
             self.handleShortcut(.pressed)
         }
@@ -2510,6 +2577,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func resetProcessingFeedback() {
+        recorderFeedbackStartedAt = nil
         completionSoundGate.cancel()
         processingTimer?.invalidate()
         processingTimer = nil
@@ -2522,14 +2590,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func scheduleFeedbackDismissal(for state: RecorderUIState) {
+        guard let startedAt = recorderFeedbackStartedAt else { return }
         completionFeedbackTask?.cancel()
         completionFeedbackTask = Task { @MainActor [weak self] in
             do {
-                try await Task.sleep(for: .seconds(state == .completed ? 1.2 : 0.5))
+                try await Task.sleep(until: startedAt.advanced(by: RecorderFeedbackTiming.totalDuration), clock: .continuous)
             } catch {
                 return
             }
-            guard let self, self.recorderState == state else { return }
+            guard let self, self.recorderState == state,
+                  self.recorderFeedbackStartedAt == startedAt else { return }
+            // Preserve the expired frame until the next session resets the retained capsule.
             self.completionSoundGate.cancel()
             self.recorderState = .idle
             self.liveTranscript = ""

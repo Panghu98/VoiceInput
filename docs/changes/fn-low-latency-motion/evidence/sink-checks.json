@@ -1,0 +1,87 @@
+{
+  "created_at": "2026-10-06T21:34:30+0800",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "checks": [
+    {
+      "case": "suite",
+      "command": [
+        "zsh",
+        "mac-app/scripts/test-recorder-sink.sh"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 11.7596,
+      "evidence": "sink-suite.log"
+    },
+    {
+      "case": "typecheck",
+      "command": [
+        "swiftc",
+        "-typecheck",
+        "-I",
+        "/tmp/voiceinput-sink-tests",
+        "-I",
+        "mac-app/.build/arm64-apple-macosx/release/Modules",
+        "mac-app/Sources/VoiceInput/AudioRecorder.swift",
+        "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+        "mac-app/Sources/VoiceInput/RecorderSinkBridge.swift",
+        "mac-app/Sources/VoiceInput/RecorderPCMConverter.swift",
+        "mac-app/Sources/VoiceInput/RecorderCaptureState.swift"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 0.5646,
+      "evidence": "sink-typecheck.log"
+    },
+    {
+      "case": "lifecycle-compile",
+      "command": [
+        "swiftc",
+        "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+        "mac-app/scripts/test-audio-recorder-lifecycle.swift",
+        "-o",
+        "/tmp/voiceinput-sink-tests/lifecycle"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 0.4952,
+      "evidence": "sink-lifecycle-compile.log"
+    },
+    {
+      "case": "lifecycle-stress",
+      "command": [
+        "/tmp/voiceinput-sink-tests/lifecycle"
+      ],
+      "repetitions": 25,
+      "exit_code": 0,
+      "elapsed_seconds": 16.4857,
+      "evidence": "sink-lifecycle-stress.log"
+    }
+  ],
+  "unique_cases": {
+    "ring": 3,
+    "sink": 6,
+    "lifecycle": 21,
+    "converter": 8,
+    "bluetooth_formats": 6,
+    "capture_configuration": 4
+  },
+  "sanitizers": [
+    "AddressSanitizer",
+    "UndefinedBehaviorSanitizer",
+    "ThreadSanitizer"
+  ],
+  "inputs": "Synthetic in-memory PCM and fake recorder backends only. No microphone, network, audio files, device names, or transcripts.",
+  "cleanup": "test-recorder-sink.sh completed its own temporary compiler-products cleanup. Standalone /tmp/voiceinput-sink-tests scratch remains: automatic PreToolUse review blocked the recursive removal command (heredoc.python:shutil_rmtree); no retry or workaround was attempted. Scratch contains only generated test binaries/module maps, no audio, credentials, or device state.",
+  "boundaries": "No real AVAudioSinkNode input, route, or hardware-start latency was exercised; user Fn trials remain required.",
+  "api_sources": [
+    "https://developer.apple.com/documentation/avfaudio/avaudiosinknode/init(receiverblock:)",
+    "https://developer.apple.com/documentation/AVFAudio/AVAudioEngine/inputNode"
+  ],
+  "limitations": [
+    "Hardware block size is controlled by the input device, not forced to 5/10/20ms by this change.",
+    "The conversion worker polls every 2ms with 1ms leeway, not a realtime scheduling guarantee.",
+    "The bounded queue holds at most 64 blocks, each at most 4096 frames; excess input fails explicitly.",
+    "Live Bluetooth route changes and beginning-of-utterance completeness require user-operated real-device checks."
+  ]
+}

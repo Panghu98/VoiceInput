@@ -1,0 +1,11 @@
+{
+  "startup_timestamp": "2026-10-06T13:36:04.785Z",
+  "app_version": "0.1.53",
+  "app_build": "53",
+  "path": "/Applications/VoiceInput.app",
+  "process_id": 43559,
+  "launch_method": "cua.getApp(full app path), documented background launch",
+  "launch_seconds": 2.334,
+  "observed_ax": "normal main window with Start Recording button; no recorder overlay",
+  "ui_acceptance": "Only background launch observed; system page and animation not tested; no screenshot saved"
+}

@@ -59,7 +59,7 @@ struct RecorderPanel: View {
         capsuleState != nil
     }
 
-    // Keep the final card intact while the native window fades after logical idle.
+    // Preserve identity until the native panel is ordered out at the shared deadline.
     private var capsuleState: RecorderUIState? {
         switch model.recorderState {
         case .starting, .recording, .cancelled:
@@ -106,6 +106,7 @@ struct RecorderPanel: View {
                                       levels: model.audioLevels, time: formattedTime,
                                       reduceMotion: accessibilityReduceMotion,
                                       processingTitle: model.processingFeedback.title,
+                                      feedbackStartedAt: model.recorderFeedbackStartedAt,
                                       onFeedbackPresented: { model.recorderFeedbackDidAppear($0) })
                 } else {
                     detailedOverlay

@@ -25,8 +25,8 @@ bundle_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST_PAT
 multiple_instances=$(/usr/libexec/PlistBuddy -c 'Print :LSMultipleInstancesProhibited' "$PLIST_PATH" 2>/dev/null || true)
 icon_file=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$PLIST_PATH" 2>/dev/null || true)
 
-[[ "$short_version" == "0.1.52" ]] || fail "CFBundleShortVersionString 不是 0.1.52"
-[[ "$bundle_version" == "52" ]] || fail "CFBundleVersion 不是 52"
+[[ "$short_version" == "0.1.53" ]] || fail "CFBundleShortVersionString 不是 0.1.53"
+[[ "$bundle_version" == "53" ]] || fail "CFBundleVersion 不是 53"
 [[ "${short_version##*.}" == "$bundle_version" ]] || fail "对外版本号末段与构建号不一致"
 cmp -s "$APP_ROOT/Resources/Completion.wav" "$APP_PATH/Contents/Resources/Completion.wav" || fail "提示音资源缺失或与选定源文件不一致"
 pass "选定轻快双音资源完整"

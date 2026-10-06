@@ -1,0 +1,20 @@
+PASS MOTION-01 one 300ms budget includes the final fade
+PASS MOTION-02 success begins immediately at 0.76 without old spinner delay
+PASS MOTION-03 success reaches 1.10 at 100ms
+PASS MOTION-04 checkmark finishes by 110ms
+PASS MOTION-05 success settles at 180ms
+PASS MOTION-06 success halo is gone at 220ms
+PASS MOTION-07 the whole card is half faded at 260ms
+PASS MOTION-08 success is completely hidden at 300ms
+PASS MOTION-09 cancel begins immediately at 1.06
+PASS MOTION-10 cancel cross finishes by 60ms
+PASS MOTION-11 cancel contracts to 0.88 at 70ms
+PASS MOTION-12 cancel settles at 180ms without halo
+PASS MOTION-13 cancel uses the same 220-300ms fade
+PASS MOTION-14 reduced motion success stays static until 300ms
+PASS MOTION-15 reduced motion cancel stays static until 300ms
+PASS MOTION-16 recording shrink runs independently for 220ms
+PASS MOTION-17 negative scheduler offset cannot rewind the initial pose
+PASS MOTION-18 success frames stay bounded and never reappear after hiding
+PASS MOTION-19 cancel frames stay bounded and never reappear after hiding
+19/19 passed; 0.001s. Deterministic timeline only; real animation acceptance is still required.

@@ -18,12 +18,14 @@ enum AudioRecorderStartupError: LocalizedError, Equatable {
     case noPCM
     case configurationChanged
     case conversionFailed
+    case bufferOverflow
 
     var errorDescription: String? {
         switch self {
         case .noPCM: "麦克风未提供音频，请检查输入设备后重试"
         case .configurationChanged: "麦克风连接已变化，请重试"
         case .conversionFailed: "麦克风音频转换失败，请检查输入设备后重试"
+        case .bufferOverflow: "录音处理未能跟上输入，请重试"
         }
     }
 
@@ -32,6 +34,7 @@ enum AudioRecorderStartupError: LocalizedError, Equatable {
         case .noPCM: "no_pcm"
         case .configurationChanged: "configuration_changed"
         case .conversionFailed: "conversion_failed"
+        case .bufferOverflow: "buffer_overflow"
         }
     }
 }
@@ -60,6 +63,7 @@ final class SerialAudioRecorderLifecycle {
                               onLevel: onLevel, onPCMData: onPCMData,
                               onFailure: onFailure, completion: completion)
         state.acceptingPCM = true
+        state.drainingGeneration = nil
         state.queue.async {
             guard state.isCurrent(session.generation) else { return }
             state.stopBackend()
@@ -75,12 +79,24 @@ final class SerialAudioRecorderLifecycle {
     func stop(completion: (() -> Void)? = nil) {
         let state = state
         state.lock.lock()
+        let drainingGeneration = state.generation
+        state.drainingGeneration = state.acceptingPCM ? drainingGeneration : nil
         state.generation &+= 1
         state.acceptingPCM = false
+        let stopGeneration = state.generation
         state.queue.async {
-            state.stopBackend()
-            state.session = nil
-            if let completion { DispatchQueue.main.async(execute: completion) }
+            let stoppingSession = state.session
+            stoppingSession?.stopGeneration = stopGeneration
+            state.stopBackend(preservingAttempt: true)
+            state.lock.lock()
+            if state.drainingGeneration == drainingGeneration { state.drainingGeneration = nil }
+            state.lock.unlock()
+            // stop() synchronously drains backend-owned buffers. Their admitted
+            // callbacks were queued while stopping and must run before completion.
+            state.queue.async {
+                if state.session === stoppingSession { state.session = nil }
+                if let completion { DispatchQueue.main.async(execute: completion) }
+            }
         }
         state.lock.unlock()
     }
@@ -97,6 +113,7 @@ final class SerialAudioRecorderLifecycle {
         let requestedAt = DispatchTime.now().uptimeNanoseconds
         var attempt: UInt64 = 0
         var startedAttempt: UInt64?
+        var stopGeneration: UInt64?
         var ready = false
         var firstLevel: Double?
         var timeout: DispatchWorkItem?
@@ -120,6 +137,7 @@ final class SerialAudioRecorderLifecycle {
         let onDiagnostic: (String, [String: String]) -> Void
         var generation: UInt64 = 0 // Protected by lock.
         var acceptingPCM = false // Protected by lock.
+        var drainingGeneration: UInt64? // Protected by lock; only PCM, never UI callbacks.
         var activeAttempt: UInt64 = 0 // Protected by lock.
         var backend: AudioRecorderBackend? // Accessed only on queue.
         var session: Session? // Accessed only on queue.
@@ -141,7 +159,7 @@ final class SerialAudioRecorderLifecycle {
             self.backend = backend
             backend.setFailureHandler { [weak self, weak session] error in
                 guard let self, let session else { return }
-                self.admit(session, attempt: attempt) {
+                self.admitPCM(session, attempt: attempt) {
                     self.fail(session, attempt: attempt, error: error)
                 }
             }
@@ -164,7 +182,7 @@ final class SerialAudioRecorderLifecycle {
                     },
                     onPCMData: { [weak self, weak session] data in
                         guard !data.isEmpty, let self, let session else { return }
-                        self.admit(session, attempt: attempt) {
+                        self.admitPCM(session, attempt: attempt) {
                             // Admitted packets stay ahead of stop on this queue.
                             guard self.session === session, session.startedAttempt == attempt else { return }
                             if !session.ready {
@@ -205,9 +223,26 @@ final class SerialAudioRecorderLifecycle {
         }
 
         func fail(_ session: Session, attempt: UInt64, error: Error) {
-            guard self.session === session, session.attempt == attempt,
-                  isAccepting(session.generation, attempt: attempt) else { return }
+            guard self.session === session, session.attempt == attempt else { return }
             let wasReady = session.ready
+            if !isAccepting(session.generation, attempt: attempt) {
+                // A failure discovered while draining belongs to the same stop
+                // request. Deliver it before completion so callers cannot finish
+                // truncated audio as success. A cancel/replacement revokes it.
+                guard wasReady,
+                      let stoppedAt = session.stopGeneration ?? drainingStopGeneration(session.generation),
+                      isCurrent(stoppedAt) else { return }
+                diagnose("capture.failed", session: session,
+                         metadata: ["reason": (error as? AudioRecorderStartupError)?.diagnosticReason ?? "backend_failed",
+                                    "during_stop": "true"])
+                stopBackend()
+                self.session = nil
+                DispatchQueue.main.async {
+                    guard self.isCurrent(stoppedAt) else { return }
+                    session.onFailure?(error)
+                }
+                return
+            }
             let canRetry = !wasReady && attempt == 1 && error is AudioRecorderStartupError
             diagnose(canRetry ? "capture.retry" : "capture.failed", session: session,
                      metadata: ["reason": (error as? AudioRecorderStartupError)?.diagnosticReason ?? "backend_failed"])
@@ -235,6 +270,24 @@ final class SerialAudioRecorderLifecycle {
             queue.async(execute: operation)
         }
 
+        /// stop rejects new UI events immediately but allows the backend to
+        /// deliver already captured tail frames before its synchronous barrier.
+        /// A new start revokes this allowance, isolating replaced sessions.
+        func admitPCM(_ session: Session, attempt: UInt64, _ operation: @escaping () -> Void) {
+            lock.lock()
+            defer { lock.unlock() }
+            let current = generation == session.generation && acceptingPCM
+            let draining = drainingGeneration == session.generation
+            guard (current || draining), activeAttempt == attempt else { return }
+            queue.async(execute: operation)
+        }
+
+        func drainingStopGeneration(_ expected: UInt64) -> UInt64? {
+            lock.lock()
+            defer { lock.unlock() }
+            return drainingGeneration == expected ? generation : nil
+        }
+
         func isCurrent(_ expected: UInt64) -> Bool {
             lock.lock()
             defer { lock.unlock() }
@@ -247,10 +300,10 @@ final class SerialAudioRecorderLifecycle {
             return generation == expected && acceptingPCM && activeAttempt == attempt
         }
 
-        func stopBackend() {
+        func stopBackend(preservingAttempt: Bool = false) {
             session?.timeout?.cancel()
             session?.timeout = nil
-            session?.startedAttempt = nil
+            if !preservingAttempt { session?.startedAttempt = nil }
             backend?.stop()
             backend = nil
         }

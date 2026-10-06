@@ -30,7 +30,7 @@ private enum RecorderDiagnostics {
     private static let queue = DispatchQueue(label: "com.panghu.voiceinput.capture-diagnostics")
 
     static func write(_ event: String, _ metadata: [String: String]) {
-        // A tap must never wait for log-file I/O. Only counts, formats and timing
+        // Capture processing must never wait for log-file I/O. Only counts, formats and timing
         // values reach this queue; no sample bytes or device names are retained.
         queue.async {
             DiagnosticLog.shared.write(.info, component: "recorder", event: event, metadata: metadata)
@@ -40,7 +40,8 @@ private enum RecorderDiagnostics {
 
 private final class EngineAudioRecorderBackend: AudioRecorderBackend {
     private var engine: AVAudioEngine?
-    private var installedTap = false
+    private var sink: AVAudioSinkNode?
+    private var bridge: RecorderSinkBridge?
     private var configurationObserver: NSObjectProtocol?
     private var failureHandler: ((Error) -> Void)?
     private let waveformSensitivity: WaveformSensitivity
@@ -58,20 +59,9 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         onLevel: @escaping (Double) -> Void,
         onPCMData: @escaping (Data) -> Void
     ) throws {
-        let capture = CaptureState()
+        let capture = RecorderCaptureState(onDiagnostic: RecorderDiagnostics.write)
         let engine = AVAudioEngine()
         self.engine = engine
-        let input = engine.inputNode
-        // The input scope describes hardware. The output scope may still have a
-        // default 44.1 kHz stereo format while a Bluetooth input is unavailable.
-        let hardwareFormat = input.inputFormat(forBus: 0)
-        guard hardwareFormat.sampleRate.isFinite,
-              hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
-            throw RecorderError.noInputDevice
-        }
-        guard let converter = RecorderPCMConverter() else {
-            throw RecorderError.unsupportedInputFormat
-        }
         let waveformSensitivity = waveformSensitivity
         let failureHandler = failureHandler
         configurationObserver = NotificationCenter.default.addObserver(
@@ -80,50 +70,80 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
             guard isCurrent(), let engine else { return }
             // Core Audio posts on an internal queue. Lifecycle enqueues cleanup;
             // never stop or deallocate the engine from this notification itself.
-            guard capture.hasStarted, !engine.isRunning, capture.claimFailure() else { return }
+            let wasStarted = capture.recordConfigurationChange()
+            guard wasStarted, !engine.isRunning, capture.claimFailure() else { return }
             capture.log("capture.configuration_changed", ["engine_running": "false"])
             failureHandler?(AudioRecorderStartupError.configurationChanged)
         }
 
-        guard isCurrent() else { return }
-        // Follow each delivered buffer's format after Bluetooth negotiation.
-        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, when in
-            guard isCurrent() else { return }
-            let frameLength = Int(buffer.frameLength)
-            if capture.claimFirstTap() {
-                var metadata = ["frames": String(frameLength),
-                                "sample_rate": String(buffer.format.sampleRate),
-                                "channels": String(buffer.format.channelCount),
-                                "common_format": String(buffer.format.commonFormat.rawValue)]
-                if buffer.format.sampleRate > 0 {
-                    metadata["buffer_ms"] = String(format: "%.2f", Double(frameLength) / buffer.format.sampleRate * 1_000)
-                }
-                if when.isHostTimeValid {
-                    let elapsed = AVAudioTime.seconds(forHostTime: mach_absolute_time())
-                        - AVAudioTime.seconds(forHostTime: when.hostTime)
-                    metadata["capture_to_callback_ms"] = String(format: "%.2f", elapsed * 1_000)
-                }
-                capture.log("capture.first_tap", metadata)
-            }
-            guard frameLength > 0 else { return }
-            if let data = converter.convert(buffer) {
-                onLevel(AudioLevelNormalizer.normalize(rms: converter.rms, sensitivity: waveformSensitivity))
-                onPCMData(data)
-            } else if let reason = converter.failureReason, capture.claimConversionFailure() {
-                capture.log("capture.conversion_failed", ["reason": reason.rawValue,
-                            "sample_rate": String(buffer.format.sampleRate),
-                            "channels": String(buffer.format.channelCount), "frames": String(frameLength)])
-                if capture.claimFailure() { failureHandler?(AudioRecorderStartupError.conversionFailed) }
-            }
+        let input = engine.inputNode
+        // The input scope describes hardware. The output scope may still have a
+        // default 44.1 kHz stereo format while a Bluetooth input is unavailable.
+        let hardwareFormat = input.inputFormat(forBus: 0)
+        guard hardwareFormat.sampleRate.isFinite,
+              hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
+            throw RecorderError.noInputDevice
         }
-        installedTap = true
+        try capture.checkConfiguration()
 
         guard isCurrent() else { return }
+        guard let bridge = RecorderSinkBridge(
+            format: hardwareFormat,
+            onFirstPacket: { packet in
+                var metadata = ["frames": String(packet.frames),
+                                "sample_rate": String(hardwareFormat.sampleRate),
+                                "channels": String(hardwareFormat.channelCount),
+                                "common_format": String(hardwareFormat.commonFormat.rawValue),
+                                "buffer_ms": String(format: "%.2f", Double(packet.frames) / hardwareFormat.sampleRate * 1_000)]
+                let workerDelay = AVAudioTime.seconds(forHostTime: mach_absolute_time())
+                    - AVAudioTime.seconds(forHostTime: packet.callbackHostTime)
+                metadata["callback_to_worker_ms"] = String(format: "%.2f", workerDelay * 1_000)
+                if packet.hostTime > 0 {
+                    let elapsed = AVAudioTime.seconds(forHostTime: packet.callbackHostTime)
+                        - AVAudioTime.seconds(forHostTime: packet.hostTime)
+                    metadata["capture_to_callback_ms"] = String(format: "%.2f", elapsed * 1_000)
+                }
+                capture.log("capture.first_hardware_buffer", metadata)
+            },
+            onPCM: { data, rms in
+                // Lifecycle admits these callbacks, including accepted tail frames
+                // during stop. Never call isCurrent from the realtime receiver.
+                onLevel(AudioLevelNormalizer.normalize(rms: rms, sensitivity: waveformSensitivity))
+                onPCMData(data)
+            },
+            onFailure: { reason in
+                capture.log("capture.sink_failed", ["reason": reason])
+                if capture.claimFailure() {
+                    let error: AudioRecorderStartupError
+                    switch reason {
+                    case "buffer_format_changed": error = .configurationChanged
+                    case "ring_overflow": error = .bufferOverflow
+                    default: error = .conversionFailed
+                    }
+                    failureHandler?(error)
+                }
+            }
+        ) else { throw RecorderError.unsupportedInputFormat }
+        self.bridge = bridge
+        let sink = AVAudioSinkNode { [bridge] timestamp, frames, buffers in
+            bridge.receive(timestamp, frames: frames, buffers: buffers)
+        }
+        self.sink = sink
+        engine.attach(sink)
+        // The sink has no format converter: use the actual input hardware
+        // format. A route change stops this attempt and rebuilds its graph.
+        try capture.checkConfiguration()
+        engine.connect(input, to: sink, format: hardwareFormat)
+        bridge.startDraining()
+
+        guard isCurrent() else { return }
+        try capture.checkConfiguration()
         engine.prepare()
         capture.log("capture.prepared")
         guard isCurrent() else { return }
+        try capture.checkConfiguration()
         try engine.start()
-        capture.markStarted()
+        try capture.markStarted()
         // A route change during start may already have stopped the new engine.
         if !engine.isRunning, capture.claimFailure() {
             failureHandler?(AudioRecorderStartupError.configurationChanged)
@@ -135,66 +155,17 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
             NotificationCenter.default.removeObserver(configurationObserver)
             self.configurationObserver = nil
         }
-        guard let engine else { return }
-        if installedTap {
-            engine.inputNode.removeTap(onBus: 0)
-            installedTap = false
-        }
-        engine.stop()
-        self.engine = nil
+        bridge?.closeInput()
+        engine?.stop()
+        if let engine, let sink { engine.detach(sink) }
+        // stopAndDrain waits for the final realtime copy and all conversion
+        // callbacks. Keep both sink and bridge alive through this barrier.
+        bridge?.stopAndDrain()
+        sink = nil
+        bridge = nil
+        engine = nil
     }
 
-    /// Shared only by the tap, the notification callback and the lifecycle queue.
-    private final class CaptureState {
-        private let lock = NSLock()
-        private let startedAt = DispatchTime.now().uptimeNanoseconds
-        private var started = false
-        private var firstTap = true
-        private var conversionFailure = false
-        private var failure = false
-
-        var hasStarted: Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return started
-        }
-
-        func markStarted() {
-            lock.lock()
-            started = true
-            lock.unlock()
-        }
-
-        func claimFirstTap() -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            guard firstTap else { return false }
-            firstTap = false
-            return true
-        }
-
-        func claimConversionFailure() -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            guard !conversionFailure else { return false }
-            conversionFailure = true
-            return true
-        }
-
-        func claimFailure() -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            guard !failure else { return false }
-            failure = true
-            return true
-        }
-
-        func log(_ event: String, _ metadata: [String: String] = [:]) {
-            var metadata = metadata
-            metadata["elapsed_ms"] = String((DispatchTime.now().uptimeNanoseconds - startedAt) / 1_000_000)
-            RecorderDiagnostics.write(event, metadata)
-        }
-    }
 }
 
 enum RecorderError: LocalizedError {

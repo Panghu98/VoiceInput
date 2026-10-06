@@ -35,6 +35,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     // These count client append calls. Legacy *_sent log aliases retain this meaning.
     private var audioChunkCount = 0
     private var audioByteCount = 0
+    private var hasLoggedFirstAudioSendStarted = false
     private var hasLoggedFirstAudioSend = false
     private var hasLoggedFirstTranscript = false
     private var startedAt = ContinuousClock.now
@@ -69,6 +70,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             pendingMessages.removeAll()
             audioChunkCount = 0
             audioByteCount = 0
+            hasLoggedFirstAudioSendStarted = false
             hasLoggedFirstAudioSend = false
             hasLoggedFirstTranscript = false
             startedAt = .now
@@ -381,12 +383,24 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         guard !isSending, !pendingMessages.isEmpty, let task else { return }
         isSending = true
         let message = pendingMessages.removeFirst()
+        recordSendStartedLocked(kind: message.kind, at: .now)
         task.send(message.message) { [weak self] error in
             let completedAt = ContinuousClock.now
             self?.stateQueue.async { [weak self] in
                 self?.handleSendCompletionLocked(error, kind: message.kind, completedAt: completedAt)
             }
         }
+    }
+
+    private func recordSendStartedLocked(kind: MessageKind, at startedSendingAt: ContinuousClock.Instant) {
+        guard !isClosed, case .audio(let bytes) = kind, bytes > 0,
+              !hasLoggedFirstAudioSendStarted else { return }
+        hasLoggedFirstAudioSendStarted = true
+        log(.info, "audio.first_send_started", metadata: [
+            "duration_ms": String(startedAt.duration(to: startedSendingAt).milliseconds),
+            "bytes": String(bytes),
+            "send_scope": "urlsession_send_call",
+        ])
     }
 
     private func handleSendCompletionLocked(_ error: Error?, kind: MessageKind, completedAt: ContinuousClock.Instant) {

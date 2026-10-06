@@ -1,0 +1,9 @@
+INT-ASR 输入：已批准的系统合成固定句；16 kHz PCM；audio_bytes=70012
+INT-ASR 预期：生产 gate/frame 立即发送、字节守恒、空终包、非空正确最终结果；不输出密钥、音频或正文
+✓ INT-ASR chunk_bytes=640 ready_ms=209 first_send_call_ms=210 first_send_callback_ms=210
+✓ INT-ASR packets=111 audio_bytes=70012 byte_conservation=true empty_final_packets=1 partial_events=4
+✓ INT-ASR final_characters=9 expected_phrase_matches=true total_ms=3180
+✓ INT-ASR chunk_bytes=3200 ready_ms=204 first_send_call_ms=204 first_send_callback_ms=204
+✓ INT-ASR packets=23 audio_bytes=70012 byte_conservation=true empty_final_packets=1 partial_events=4
+✓ INT-ASR final_characters=9 expected_phrase_matches=true total_ms=2937
+✓ INT-ASR 临时音频已删除；未打开麦克风、未播放、未输出密钥或转写正文

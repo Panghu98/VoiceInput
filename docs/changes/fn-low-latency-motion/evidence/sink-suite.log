@@ -1,0 +1,58 @@
+PASS RING-001 empty and 20000 wraps preserve every stereo sample
+PASS RING-002 overflow/oversized input fail; closed input rejects late frames
+PASS RING-003 simultaneous producer/consumer preserve 800000 ordered samples
+3/3 passed; preallocated synthetic memory only
+PASS RING-001 empty and 20000 wraps preserve every stereo sample
+PASS RING-002 overflow/oversized input fail; closed input rejects late frames
+PASS RING-003 simultaneous producer/consumer preserve 800000 ordered samples
+3/3 passed; preallocated synthetic memory only
+PASS SINK-001 5ms hardware blocks deliver first PCM without accumulation (0.008s)
+PASS SINK-002 10ms hardware blocks deliver first PCM without accumulation (0.005s)
+PASS SINK-003 20ms hardware blocks deliver first PCM without accumulation (0.005s)
+PASS SINK-004 shutdown drains all accepted audio and rejects late callbacks (0.000s)
+PASS SINK-005 a full ring fails explicitly without overwriting captured audio (0.000s)
+PASS SINK-006 a changed buffer layout fails explicitly (0.000s)
+6/6 passed; synthesized buffers only, no audio hardware or network
+PASS REC-001 slow startup keeps main queue responsive (0.006s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.002s)
+PASS REC-003 canceled queued startup never creates a backend (0.003s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.007s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+PASS REC-008 engine return without PCM is not ready (0.038s)
+PASS REC-009 first level and PCM survive the starting gate (0.036s)
+PASS REC-010 empty PCM cannot announce readiness (0.036s)
+PASS REC-011 first PCM timeout rebuilds once and rejects old callbacks (0.052s)
+PASS REC-012 two empty attempts fail once and release both backends (0.148s)
+PASS REC-013 stopped engine during preparation rebuilds once (0.004s)
+PASS REC-014 running engine failure reports once without silent restart (0.068s)
+PASS REC-015 cancellation while waiting for PCM cancels retry (0.087s)
+PASS REC-016 PCM immediately followed by failure orders readiness then failure (0.037s)
+PASS REC-017 repeated conversion failure retries once and fails precisely (0.004s)
+PASS REC-018 valid silent PCM is sufficient for readiness (0.003s)
+PASS REC-019 backend buffered tail is delivered before stop completion (0.028s)
+PASS REC-020 a replacement session rejects the old backend tail and failure (0.005s)
+PASS REC-021 drain failure is reported once before stop completion (0.004s)
+21/21 passed, total 0.577s; fake backends only
+PASS PCM-001 24000 Hz, 1 channels, interleaved=false -> 1589 initial and 1600 steady mono int16 frames
+PASS PCM-002 48000 Hz, 2 channels, interleaved=false -> 1360 initial and 1600 steady mono int16 frames
+PASS PCM-003 44100 Hz, 2 channels, interleaved=false -> 1480 initial and 1600 steady mono int16 frames
+PASS PCM-004 24000 Hz, 1 channels, interleaved=false -> 1589 initial and 1600 steady mono int16 frames
+PASS PCM-005 48000 Hz, 2 channels, interleaved=true -> 1360 initial and 1600 steady mono int16 frames
+PASS PCM-006 48000 Hz, 2 channels, interleaved=false -> 1360 initial and 1600 steady mono int16 frames
+PASS PCM-007 empty input emits no PCM
+PASS PCM-008 format change clears prior converter samples
+8/8 passed, total 0.012s; generated PCM only, no audio device opened
+PASS BTPCM-001 16 kHz mono Float32, interleaved=false, 3200 bytes, RMS 0.25
+PASS BTPCM-002 16 kHz mono Int16, interleaved=true, 3200 bytes, RMS 0.25
+PASS BTPCM-003 16 kHz mono Int16, interleaved=false, 3200 bytes, RMS 0.25
+PASS BTPCM-004 16 kHz mono Float32, interleaved=true, 3200 bytes, RMS 0.25
+PASS BTPCM-005 valid silent PCM survives and resets RMS
+PASS BTPCM-006 empty buffer is not an audio-converter error
+6/6 passed, total 0.008s; generated PCM only, no audio device opened
+PASS CONFIG-001 configuration change before graph setup requires rebuild
+PASS CONFIG-002 configuration change during start cannot announce ready
+PASS CONFIG-003 configuration change after start claims one failure
+PASS CONFIG-004 a new backend has independent configuration state
+4/4 passed; state-only tests, no device or notification access

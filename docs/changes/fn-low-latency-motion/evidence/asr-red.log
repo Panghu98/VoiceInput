@@ -1,0 +1,11 @@
+FAIL ASR-001 ready first short PCM is immediate
+FAIL ASR-002 drained stream ends with exactly one empty final
+PASS ASR-003 finish is idempotent and rejects late audio
+FAIL ASR-004 handshake holds then releases all bytes including short tail
+FAIL ASR-005 subsequent small PCM does not wait for next append
+FAIL ASR-006 finish before handshake releases complete audio then final
+FAIL ASR-007 exact packet is not held for final
+PASS ASR-008 empty finish emits one terminal frame
+PASS ASR-009 empty terminal is gzip payload with final flags
+PASS ASR-010 split boundaries preserve every byte exactly once and final last
+Doubao immediate send: 4/10 passed; no microphone or service used

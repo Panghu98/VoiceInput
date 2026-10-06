@@ -1,0 +1,12 @@
+Archive:  /Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.53-53.zip
+    testing: VoiceInput.app/          OK
+    testing: VoiceInput.app/Contents/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/CodeResources   OK
+    testing: VoiceInput.app/Contents/MacOS/   OK
+    testing: VoiceInput.app/Contents/MacOS/VoiceInput   OK
+    testing: VoiceInput.app/Contents/Resources/   OK
+    testing: VoiceInput.app/Contents/Resources/Completion.wav   OK
+    testing: VoiceInput.app/Contents/Resources/VoiceInput.icns   OK
+    testing: VoiceInput.app/Contents/Info.plist   OK
+No errors detected in compressed data of /Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.53-53.zip.

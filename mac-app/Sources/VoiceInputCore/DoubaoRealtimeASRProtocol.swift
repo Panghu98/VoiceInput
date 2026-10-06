@@ -265,8 +265,8 @@ public enum DoubaoRealtimeASRSendAction: Equatable, Sendable {
 }
 
 public struct DoubaoRealtimeASRSendGate: Sendable {
+    // An upper bound for one packet, never a minimum amount to accumulate.
     private let packetSize: Int
-    private var bufferedAudio = Data()
     private var pendingPackets: [Data] = []
     private var isSessionReady = false
     private var isFinishRequested = false
@@ -277,49 +277,37 @@ public struct DoubaoRealtimeASRSendGate: Sendable {
 
     public mutating func append(_ data: Data) -> [DoubaoRealtimeASRSendAction] {
         guard !isFinishRequested, !data.isEmpty else { return [] }
-        bufferedAudio.append(data)
-        formCompletePackets()
-        return isSessionReady ? drainKeepingLastPacket() : []
+        var offset = data.startIndex
+        while offset < data.endIndex {
+            let end = min(offset + packetSize, data.endIndex)
+            pendingPackets.append(Data(data[offset..<end]))
+            offset = end
+        }
+        return isSessionReady ? drain() : []
     }
 
     public mutating func markSessionReady() -> [DoubaoRealtimeASRSendAction] {
         guard !isSessionReady else { return [] }
         isSessionReady = true
-        return isFinishRequested ? finishActions() : drainKeepingLastPacket()
+        return isFinishRequested ? finishActions() : drain()
     }
 
     public mutating func requestFinish() -> [DoubaoRealtimeASRSendAction] {
         guard !isFinishRequested else { return [] }
         isFinishRequested = true
-        if !bufferedAudio.isEmpty {
-            pendingPackets.append(bufferedAudio)
-            bufferedAudio.removeAll(keepingCapacity: false)
-        }
         return isSessionReady ? finishActions() : []
     }
 
-    private mutating func formCompletePackets() {
-        while bufferedAudio.count >= packetSize {
-            pendingPackets.append(Data(bufferedAudio.prefix(packetSize)))
-            bufferedAudio.removeFirst(packetSize)
-        }
-    }
-
-    private mutating func drainKeepingLastPacket() -> [DoubaoRealtimeASRSendAction] {
-        var actions: [DoubaoRealtimeASRSendAction] = []
-        while pendingPackets.count > 1 {
-            actions.append(.audio(pendingPackets.removeFirst(), isFinal: false))
-        }
+    private mutating func drain() -> [DoubaoRealtimeASRSendAction] {
+        let actions = pendingPackets.map { DoubaoRealtimeASRSendAction.audio($0, isFinal: false) }
+        pendingPackets.removeAll(keepingCapacity: true)
         return actions
     }
 
     private mutating func finishActions() -> [DoubaoRealtimeASRSendAction] {
-        var actions: [DoubaoRealtimeASRSendAction] = []
-        while pendingPackets.count > 1 {
-            actions.append(.audio(pendingPackets.removeFirst(), isFinal: false))
-        }
-        actions.append(.audio(pendingPackets.popLast() ?? Data(), isFinal: true))
-        return actions
+        // All actual audio is already sent in order. A separate empty terminal
+        // payload ends the stream without retaining, repeating or adding samples.
+        drain() + [.audio(Data(), isFinal: true)]
     }
 }
 

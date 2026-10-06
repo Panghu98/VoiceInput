@@ -37,13 +37,17 @@ private final class FakeBackend: AudioRecorderBackend {
     let startGate: DispatchSemaphore?
     let stopGate: DispatchSemaphore?
     let fails: Bool
+    let tail: [UInt8]
+    let stopFailure: Error?
     let event: (String) -> Void
 
     init(startGate: DispatchSemaphore? = nil, stopGate: DispatchSemaphore? = nil,
-         fails: Bool = false, event: @escaping (String) -> Void = { _ in }) {
+         fails: Bool = false, tail: [UInt8] = [], stopFailure: Error? = nil, event: @escaping (String) -> Void = { _ in }) {
         self.startGate = startGate
         self.stopGate = stopGate
         self.fails = fails
+        self.tail = tail
+        self.stopFailure = stopFailure
         self.event = event
     }
 
@@ -69,6 +73,8 @@ private final class FakeBackend: AudioRecorderBackend {
             $0.stops += 1
             $0.touchedMainThread = $0.touchedMainThread || Thread.isMainThread
         }
+        for byte in tail { status.read().onPCMData?(Data([byte])) }
+        if let stopFailure { fail(stopFailure); fail(stopFailure) }
         event("stop")
     }
 
@@ -109,6 +115,9 @@ private final class FakeBackend: AudioRecorderBackend {
             ("REC-016 PCM immediately followed by failure orders readiness then failure", readyThenFailure),
             ("REC-017 repeated conversion failure retries once and fails precisely", conversionFailure),
             ("REC-018 valid silent PCM is sufficient for readiness", silentPCM),
+            ("REC-019 backend buffered tail is delivered before stop completion", bufferedTail),
+            ("REC-020 a replacement session rejects the old backend tail and failure", replacedTail),
+            ("REC-021 drain failure is reported once before stop completion", stopFailure),
         ]
         var failures = 0
         let totalStart = Date()
@@ -500,4 +509,68 @@ private final class FakeBackend: AudioRecorderBackend {
         backend.status.read().onPCMData?(Data([0, 0]))
         try wait("silence was confused with missing input") { ready && packets.read() == 1 }
     }
+    private static func bufferedTail() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        let backend = FakeBackend(tail: [2, 3])
+        let packets = Locked([UInt8]())
+        var ready = false
+        var stopped = false
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in },
+                        onPCMData: { data in packets.update { $0.append(contentsOf: data) } }) { _ in ready = true }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.emit(1)
+        try wait("backend did not become ready") { ready }
+        lifecycle.stop {
+            stopped = packets.read() == [1, 2, 3]
+        }
+        try wait("stop completion overtook or lost the captured tail") { stopped }
+        backend.emit(4)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        try expect(packets.read() == [1, 2, 3], "PCM after the drain barrier was admitted")
+    }
+
+    private static func replacedTail() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        let stopGate = DispatchSemaphore(value: 0)
+        defer { stopGate.signal(); lifecycle.stop() }
+        let old = FakeBackend(stopGate: stopGate, tail: [8, 9], stopFailure: AudioRecorderStartupError.bufferOverflow)
+        let fresh = FakeBackend()
+        let oldPackets = Locked([UInt8]())
+        let newPackets = Locked([UInt8]())
+        var oldReady = false
+        var oldFailures = 0
+        var newReady = false
+        lifecycle.start(makeBackend: { old }, onLevel: { _ in },
+                        onPCMData: { data in oldPackets.update { $0.append(contentsOf: data) } },
+                        onFailure: { _ in oldFailures += 1 }) { _ in oldReady = true }
+        try wait("old backend did not start") { old.status.read().starts == 1 }
+        old.emit(1)
+        try wait("old backend did not become ready") { oldReady }
+        lifecycle.stop()
+        lifecycle.start(makeBackend: { fresh }, onLevel: { _ in },
+                        onPCMData: { data in newPackets.update { $0.append(contentsOf: data) } }) { _ in newReady = true }
+        stopGate.signal()
+        try wait("new backend did not start") { fresh.status.read().starts == 1 }
+        fresh.emit(2)
+        try wait("new backend did not become ready") { newReady && newPackets.read() == [2] }
+        try expect(oldPackets.read() == [1] && oldFailures == 0, "replaced capture submitted old buffered tail or failure")
+    }
+
+    private static func stopFailure() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        let backend = FakeBackend(tail: [2], stopFailure: AudioRecorderStartupError.bufferOverflow)
+        var ready = false
+        var events: [String] = []
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in }, onPCMData: { _ in },
+                        onFailure: { error in
+            if error as? AudioRecorderStartupError == .bufferOverflow { events.append("failure") }
+        }) { if case .success = $0 { ready = true } }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.emit(1)
+        try wait("backend did not become ready") { ready }
+        lifecycle.stop { events.append("completion") }
+        try wait("drain did not complete") { events.contains("completion") }
+        try expect(events == ["failure", "completion"], "drain failure was lost, duplicated, or arrived after success barrier")
+    }
+
 }

@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import QuartzCore
 import SwiftUI
 
 final class RecorderOverlayWindowController {
@@ -12,8 +11,6 @@ final class RecorderOverlayWindowController {
 
     private let panel: NSPanel
     private var cancellables: Set<AnyCancellable> = []
-    private var lastState: RecorderUIState?
-    private var hideGeneration = 0
 
     init(model: ApplicationModel) {
         panel = NSPanel(
@@ -82,30 +79,11 @@ final class RecorderOverlayWindowController {
     }
 
     private func updateVisibility(for state: RecorderUIState) {
-        hideGeneration += 1
-        let currentHideGeneration = hideGeneration
-        defer { lastState = state }
-
         guard state != .idle else {
-            guard lastState == .completed || lastState == .cancelled,
-                  !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-                panel.orderOut(nil)
-                panel.alphaValue = 1
-                return
-            }
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.18
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().alphaValue = 0
-            } completionHandler: { [weak self] in
-                guard let self else { return }
-                guard self.hideGeneration == currentHideGeneration else {
-                    self.panel.alphaValue = 1
-                    return
-                }
-                self.panel.orderOut(nil)
-                self.panel.alphaValue = 1
-            }
+            // The final 80ms already faded the card within its 300ms lifetime.
+            // Adding a native-window fade here would extend feedback after logical idle.
+            panel.orderOut(nil)
+            panel.alphaValue = 1
             return
         }
 

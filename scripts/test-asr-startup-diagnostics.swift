@@ -71,6 +71,23 @@ private extension RealtimeASRClient {
         try expect(sent.contains("session_id=" + sending.diagnosticSessionID), "send must share ASR session ID")
         print("PASS ASR-DIAG-003 first successful nonempty audio send")
 
+        let (initiating, initiateLog) = fixture("send-started")
+        initiating.stateQueue.sync {
+            let at = initiating.startedAt.advanced(by: .milliseconds(12))
+            initiating.recordSendStartedLocked(kind: .control, at: at)
+            initiating.recordSendStartedLocked(kind: .audio(bytes: 0), at: at)
+        }
+        try expect(!contents(initiateLog).contains("audio.first_send_started"), "controls and empty terminal do not start PCM send")
+        initiating.stateQueue.sync {
+            let at = initiating.startedAt.advanced(by: .milliseconds(15))
+            initiating.recordSendStartedLocked(kind: .audio(bytes: 320), at: at)
+            initiating.recordSendStartedLocked(kind: .audio(bytes: 640), at: at)
+        }
+        let initiated = contents(initiateLog)
+        try expect(count("audio.first_send_started", in: initiated) == 1 && initiated.contains("duration_ms=15") && initiated.contains("bytes=320"), "first send call logged once at invocation")
+        try expect(initiated.contains("send_scope=urlsession_send_call") && !initiated.contains("audio.first_send_completed"), "send call is distinct from send completion")
+        print("PASS ASR-DIAG-006 first send invocation time")
+
         let (failed, failureLog) = fixture("failed-send")
         failed.stateQueue.sync {
             failed.handleSendCompletionLocked(URLError(.timedOut), kind: .audio(bytes: 3200), completedAt: .now)
@@ -103,6 +120,6 @@ private extension RealtimeASRClient {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("VoiceInput-ASR-diagnostics-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         try RealtimeASRClient.testStartupDiagnostics(in: directory)
-        print("ASR startup diagnostic checks: 5/5 passed; no microphone or service used")
+        print("ASR startup diagnostic checks: 6/6 passed; no microphone or service used")
     }
 }

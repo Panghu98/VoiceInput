@@ -1,0 +1,12 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-recorder-motion.sh"
+  ],
+  "exit": 0,
+  "duration_seconds": 3.847,
+  "validation": "deterministic timeline; no microphone, network or application UI; does not replace real animation acceptance",
+  "cleanup": "The recorded first successful test run exited 0 with an exact-file removal and empty-directory removal trap; that test binary was removed. The runner was subsequently changed to retain test.noindex artifacts; it has not been rerun in this record.",
+  "blocked_cleanup_template": "An earlier script-writing command containing recursive forced removal was rejected by the safety hook before execution. No deletion occurred from that rejected command.",
+  "retained_separate_typecheck": "The later source typecheck artifacts remain in the test.noindex directory recorded by motion-typecheck.json."
+}
