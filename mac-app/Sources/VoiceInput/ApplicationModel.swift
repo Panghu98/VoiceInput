@@ -193,6 +193,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var shortcutMachine = ShortcutStateMachine()
     private var capturedTextInputTarget: CapturedTextInputTarget?
     private var waveform = WaveformBuffer(capacity: 32)
+    private var waveformDisplayCadence = WaveformDisplayCadence()
     private var timer: Timer?
     private var processingTimer: Timer?
     private var processingStartedAt: ContinuousClock.Instant?
@@ -1949,13 +1950,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func appendAudioLevel(_ level: Double) {
-        audioLevel = level
-        waveform.append(level)
+        guard let displayedLevel = waveformDisplayCadence.sample(
+            level, at: ProcessInfo.processInfo.systemUptime
+        ) else { return }
+        audioLevel = displayedLevel
+        waveform.append(displayedLevel)
         audioLevels = waveform.samples
     }
 
     private func resetWaveform() {
         waveform.reset()
+        waveformDisplayCadence.reset()
         audioLevels = []
         audioLevel = 0.03
     }
@@ -2502,7 +2507,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             processingFeedback = qaRecorderPreviewState == .completed ? .completedVerbatim : .finalizingRecognition
             recorderStatusMessage = qaRecorderPreviewState == .blocked ? "语音服务暂时不可用，请稍后重试" : ""
             if qaRecorderPreviewState == .recording {
-                [0.05, 0.14, 0.36, 0.84, 0.48, 0.27, 0.07].forEach { appendAudioLevel($0) }
+                // Static fixtures already contain display-spaced samples.
+                [0.05, 0.14, 0.36, 0.84, 0.48, 0.27, 0.07].forEach { waveform.append($0) }
+                audioLevels = waveform.samples
+                audioLevel = audioLevels.last ?? 0.03
             }
             recorderState = qaRecorderPreviewState
             return

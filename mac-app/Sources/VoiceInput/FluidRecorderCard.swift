@@ -63,7 +63,7 @@ struct FluidRecorderCard: View {
     }
 
     private var feedbackElapsedSeconds: Double {
-        guard let feedbackStartedAt else { return 0.180 } // Static QA fixtures have no live deadline.
+        guard let feedbackStartedAt else { return 0.300 } // Static QA fixtures have no live deadline.
         let duration = feedbackStartedAt.duration(to: .now).components
         return Double(duration.seconds) + Double(duration.attoseconds) / 1e18
     }

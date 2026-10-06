@@ -2,9 +2,10 @@ import Foundation
 
 /// One shared clock governs the terminal icon and the complete overlay lifetime.
 public enum RecorderFeedbackTiming {
-    public static let totalDuration: Duration = .milliseconds(300)
-    public static let totalSeconds = 0.300
-    public static let fadeStartSeconds = 0.220
+    public static let totalDuration: Duration = .milliseconds(500)
+    public static let totalSeconds = 0.500
+    private static let motionTimeScale = totalSeconds / 0.300
+    public static let fadeStartSeconds = 0.220 * motionTimeScale
     public static let contractionSeconds = 0.220
     public static let recordingFadeSeconds = 0.070
 
@@ -15,23 +16,25 @@ public enum RecorderFeedbackTiming {
                                          iconScale: 1, glyphProgress: 1, glyphOpacity: 1,
                                          ringScale: 1, ringOpacity: 0)
         }
+        // Stretch the established icon curve; first-frame feedback stays immediate.
+        let motionElapsed = elapsed / motionTimeScale
         let scale: Double
         if cancelled {
-            scale = elapsed < 0.070
-                ? 1.06 - 0.18 * ease(elapsed / 0.070)
-                : 0.88 + 0.12 * ease((elapsed - 0.070) / 0.110)
+            scale = motionElapsed < 0.070
+                ? 1.06 - 0.18 * ease(motionElapsed / 0.070)
+                : 0.88 + 0.12 * ease((motionElapsed - 0.070) / 0.110)
         } else {
-            scale = elapsed < 0.100
-                ? 0.76 + 0.34 * ease(elapsed / 0.100)
-                : 1.10 - 0.10 * ease((elapsed - 0.100) / 0.080)
+            scale = motionElapsed < 0.100
+                ? 0.76 + 0.34 * ease(motionElapsed / 0.100)
+                : 1.10 - 0.10 * ease((motionElapsed - 0.100) / 0.080)
         }
         return RecorderFeedbackFrame(
-            opacity: elapsed >= totalSeconds ? 0 : 1 - clamp((elapsed - fadeStartSeconds) / 0.080),
+            opacity: elapsed >= totalSeconds ? 0 : 1 - clamp((elapsed - fadeStartSeconds) / (totalSeconds - fadeStartSeconds)),
             iconScale: scale,
-            glyphProgress: cancelled ? 1 : clamp(elapsed / 0.110),
-            glyphOpacity: cancelled ? max(0.25, clamp(elapsed / 0.060)) : 1,
-            ringScale: 1 + 0.45 * clamp(elapsed / 0.220),
-            ringOpacity: cancelled ? 0 : 0.4 * (1 - clamp(elapsed / 0.220))
+            glyphProgress: cancelled ? 1 : clamp(motionElapsed / 0.110),
+            glyphOpacity: cancelled ? max(0.25, clamp(motionElapsed / 0.060)) : 1,
+            ringScale: 1 + 0.45 * clamp(motionElapsed / 0.220),
+            ringOpacity: cancelled ? 0 : 0.4 * (1 - clamp(motionElapsed / 0.220))
         )
     }
 

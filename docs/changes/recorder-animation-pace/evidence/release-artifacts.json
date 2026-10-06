@@ -1,0 +1,12 @@
+{
+  "version": "0.1.54",
+  "build": "54",
+  "binary_sha256": "b128777295b60b51ce3fbe57689d81b3a19726766f9d9b3618f1a1b50cad8278",
+  "zip_sha256": "017da85cdf67a1545926798dcffd8dccfdf42456430ad4a4f75752a0d5c702b7",
+  "zip": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.54-54.zip",
+  "extract": "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-0.1.54-g6hggjdb.noindex",
+  "unpacked_matches": true,
+  "installed_path": "/Applications/VoiceInput.app",
+  "installed_matches": true,
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.53-53-pace-20261006-215008.app"
+}

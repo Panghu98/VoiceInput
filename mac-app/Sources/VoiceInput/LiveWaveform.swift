@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LiveWaveform: View {
     let samples: [Double]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var visibleSamples: [Double] {
         let recent = Array(samples.suffix(16))
@@ -17,6 +18,7 @@ struct LiveWaveform: View {
             }
         }
         .frame(width: 48, height: 26, alignment: .trailing)
+        .animation(reduceMotion || samples.count <= 1 ? nil : .easeInOut(duration: 0.100), value: samples)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("实时音量声纹")
         .accessibilityValue("当前音量 \(Int((samples.last ?? 0) * 100))%")

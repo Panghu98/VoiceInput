@@ -1,0 +1,18 @@
+{
+  "case_id": "UT-MOTION",
+  "executed_at": "2026-10-06T21:47:55.795504+08:00",
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-recorder-motion.sh"
+  ],
+  "exit": 0,
+  "duration_seconds": 3.502,
+  "inputs": "Pure elapsed-time samples from 0 to 1000ms, success/cancel, standard/reduced motion; no audio/text input",
+  "expected": "500ms total feedback, 300ms icon settling, 366.667-500ms fade; unchanged 220ms contraction and 70ms content fade",
+  "actual": "21/21 passed",
+  "constraints": "No app build/install/launch, microphone, network or UI operation; static timeline is not real animation acceptance",
+  "cleanup": "Test binary retained; no deletion attempted",
+  "retained_binaries": [
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T//voiceinput-motion.icNPw7/test.noindex/check-motion"
+  ]
+}

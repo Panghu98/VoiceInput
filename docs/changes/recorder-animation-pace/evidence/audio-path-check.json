@@ -1,0 +1,17 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--exit-code",
+    "312a050",
+    "--",
+    "mac-app/Sources/VoiceInput/AudioRecorder.swift",
+    "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+    "mac-app/Sources/VoiceInput/RecorderPCMConverter.swift",
+    "mac-app/Sources/VoiceInput/RecorderSinkBridge.swift",
+    "mac-app/Sources/VoiceInput/SpeechPipelineClients.swift",
+    "mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift"
+  ],
+  "exit": 0,
+  "meaning": "capture, lifecycle, conversion, streaming and wire protocol source unchanged; display limiter is only in appendAudioLevel"
+}

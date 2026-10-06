@@ -80,7 +80,7 @@ final class RecorderOverlayWindowController {
 
     private func updateVisibility(for state: RecorderUIState) {
         guard state != .idle else {
-            // The final 80ms already faded the card within its 300ms lifetime.
+            // The final 133ms already faded the card within its 500ms lifetime.
             // Adding a native-window fade here would extend feedback after logical idle.
             panel.orderOut(nil)
             panel.alphaValue = 1

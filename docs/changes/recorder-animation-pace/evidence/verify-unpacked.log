@@ -1,0 +1,6 @@
+✓ UI-039 选定轻快双音资源完整
+✓ UI-039 版本、单实例和图标元数据正确
+✓ UI-039 图标源文件为两色无渐变设计
+✓ UI-039 VoiceInput.icns 覆盖标准 macOS 图标尺寸
+✓ UI-039 发布包由稳定身份 VoiceInput Local Code Signing 签名，指定要求不依赖 CDHash
+✓ UI-039 发布包签名与 Info.plist 有效
