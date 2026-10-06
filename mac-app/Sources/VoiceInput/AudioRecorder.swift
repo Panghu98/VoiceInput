@@ -61,6 +61,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
     ) throws {
         let capture = RecorderCaptureState(onDiagnostic: RecorderDiagnostics.write)
         let engine = AVAudioEngine()
+        capture.log("capture.engine_created")
         self.engine = engine
         let waveformSensitivity = waveformSensitivity
         let failureHandler = failureHandler
@@ -77,9 +78,11 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         }
 
         let input = engine.inputNode
+        capture.log("capture.input_resolved")
         // The input scope describes hardware. The output scope may still have a
         // default 44.1 kHz stereo format while a Bluetooth input is unavailable.
         let hardwareFormat = input.inputFormat(forBus: 0)
+        capture.log("capture.format_read")
         guard hardwareFormat.sampleRate.isFinite,
               hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
             throw RecorderError.noInputDevice
@@ -106,6 +109,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
                 capture.log("capture.first_hardware_buffer", metadata)
             },
             onPCM: { data, rms in
+                capture.recordSignal(rms: rms)
                 // Lifecycle admits these callbacks, including accepted tail frames
                 // during stop. Never call isCurrent from the realtime receiver.
                 onLevel(AudioLevelNormalizer.normalize(rms: rms, sensitivity: waveformSensitivity))
@@ -125,6 +129,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
             }
         ) else { throw RecorderError.unsupportedInputFormat }
         self.bridge = bridge
+        capture.log("capture.bridge_prepared")
         let sink = AVAudioSinkNode { [bridge] timestamp, frames, buffers in
             bridge.receive(timestamp, frames: frames, buffers: buffers)
         }
@@ -134,6 +139,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         // format. A route change stops this attempt and rebuilds its graph.
         try capture.checkConfiguration()
         engine.connect(input, to: sink, format: hardwareFormat)
+        capture.log("capture.graph_connected")
         bridge.startDraining()
 
         guard isCurrent() else { return }

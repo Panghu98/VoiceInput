@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-10-06T22:05:57.696820+08:00",
+  "launch_method": "cua.getApp full installed path; documented background launch",
+  "ui_observation": "Home has Start recording, no active overlay before replacement; new launch shows Home",
+  "version_log": [
+    "2026-10-06T14:05:37.666Z INFO app started app_build=55 app_version=0.1.55 asr_configured=true asr_model=volc.seedasr.sauc.duration rewrite_configured=true rewrite_model=doubao-seed-2-0-mini-260428"
+  ],
+  "system_settings_visual_verification": "blocked: navigation cannot be guaranteed background; no click performed",
+  "microphone_automation": false
+}

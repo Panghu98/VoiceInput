@@ -1,0 +1,9 @@
+PASS CONFIG-001 configuration change before graph setup requires rebuild
+PASS CONFIG-002 configuration change during start cannot announce ready
+PASS CONFIG-003 configuration change after start claims one failure
+PASS CONFIG-004 a new backend has independent configuration state
+PASS SIGNAL-001 only finite RMS above -60dBFS emits a metadata-only signal event
+PASS SIGNAL-002 repeated threshold crossings emit once per capture attempt
+PASS SIGNAL-003 a fresh backend attempt independently resets the threshold latch
+PASS SIGNAL-004 concurrent observations in one attempt emit exactly once
+8/8 passed; state-only tests, no device or notification access

@@ -25,6 +25,7 @@ struct FluidRecorderCard: View {
     let levels: [Double]
     let time: String
     let reduceMotion: Bool
+    var currentLevel: Double = 0.03
     var processingTitle: String = "正在处理"
     var feedbackStartedAt: ContinuousClock.Instant?
     var onFeedbackPresented: (RecorderUIState) -> Void = { _ in }
@@ -111,7 +112,8 @@ struct FluidRecorderCard: View {
                     .accessibilityHidden(true)
                 Text(state == .starting ? "正在准备" : "正在听").font(.system(size: 13, weight: .medium))
                 Spacer(minLength: 4)
-                LiveWaveform(samples: state == .recording ? levels : [])
+                LiveWaveform(samples: state == .recording ? levels : [],
+                             currentLevel: state == .recording ? currentLevel : 0.03)
                 Text(state == .starting ? "取消" : state == .recording ? time : savedTime)
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                     .frame(width: 34, alignment: .trailing)

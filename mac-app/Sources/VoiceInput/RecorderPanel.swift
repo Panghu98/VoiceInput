@@ -105,6 +105,7 @@ struct RecorderPanel: View {
                     FluidRecorderCard(state: capsuleState ?? model.recorderState, transcript: model.liveTranscript,
                                       levels: model.audioLevels, time: formattedTime,
                                       reduceMotion: accessibilityReduceMotion,
+                                      currentLevel: model.audioLevel,
                                       processingTitle: model.processingFeedback.title,
                                       feedbackStartedAt: model.recorderFeedbackStartedAt,
                                       onFeedbackPresented: { model.recorderFeedbackDidAppear($0) })

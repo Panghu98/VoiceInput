@@ -1186,7 +1186,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         recordingAudioDeliveryGate = deliveryGate
         do {
-            try client.start(configuration: configuration)
+            // Enqueue device startup before synchronous network-client setup.
+            // PCM stays in deliveryGate until the main-queue target check permits it.
             recorder.start(
                 waveformSensitivity: productPreferences.waveformSensitivity,
                 onLevel: { [weak self] level in
@@ -1212,6 +1213,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     self.handleRecordingFailure(error, isMicrophoneFailure: true)
                 }
             }
+            try client.start(configuration: configuration)
         } catch {
             handleRecordingFailure(error, isMicrophoneFailure: false)
         }
@@ -1950,10 +1952,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func appendAudioLevel(_ level: Double) {
+        // The current-level indicator must respond even while history is between buckets.
+        audioLevel = level
         guard let displayedLevel = waveformDisplayCadence.sample(
             level, at: ProcessInfo.processInfo.systemUptime
         ) else { return }
-        audioLevel = displayedLevel
         waveform.append(displayedLevel)
         audioLevels = waveform.samples
     }

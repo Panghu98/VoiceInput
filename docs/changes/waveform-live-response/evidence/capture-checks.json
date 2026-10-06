@@ -1,0 +1,73 @@
+{
+  "created_at": "2026-10-06T22:01:55+0800",
+  "environment": "macOS-27.0.1-arm64-arm-64bit",
+  "checks": [
+    {
+      "case": "capture-state-compile",
+      "command": [
+        "swiftc",
+        "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+        "mac-app/Sources/VoiceInput/RecorderCaptureState.swift",
+        "mac-app/scripts/test-recorder-capture-state.swift",
+        "-o",
+        "/tmp/voiceinput-capture-state-diagnostics-tests"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 0.4115,
+      "evidence": "capture-state-compile.log"
+    },
+    {
+      "case": "capture-state-tests",
+      "command": [
+        "/tmp/voiceinput-capture-state-diagnostics-tests"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 1.6131,
+      "evidence": "capture-state-tests.log"
+    },
+    {
+      "case": "capture-typecheck",
+      "command": [
+        "swiftc",
+        "-typecheck",
+        "-I",
+        "mac-app/.build/arm64-apple-macosx/release/VoiceInputAudioRing.build",
+        "-I",
+        "mac-app/.build/arm64-apple-macosx/release/Modules",
+        "mac-app/Sources/VoiceInput/AudioRecorder.swift",
+        "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+        "mac-app/Sources/VoiceInput/RecorderSinkBridge.swift",
+        "mac-app/Sources/VoiceInput/RecorderPCMConverter.swift",
+        "mac-app/Sources/VoiceInput/RecorderCaptureState.swift"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 0.5793,
+      "evidence": "capture-typecheck.log"
+    },
+    {
+      "case": "capture-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "mac-app/Sources/VoiceInput/AudioRecorder.swift",
+        "mac-app/Sources/VoiceInput/RecorderCaptureState.swift",
+        "mac-app/scripts/test-recorder-capture-state.swift"
+      ],
+      "cwd": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input",
+      "exit_code": 0,
+      "elapsed_seconds": 0.0114,
+      "evidence": "capture-diff-check.log"
+    }
+  ],
+  "tests_passed": 8,
+  "inputs": "State-only fixed RMS values, including zero, exact threshold, above threshold, infinity and NaN; 100 concurrent calls. No device or service access.",
+  "output_contract": "first_signal metadata has only elapsed_ms; no RMS, audio samples, transcript or device name.",
+  "scope": "Diagnostics only; no changes to recorder start/stop or conversion ordering. first_signal is once per backend attempt, not speech onset.",
+  "boundaries": "No real microphone session, real route change, GUI, full app build or release was performed by this worker.",
+  "cleanup": "Removed the single temporary compiler executable /tmp/voiceinput-capture-state-diagnostics-tests after verification. No audio, credential files or device state were created."
+}

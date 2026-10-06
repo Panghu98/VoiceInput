@@ -6,12 +6,25 @@ final class RecorderCaptureState {
     private let lock = NSLock()
     private let startedAt = DispatchTime.now().uptimeNanoseconds
     private let onDiagnostic: (String, [String: String]) -> Void
+    private var hasSignal = false
     private var started = false
     private var configurationChanged = false
     private var failure = false
 
     init(onDiagnostic: @escaping (String, [String: String]) -> Void = { _, _ in }) {
         self.onDiagnostic = onDiagnostic
+    }
+
+    /// Called only on the conversion worker. No signal value or sample content
+    /// enters diagnostics; -60 dBFS is solely a fixed presence threshold.
+    /// This marks the current backend attempt, not speech onset.
+    func recordSignal(rms: Float) {
+        guard rms.isFinite, rms > 0.001 else { return }
+        lock.lock()
+        guard !hasSignal else { lock.unlock(); return }
+        hasSignal = true
+        lock.unlock()
+        log("capture.first_signal")
     }
 
     /// A notification can precede engine.start returning. Remember it so setup
