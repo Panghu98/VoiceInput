@@ -94,7 +94,7 @@ final class RecorderOverlayWindowController {
                 return
             }
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.24
+                context.duration = 0.18
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 panel.animator().alphaValue = 0
             } completionHandler: { [weak self] in

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Static architecture guard; does not replace a real target-input integration test."""
+from pathlib import Path
+import re
+
+root = Path(__file__).resolve().parents[1]
+source = (root / 'Sources/VoiceInput/ApplicationModel.swift').read_text()
+
+def method(name):
+    start = source.index('func ' + name + '(')
+    body = source.index('{', start)
+    depth = 1
+    end = body + 1
+    while depth:
+        depth += (source[end] == '{') - (source[end] == '}')
+        end += 1
+    return source[body:end]
+
+completion = method('completeRecording')
+presentation = method('recorderFeedbackDidAppear')
+dismissal = method('scheduleFeedbackDismissal')
+write = completion.index('textInputClient.insert(')
+feedback = completion.index('recorderState = .completed')
+assert write < feedback, 'Text must be delivered before successful feedback is published'
+assert 'guard insertionOutcome.didWriteIntoTarget' in completion[write:feedback]
+assert not re.search(r'\bawait\b|Task\.sleep|Thread\.sleep|asyncAfter|scheduleFeedbackDismissal', completion), 'Input completion must not wait for presentation'
+assert 'textInputClient.insert(' not in presentation + dismissal, 'UI callbacks must not own delivery'
+assert 'completionFeedbackTask == nil' in presentation, 'Repeated presentation must not restart the timer'
+assert 'Task.sleep' in dismissal and 'catch' in dismissal and 'recorderState == state' in dismissal
+assert 'completionFeedbackTask?.cancel()' in method('resetProcessingFeedback')
+assert 'resetProcessingFeedback()' in method('beginRecording')
+print('STATIC-01 通过：先写入再反馈，呈现/隐藏不负责写入，计时可取消。仅为静态架构检查。')

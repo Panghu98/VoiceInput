@@ -20,7 +20,8 @@ public enum ProcessingFeedback: Equatable, Sendable {
 
     public var title: String {
         switch self {
-        case .finalizingRecognition, .rewriting: "正在处理"
+        case .finalizingRecognition: "正在处理"
+        case .rewriting: "正在改写"
         case .completedRewrite, .completedVerbatim: "输入完成"
         case .completedWithOriginal: "已输入原声"
         case .manualPaste: "结果已复制"
@@ -46,7 +47,8 @@ public enum ProcessingFeedback: Equatable, Sendable {
 
     public var accessibilityLabel: String {
         switch self {
-        case .finalizingRecognition, .rewriting: "正在处理"
+        case .finalizingRecognition: "正在处理"
+        case .rewriting: "正在改写"
         case .completedRewrite, .completedVerbatim: "输入完成"
         case .completedWithOriginal: "改写不可用，已输入原声"
         case .manualPaste: "结果已复制，请手动粘贴"

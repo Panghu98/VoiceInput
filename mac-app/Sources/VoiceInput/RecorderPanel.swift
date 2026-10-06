@@ -94,7 +94,7 @@ struct RecorderPanel: View {
         .onExitCommand { model.handleEscape() }
         .onChange(of: model.recorderState) { _, state in
             if state != .idle { lastCapsuleState = capsuleState }
-            if state == .completed && !usesStateCapsule { model.completionFeedbackDidAppear() }
+            if state == .completed && !usesStateCapsule { model.recorderFeedbackDidAppear(.completed) }
         }
     }
 
@@ -105,7 +105,8 @@ struct RecorderPanel: View {
                     FluidRecorderCard(state: capsuleState ?? model.recorderState, transcript: model.liveTranscript,
                                       levels: model.audioLevels, time: formattedTime,
                                       reduceMotion: accessibilityReduceMotion,
-                                      onCompletionPresented: { model.completionFeedbackDidAppear() })
+                                      processingTitle: model.processingFeedback.title,
+                                      onFeedbackPresented: { model.recorderFeedbackDidAppear($0) })
                 } else {
                     detailedOverlay
                 }
@@ -142,9 +143,9 @@ struct RecorderPanel: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 13)
-        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.compactHeight)
-        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.compactCornerRadius) }
-        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.compactCornerRadius, style: .continuous))
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.detailedHeight)
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.detailedCornerRadius) }
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.detailedCornerRadius, style: .continuous))
         .offset(y: 2)
         .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height, alignment: .top)
         .help(hint)

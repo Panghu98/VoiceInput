@@ -297,7 +297,7 @@ tests.check(
 )
 tests.check(
     ProcessingFeedback.finalizingRecognition.title == "正在处理"
-        && ProcessingFeedback.rewriting.title == "正在处理"
+        && ProcessingFeedback.rewriting.title == "正在改写"
         && ProcessingFeedback.finalizingRecognition.detail.isEmpty
         && ProcessingFeedback.completedRewrite.title == "输入完成"
         && ProcessingFeedback.completedVerbatim.title == "输入完成"
@@ -314,8 +314,8 @@ tests.check(
     ProcessingFeedback.finalizingRecognition.overlayStyle == .compactLoading
         && ProcessingFeedback.rewriting.overlayStyle == .compactLoading
         && ProcessingFeedback.finalizingRecognition.accessibilityLabel == "正在处理"
-        && ProcessingFeedback.rewriting.accessibilityLabel == "正在处理",
-    "UT-078 处理阶段统一使用同壳 Loading、可见文案与通用辅助功能标签"
+        && ProcessingFeedback.rewriting.accessibilityLabel == "正在改写",
+    "UT-078 处理阶段共用外壳，改写阶段有准确可见文案与辅助功能标签"
 )
 tests.check(
     ProcessingFeedback.completedRewrite.overlayStyle == .compactSuccess
@@ -326,7 +326,7 @@ tests.check(
 )
 tests.check(
     ProcessingFeedback.finalizingRecognition.title == "正在处理"
-        && ProcessingFeedback.rewriting.title == "正在处理"
+        && ProcessingFeedback.rewriting.title == "正在改写"
         && ProcessingFeedback.completedRewrite.title == "输入完成"
         && ProcessingFeedback.completedVerbatim.title == "输入完成"
         && ProcessingFeedback.finalizingRecognition.detail.isEmpty

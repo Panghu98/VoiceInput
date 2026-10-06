@@ -887,10 +887,16 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         if !completionSoundPlayer.play() { showFeedback("提示音暂时无法播放") }
     }
 
-    func completionFeedbackDidAppear() {
+    func recorderFeedbackDidAppear(_ state: RecorderUIState) {
         guard qaRecorderPreviewState == nil,
-              recorderState == .completed, completionSoundGate.consume() else { return }
-        _ = completionSoundPlayer.play()
+              recorderState == state,
+              state == .completed || state == .cancelled,
+              completionFeedbackTask == nil else { return }
+        // Input was already delivered in completeRecording. This timer only hides feedback.
+        scheduleFeedbackDismissal(for: state)
+        if state == .completed, completionSoundGate.consume() {
+            _ = completionSoundPlayer.play()
+        }
     }
 
     func selectHistoryEntry(_ id: UUID) {
@@ -1354,12 +1360,6 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         diagnosticLog.write(.info, component: "recorder", event: "recording.cancelled")
         _ = shortcutMachine.cancel()
         recorderState = .cancelled
-        completionFeedbackTask = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .seconds(1.05)) } catch { return }
-            guard let self, self.recorderState == .cancelled else { return }
-            self.recorderState = .idle
-            self.completionFeedbackTask = nil
-        }
     }
 
     func saveShortcut(_ configuration: ShortcutConfiguration) {
@@ -1961,6 +1961,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             target = nil
         }
         capturedTextInputTarget = nil
+        // Never wait for the success animation: write first, then publish feedback.
         let insertionOutcome = textInputClient.insert(finalText, into: target)
         let processingDurationMilliseconds = finishProcessingMeasurement()
         if let rewriteResult, productPreferences.grammarValidationEnabled {
@@ -2004,7 +2005,6 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         recorderStatusMessage = processingFeedback.title
         completionSoundGate.prepare(outcome: insertionOutcome, enabled: productPreferences.completionSoundEnabled)
         recorderState = .completed
-        scheduleCompletionFeedbackDismissal()
         if productPreferences.historyEnabled && !persisted {
             showFeedback("历史保存失败，本次会话仍可查看")
         }
@@ -2504,15 +2504,15 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         processingFeedback = .finalizingRecognition
     }
 
-    private func scheduleCompletionFeedbackDismissal() {
+    private func scheduleFeedbackDismissal(for state: RecorderUIState) {
         completionFeedbackTask?.cancel()
         completionFeedbackTask = Task { @MainActor [weak self] in
             do {
-                try await Task.sleep(for: .seconds(1.55))
+                try await Task.sleep(for: .seconds(state == .completed ? 1.2 : 0.5))
             } catch {
                 return
             }
-            guard let self, self.recorderState == .completed else { return }
+            guard let self, self.recorderState == state else { return }
             self.completionSoundGate.cancel()
             self.recorderState = .idle
             self.liveTranscript = ""

@@ -28,9 +28,9 @@ struct MicrophoneErrorCard: View {
                 .accessibilityHint(canRetry ? "重新检查麦克风并开始录音" : retryHint)
         }
         .padding(.horizontal, 13)
-        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.compactHeight)
-        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.compactCornerRadius, style: .continuous))
-        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.compactCornerRadius) }
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.detailedHeight)
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.detailedCornerRadius, style: .continuous))
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.detailedCornerRadius) }
         .offset(y: 2)
         .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height, alignment: .top)
         .help("请检查设备连接。\(retryHint)")
