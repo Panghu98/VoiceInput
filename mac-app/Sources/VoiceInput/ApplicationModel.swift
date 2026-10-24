@@ -346,7 +346,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             selectedUID: loadedPreferences.microphoneDeviceUID,
             selectedName: loadedPreferences.microphoneDeviceName,
             recorder: recorder,
-            hasPermission: { microphoneClient.currentState() == .authorized }
+            hasPermission: { microphoneClient.currentState() == .authorized },
+            onDiagnostic: { event, metadata in
+                diagnosticLog.write(.info, component: "recorder", event: event, metadata: metadata)
+            }
         )
         draftRewritePrompt = loadedPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText
         let persistedHistory = LegacySyntheticHistoryPolicy.visibleEntries((try? historyStore.load()) ?? [])

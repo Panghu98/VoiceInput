@@ -9,5 +9,6 @@ swiftc -emit-library -emit-module -module-name VoiceInputCore \
 swiftc -I "$test_dir" -L "$test_dir" -lVoiceInputCore -Xlinker -rpath -Xlinker "$test_dir" \
   "$app_root/Sources/VoiceInput/MicrophoneDevices.swift" \
   "$app_root/Sources/VoiceInput/MicrophoneSettingsModel.swift" \
+  "$app_root/Sources/VoiceInput/HostedWindowCloseObserver.swift" \
   "$app_root/scripts/test-microphone-settings.swift" -o "$test_dir/check"
 "$test_dir/check"

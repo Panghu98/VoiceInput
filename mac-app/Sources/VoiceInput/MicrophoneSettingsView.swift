@@ -47,7 +47,7 @@ struct MicrophoneSettingsView: View {
                 Spacer(minLength: 0)
                 if permission == .authorized {
                     Button(microphone.isDetecting ? "停止检测" : "检测麦克风") {
-                        if microphone.isDetecting { microphone.stopDetection() }
+                        if microphone.isDetecting { microphone.stopDetection(reason: .button) }
                         else { microphone.startDetection() }
                     }
                     .disabled(microphone.isRecordingBusy || (!microphone.isDetecting && microphone.currentDevice == nil))
@@ -59,9 +59,9 @@ struct MicrophoneSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { microphone.beginMonitoring() }
-        .onDisappear { microphone.endMonitoring() }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { _ in
-            microphone.endMonitoring()
-        }
+        .onDisappear { microphone.endMonitoring(reason: .pageDisappear) }
+        .background(HostedWindowCloseObserver {
+            microphone.endMonitoring(reason: .windowClose)
+        })
     }
 }

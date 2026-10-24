@@ -26,7 +26,8 @@ final class AudioRecorder: MicrophoneDetecting {
         )
     }
 
-    func stop(completion: (() -> Void)? = nil) {
+    func stop(caller: StaticString = #function, completion: (() -> Void)? = nil) {
+        RecorderDiagnostics.write("capture.stop_requested", ["caller": String(describing: caller)])
         lifecycle.stop(completion: completion)
     }
 
@@ -88,6 +89,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         let input = engine.inputNode
         guard let unit = input.audioUnit else { throw MicrophoneDeviceError.routingFailed }
         try MicrophoneDevices.select(device, on: unit)
+        capture.log("capture.io_selected", Self.ioMetadata(unit))
         // Bind the device before observing external route changes or reading its format.
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
@@ -131,6 +133,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
                 }
                 capture.log("capture.first_hardware_buffer", metadata)
             },
+            onDiagnostic: { event, metadata in capture.log(event, metadata) },
             onPCM: { data, rms in
                 capture.recordSignal(rms: rms)
                 // Lifecycle admits these callbacks, including accepted tail frames
@@ -173,6 +176,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         try capture.checkConfiguration()
         try engine.start()
         try capture.markStarted()
+        capture.log("capture.io_started", Self.ioMetadata(unit))
         // A route change during start may already have stopped the new engine.
         if !engine.isRunning, capture.claimFailure() {
             failureHandler?(AudioRecorderStartupError.configurationChanged)
@@ -190,9 +194,39 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         // stopAndDrain waits for the final realtime copy and all conversion
         // callbacks. Keep both sink and bridge alive through this barrier.
         bridge?.stopAndDrain()
+        if let engine {
+            RecorderDiagnostics.write("capture.stopped", ["engine_running": String(engine.isRunning)])
+        }
         sink = nil
         bridge = nil
         engine = nil
+    }
+
+    /// Query only the existing input unit; accessing outputNode would create it.
+    /// Unsupported properties stay diagnostic failures and cannot fail capture.
+    private static func ioMetadata(_ unit: AudioUnit) -> [String: String] {
+        var values: [String: String] = [:]
+        // SDK imports this as nonoptional, but its documented result may be NULL.
+        let component: AudioComponent? = AudioComponentInstanceGetComponent(unit)
+        if let component {
+            var description = AudioComponentDescription()
+            let status = AudioComponentGetDescription(component, &description)
+            values["component_status"] = String(status)
+            if status == noErr { values["component_subtype"] = String(description.componentSubType) }
+        } else {
+            values["component_status"] = String(kAudio_ParamError)
+        }
+        for (name, scope, element) in [("input", kAudioUnitScope_Input, AudioUnitElement(1)),
+                                        ("output", kAudioUnitScope_Output, AudioUnitElement(0))] {
+            var enabled: UInt32 = 0
+            var size = UInt32(MemoryLayout<UInt32>.size)
+            let status = AudioUnitGetProperty(unit, kAudioOutputUnitProperty_EnableIO, scope, element, &enabled, &size)
+            values[name + "_enable_status"] = String(status)
+            if status == noErr, size == MemoryLayout<UInt32>.size {
+                values[name + "_enabled"] = String(enabled)
+            }
+        }
+        return values
     }
 
 }

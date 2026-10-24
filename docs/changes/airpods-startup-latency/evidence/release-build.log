@@ -1,0 +1,17 @@
+Signing mode: local
+Signing identity: VoiceInput Local Code Signing
+Generated: /Users/panghu/work/voice-input-fix-airpods-latency/mac-app/Resources/VoiceInputIcon.png
+Generated: /Users/panghu/work/voice-input-fix-airpods-latency/mac-app/Resources/VoiceInput.icns
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[1/5] Write swift-version--1AB21518FC5DEDBE.txt
+[2/5] Compiling VoiceInputAudioRing VoiceInputAudioRing.c
+[4/6] Compiling VoiceInput AppModels.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking VoiceInput
+Build of product 'VoiceInput' complete! (20.84s)
+/Users/panghu/work/voice-input-fix-airpods-latency/mac-app/dist/.VoiceInput.app.tmp: replacing existing signature
+/Users/panghu/work/voice-input-fix-airpods-latency/mac-app/dist/VoiceInput.app/Contents/Info.plist: OK
+Built: /Users/panghu/work/voice-input-fix-airpods-latency/mac-app/dist/VoiceInput.app
+Bundle size: 4672 KB

@@ -1,0 +1,9 @@
+{
+  "case": "API-003",
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-microphone-devices.sh"
+  ],
+  "exit_code": 0,
+  "duration_s": 2.128
+}

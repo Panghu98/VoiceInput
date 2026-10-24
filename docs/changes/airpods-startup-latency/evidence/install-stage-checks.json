@@ -1,0 +1,22 @@
+[
+  {
+    "name": "install-stage",
+    "command": [
+      "ditto",
+      "/Users/panghu/work/voice-input-fix-airpods-latency/mac-app/dist/VoiceInput.app",
+      "/Applications/.VoiceInput-update-0.1.58.noindex/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.005
+  },
+  {
+    "name": "install-stage-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-update-0.1.58.noindex/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.105
+  }
+]

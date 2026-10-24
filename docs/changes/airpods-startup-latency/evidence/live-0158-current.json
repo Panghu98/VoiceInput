@@ -1,0 +1,443 @@
+{
+  "action": "collect",
+  "asr_event_count": 0,
+  "bytes_scanned": 10913,
+  "collected_at": "2026-10-24T14:05:08.954+00:00",
+  "discarded_recorder_field_count": 0,
+  "end_offset": 772583,
+  "event_count": 88,
+  "file_identity": {
+    "birthtime_ns": 1791602209955027456,
+    "device": 16777232,
+    "inode": 3765413
+  },
+  "no_asr_events_observed": true,
+  "ok": true,
+  "other_event_count": 43,
+  "recorder_event_count": 45,
+  "recorder_event_counts": {
+    "capture.bridge_prepared": 4,
+    "capture.engine_created": 4,
+    "capture.engine_started": 3,
+    "capture.first_hardware_buffer": 3,
+    "capture.first_pcm": 3,
+    "capture.format_read": 4,
+    "capture.graph_connected": 4,
+    "capture.input_resolved": 4,
+    "capture.io_selected": 4,
+    "capture.io_started": 4,
+    "capture.prepared": 4,
+    "capture.stopped": 4
+  },
+  "records": [
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 2
+      },
+      "timestamp": "2026-10-24T14:00:07.239Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 101,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:00:07.338Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 101
+      },
+      "timestamp": "2026-10-24T14:00:07.338Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 103
+      },
+      "timestamp": "2026-10-24T14:00:07.340Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 103
+      },
+      "timestamp": "2026-10-24T14:00:07.341Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 106
+      },
+      "timestamp": "2026-10-24T14:00:07.343Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 108
+      },
+      "timestamp": "2026-10-24T14:00:07.345Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 178,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:00:07.415Z"
+    },
+    {
+      "event": "capture.engine_started",
+      "metadata": {
+        "attempt": 1,
+        "elapsed_ms": 178,
+        "generation": 1
+      },
+      "timestamp": "2026-10-24T14:00:07.415Z"
+    },
+    {
+      "event": "capture.first_hardware_buffer",
+      "metadata": {
+        "buffer_ms": 10.67,
+        "callback_to_worker_ms": 1.8,
+        "capture_to_callback_ms": 12.56,
+        "channels": 1,
+        "common_format": 1,
+        "elapsed_ms": 190,
+        "frames": 512,
+        "sample_rate": 48000.0
+      },
+      "timestamp": "2026-10-24T14:00:07.428Z"
+    },
+    {
+      "event": "capture.first_pcm",
+      "metadata": {
+        "attempt": 1,
+        "bytes": 330,
+        "elapsed_ms": 191,
+        "generation": 1
+      },
+      "timestamp": "2026-10-24T14:00:07.428Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:00:07.941Z"
+    },
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 0
+      },
+      "timestamp": "2026-10-24T14:00:50.535Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 152,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:00:50.688Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 152
+      },
+      "timestamp": "2026-10-24T14:00:50.689Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 155
+      },
+      "timestamp": "2026-10-24T14:00:50.690Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 155
+      },
+      "timestamp": "2026-10-24T14:00:50.691Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 157
+      },
+      "timestamp": "2026-10-24T14:00:50.693Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 160
+      },
+      "timestamp": "2026-10-24T14:00:50.695Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 244,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:00:50.780Z"
+    },
+    {
+      "event": "capture.engine_started",
+      "metadata": {
+        "attempt": 1,
+        "elapsed_ms": 245,
+        "generation": 3
+      },
+      "timestamp": "2026-10-24T14:00:50.781Z"
+    },
+    {
+      "event": "capture.first_hardware_buffer",
+      "metadata": {
+        "buffer_ms": 10.67,
+        "callback_to_worker_ms": 0.65,
+        "capture_to_callback_ms": 11.33,
+        "channels": 1,
+        "common_format": 1,
+        "elapsed_ms": 252,
+        "frames": 512,
+        "sample_rate": 48000.0
+      },
+      "timestamp": "2026-10-24T14:00:50.788Z"
+    },
+    {
+      "event": "capture.first_pcm",
+      "metadata": {
+        "attempt": 1,
+        "bytes": 330,
+        "elapsed_ms": 253,
+        "generation": 3
+      },
+      "timestamp": "2026-10-24T14:00:50.788Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:00:51.229Z"
+    },
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 0
+      },
+      "timestamp": "2026-10-24T14:02:25.167Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 185,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:02:25.353Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 185
+      },
+      "timestamp": "2026-10-24T14:02:25.353Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 187
+      },
+      "timestamp": "2026-10-24T14:02:25.355Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 187
+      },
+      "timestamp": "2026-10-24T14:02:25.355Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 190
+      },
+      "timestamp": "2026-10-24T14:02:25.357Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 192
+      },
+      "timestamp": "2026-10-24T14:02:25.359Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 246,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:02:25.414Z"
+    },
+    {
+      "event": "capture.engine_started",
+      "metadata": {
+        "attempt": 1,
+        "elapsed_ms": 247,
+        "generation": 5
+      },
+      "timestamp": "2026-10-24T14:02:25.414Z"
+    },
+    {
+      "event": "capture.first_hardware_buffer",
+      "metadata": {
+        "buffer_ms": 10.67,
+        "callback_to_worker_ms": 1.15,
+        "capture_to_callback_ms": 11.28,
+        "channels": 1,
+        "common_format": 1,
+        "elapsed_ms": 256,
+        "frames": 512,
+        "sample_rate": 48000.0
+      },
+      "timestamp": "2026-10-24T14:02:25.424Z"
+    },
+    {
+      "event": "capture.first_pcm",
+      "metadata": {
+        "attempt": 1,
+        "bytes": 330,
+        "elapsed_ms": 257,
+        "generation": 5
+      },
+      "timestamp": "2026-10-24T14:02:25.424Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:02:25.865Z"
+    },
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 0
+      },
+      "timestamp": "2026-10-24T14:05:03.775Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 185,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:05:03.961Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 185
+      },
+      "timestamp": "2026-10-24T14:05:03.961Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 187
+      },
+      "timestamp": "2026-10-24T14:05:03.963Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 188
+      },
+      "timestamp": "2026-10-24T14:05:03.963Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 190
+      },
+      "timestamp": "2026-10-24T14:05:03.965Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 192
+      },
+      "timestamp": "2026-10-24T14:05:03.968Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 249,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:05:04.025Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:05:04.037Z"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Only events in this log byte interval; absence is not a network capture.",
+  "start_offset": 761670,
+  "watched_asr_event_counts": {
+    "audio.first_appended": 0,
+    "audio.first_send_completed": 0,
+    "audio.first_send_started": 0,
+    "session.starting": 0,
+    "transcript.first_nonempty": 0
+  }
+}

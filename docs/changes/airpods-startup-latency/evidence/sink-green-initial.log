@@ -1,0 +1,17 @@
+PASS RING-001 empty and 20000 wraps preserve every stereo sample
+PASS RING-002 overflow/oversized input fail; closed input rejects late frames
+PASS RING-003 simultaneous producer/consumer preserve 800000 ordered samples
+3/3 passed; preallocated synthetic memory only
+PASS RING-001 empty and 20000 wraps preserve every stereo sample
+PASS RING-002 overflow/oversized input fail; closed input rejects late frames
+PASS RING-003 simultaneous producer/consumer preserve 800000 ordered samples
+3/3 passed; preallocated synthetic memory only
+PASS SINK-001 5ms hardware blocks deliver first PCM without accumulation (0.010s)
+PASS SINK-002 10ms hardware blocks deliver first PCM without accumulation (0.005s)
+PASS SINK-003 20ms hardware blocks deliver first PCM without accumulation (0.006s)
+PASS SINK-004 shutdown drains all accepted audio and rejects late callbacks (0.000s)
+PASS SINK-005 a full ring fails explicitly without overwriting captured audio (0.000s)
+PASS SINK-006 a changed buffer layout fails explicitly (0.000s)
+FAIL SINK-007 UT-001 静音后原始与转换信号相差至多一块，诊断不改变 PCM: failed("diagnostics changed PCM bytes, order, or tail")
+PASS SINK-008 UT-001 全静音不误报信号，PCM 与尾帧完整 (0.000s)
+7/8 passed; synthesized buffers only, no audio hardware or network

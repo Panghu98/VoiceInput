@@ -9,6 +9,13 @@ protocol MicrophoneDetecting: AnyObject {
     func stopDetection()
 }
 
+enum MicrophoneDetectionStopReason: String {
+    case button, timeout, busy, selection, error
+    case deviceChange = "device_change"
+    case pageDisappear = "page_disappear"
+    case windowClose = "window_close"
+}
+
 /// Like ApplicationModel, UI mutations and recorder callbacks run on the main queue.
 final class MicrophoneSettingsModel: ObservableObject {
     @Published private(set) var snapshot = MicrophoneDeviceSnapshot()
@@ -20,13 +27,14 @@ final class MicrophoneSettingsModel: ObservableObject {
     @Published private(set) var level = 0.0
     @Published private(set) var detectionMessage = "仅检测输入音量，不上传或保存音频。"
     @Published var isRecordingBusy = false {
-        didSet { if isRecordingBusy { stopDetection() } }
+        didSet { if isRecordingBusy { stopDetection(reason: .busy) } }
     }
     var onSelectionChanged: ((String?, String?) -> Void)?
     private let recorder: MicrophoneDetecting
     private let readDevices: () throws -> MicrophoneDeviceSnapshot
     private let hasPermission: () -> Bool
     private let detectionDuration: TimeInterval
+    private let onDiagnostic: (String, [String: String]) -> Void
     private let deviceQueue = DispatchQueue(label: "com.panghu.voiceinput.microphone-devices")
     private var monitorTimer: Timer?
     private var monitorID: UUID?
@@ -38,13 +46,15 @@ final class MicrophoneSettingsModel: ObservableObject {
     init(selectedUID: String?, selectedName: String?, recorder: MicrophoneDetecting,
          hasPermission: @escaping () -> Bool,
          readDevices: @escaping () throws -> MicrophoneDeviceSnapshot = MicrophoneDevices.snapshot,
-         detectionDuration: TimeInterval = 10) {
+         detectionDuration: TimeInterval = 10,
+         onDiagnostic: @escaping (String, [String: String]) -> Void = { _, _ in }) {
         self.selectedUID = selectedUID
         self.selectedName = selectedName
         self.recorder = recorder
         self.hasPermission = hasPermission
         self.readDevices = readDevices
         self.detectionDuration = detectionDuration
+        self.onDiagnostic = onDiagnostic
     }
 
     var currentDevice: MicrophoneDevice? { snapshot.resolve(selectedUID) }
@@ -67,11 +77,11 @@ final class MicrophoneSettingsModel: ObservableObject {
         monitorTimer = timer
     }
 
-    func endMonitoring() {
+    func endMonitoring(reason: MicrophoneDetectionStopReason = .pageDisappear) {
         monitorTimer?.invalidate()
         monitorTimer = nil
         monitorID = nil
-        stopDetection()
+        stopDetection(reason: reason)
     }
 
     private func refreshDevices() {
@@ -97,7 +107,7 @@ final class MicrophoneSettingsModel: ObservableObject {
                     if self.isDetecting, self.currentDevice == nil {
                         self.failDetection(MicrophoneDeviceError.disconnected)
                     } else if self.isDetecting, previousDevice?.audioDeviceID != self.currentDevice?.audioDeviceID {
-                        self.stopDetection()
+                        self.stopDetection(reason: .deviceChange)
                         self.detectionMessage = "麦克风连接已变化，请重新检测"
                     }
                 case .failure(let error):
@@ -112,7 +122,7 @@ final class MicrophoneSettingsModel: ObservableObject {
     func select(_ uid: String?) {
         guard !isRecordingBusy, selectedUID != uid,
               uid == nil || snapshot.devices.contains(where: { $0.id == uid }) else { return }
-        stopDetection()
+        stopDetection(reason: .selection)
         selectedUID = uid
         selectedName = uid.flatMap { snapshot.resolve($0)?.name }
         detectionMessage = "仅检测输入音量，不上传或保存音频。"
@@ -152,17 +162,18 @@ final class MicrophoneSettingsModel: ObservableObject {
         })
         let timeout = DispatchWorkItem { [weak self] in
             guard self?.sessionID == id else { return }
-            self?.stopDetection()
+            self?.stopDetection(reason: .timeout)
         }
         self.timeout = timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + detectionDuration, execute: timeout)
     }
 
-    func stopDetection() {
+    func stopDetection(reason: MicrophoneDetectionStopReason = .button) {
         guard sessionID != nil else { return }
         sessionID = nil
         timeout?.cancel()
         timeout = nil
+        onDiagnostic("microphone.detection_stopped", ["reason": reason.rawValue])
         recorder.stopDetection()
         isDetecting = false
         level = 0
@@ -170,7 +181,7 @@ final class MicrophoneSettingsModel: ObservableObject {
     }
 
     private func failDetection(_ error: Error) {
-        stopDetection()
+        stopDetection(reason: .error)
         detectionMessage = "无法获取音频。\(error.localizedDescription)"
     }
 

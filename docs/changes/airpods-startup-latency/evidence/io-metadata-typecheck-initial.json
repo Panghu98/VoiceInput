@@ -1,0 +1,10 @@
+{
+  "command": [
+    "swiftc",
+    "-typecheck",
+    "-"
+  ],
+  "exit_status": 1,
+  "elapsed_seconds": 0.152,
+  "scope": "静态类型检查现有 AudioUnit 属性读取函数；未执行音频 API"
+}

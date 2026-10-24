@@ -1,0 +1,10 @@
+{
+  "command": [
+    "swiftc",
+    "-typecheck",
+    "-"
+  ],
+  "exit_status": 0,
+  "elapsed_seconds": 0.275,
+  "scope": "静态类型检查；未执行音频 API"
+}

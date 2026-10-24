@@ -1,0 +1,12 @@
+Archive:  mac-app/dist/VoiceInput-0.1.59-arm64-20261024.zip
+    testing: VoiceInput.app/          OK
+    testing: VoiceInput.app/Contents/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/CodeResources   OK
+    testing: VoiceInput.app/Contents/MacOS/   OK
+    testing: VoiceInput.app/Contents/MacOS/VoiceInput   OK
+    testing: VoiceInput.app/Contents/Resources/   OK
+    testing: VoiceInput.app/Contents/Resources/Completion.wav   OK
+    testing: VoiceInput.app/Contents/Resources/VoiceInput.icns   OK
+    testing: VoiceInput.app/Contents/Info.plist   OK
+No errors detected in compressed data of mac-app/dist/VoiceInput-0.1.59-arm64-20261024.zip.

@@ -1,0 +1,68 @@
+[
+  {
+    "name": "zip-create",
+    "command": [
+      "ditto",
+      "-c",
+      "-k",
+      "--sequesterRsrc",
+      "--keepParent",
+      "mac-app/dist/VoiceInput.app",
+      "mac-app/dist/VoiceInput-0.1.59-arm64-20261024.zip"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.079
+  },
+  {
+    "name": "zip-integrity",
+    "command": [
+      "unzip",
+      "-t",
+      "mac-app/dist/VoiceInput-0.1.59-arm64-20261024.zip"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.024
+  },
+  {
+    "name": "zip-extract",
+    "command": [
+      "ditto",
+      "-x",
+      "-k",
+      "mac-app/dist/VoiceInput-0.1.59-arm64-20261024.zip",
+      "mac-app/.release-check.noindex/0.1.59"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.009
+  },
+  {
+    "name": "zip-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "mac-app/.release-check.noindex/0.1.59/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.109
+  },
+  {
+    "name": "install-stage",
+    "command": [
+      "ditto",
+      "mac-app/dist/VoiceInput.app",
+      "/Applications/.VoiceInput-update-0.1.59.noindex/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.005
+  },
+  {
+    "name": "install-stage-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-update-0.1.59.noindex/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.115
+  }
+]

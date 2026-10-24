@@ -1,0 +1,382 @@
+{
+  "action": "collect",
+  "asr_event_count": 0,
+  "bytes_scanned": 5951,
+  "collected_at": "2026-10-24T14:13:03.038+00:00",
+  "discarded_recorder_field_count": 0,
+  "end_offset": 781683,
+  "event_count": 47,
+  "file_identity": {
+    "birthtime_ns": 1791602209955027456,
+    "device": 16777232,
+    "inode": 3765413
+  },
+  "no_asr_events_observed": true,
+  "ok": true,
+  "other_event_count": 11,
+  "recorder_event_count": 36,
+  "recorder_event_counts": {
+    "capture.bridge_prepared": 2,
+    "capture.engine_created": 2,
+    "capture.engine_started": 2,
+    "capture.first_converted_signal": 2,
+    "capture.first_hardware_buffer": 2,
+    "capture.first_hardware_nonzero": 2,
+    "capture.first_hardware_signal": 2,
+    "capture.first_pcm": 2,
+    "capture.first_signal": 2,
+    "capture.format_read": 2,
+    "capture.graph_connected": 2,
+    "capture.input_resolved": 2,
+    "capture.io_selected": 2,
+    "capture.io_started": 2,
+    "capture.prepared": 2,
+    "capture.stop_requested": 2,
+    "capture.stopped": 2,
+    "microphone.detection_stopped": 2
+  },
+  "records": [
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 0
+      },
+      "timestamp": "2026-10-24T14:11:30.081Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 220,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:11:30.300Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 220
+      },
+      "timestamp": "2026-10-24T14:11:30.300Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 223
+      },
+      "timestamp": "2026-10-24T14:11:30.303Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 223
+      },
+      "timestamp": "2026-10-24T14:11:30.303Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 227
+      },
+      "timestamp": "2026-10-24T14:11:30.307Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 229
+      },
+      "timestamp": "2026-10-24T14:11:30.309Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 299,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:11:30.379Z"
+    },
+    {
+      "event": "capture.engine_started",
+      "metadata": {
+        "attempt": 1,
+        "elapsed_ms": 300,
+        "generation": 1
+      },
+      "timestamp": "2026-10-24T14:11:30.380Z"
+    },
+    {
+      "event": "capture.first_hardware_buffer",
+      "metadata": {
+        "buffer_ms": 10.67,
+        "callback_to_worker_ms": 1.19,
+        "capture_to_callback_ms": 12.19,
+        "channels": 1,
+        "common_format": 1,
+        "elapsed_ms": 311,
+        "frames": 512,
+        "sample_rate": 48000.0
+      },
+      "timestamp": "2026-10-24T14:11:30.391Z"
+    },
+    {
+      "event": "capture.first_pcm",
+      "metadata": {
+        "attempt": 1,
+        "bytes": 330,
+        "elapsed_ms": 312,
+        "generation": 1
+      },
+      "timestamp": "2026-10-24T14:11:30.392Z"
+    },
+    {
+      "event": "capture.first_hardware_nonzero",
+      "metadata": {
+        "callback_to_worker_ms": 1.27,
+        "capture_to_callback_ms": 10.83,
+        "elapsed_ms": 1771,
+        "hardware_blocks": 138,
+        "hardware_frames": 70656,
+        "zero_blocks": 137
+      },
+      "timestamp": "2026-10-24T14:11:31.852Z"
+    },
+    {
+      "event": "capture.first_hardware_signal",
+      "metadata": {
+        "callback_to_worker_ms": 1.11,
+        "capture_to_callback_ms": 12.24,
+        "elapsed_ms": 1783,
+        "hardware_blocks": 139,
+        "hardware_frames": 71168,
+        "zero_blocks": 137
+      },
+      "timestamp": "2026-10-24T14:11:31.863Z"
+    },
+    {
+      "event": "capture.first_converted_signal",
+      "metadata": {
+        "callback_to_worker_ms": 1.18,
+        "capture_to_callback_ms": 12.24,
+        "elapsed_ms": 1783,
+        "hardware_blocks": 139,
+        "hardware_frames": 71168,
+        "is_tail": false,
+        "zero_blocks": 137
+      },
+      "timestamp": "2026-10-24T14:11:31.864Z"
+    },
+    {
+      "event": "capture.first_signal",
+      "metadata": {
+        "elapsed_ms": 1783
+      },
+      "timestamp": "2026-10-24T14:11:31.865Z"
+    },
+    {
+      "event": "microphone.detection_stopped",
+      "metadata": {
+        "reason": "timeout"
+      },
+      "timestamp": "2026-10-24T14:11:40.080Z"
+    },
+    {
+      "event": "capture.stop_requested",
+      "metadata": {
+        "caller": "stopDetection()"
+      },
+      "timestamp": "2026-10-24T14:11:40.081Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:11:40.087Z"
+    },
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 0
+      },
+      "timestamp": "2026-10-24T14:12:56.646Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 191,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:12:56.837Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 191
+      },
+      "timestamp": "2026-10-24T14:12:56.837Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 193
+      },
+      "timestamp": "2026-10-24T14:12:56.839Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 193
+      },
+      "timestamp": "2026-10-24T14:12:56.840Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 196
+      },
+      "timestamp": "2026-10-24T14:12:56.842Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 199
+      },
+      "timestamp": "2026-10-24T14:12:56.845Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 251,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:12:56.897Z"
+    },
+    {
+      "event": "capture.engine_started",
+      "metadata": {
+        "attempt": 1,
+        "elapsed_ms": 251,
+        "generation": 3
+      },
+      "timestamp": "2026-10-24T14:12:56.897Z"
+    },
+    {
+      "event": "capture.first_hardware_buffer",
+      "metadata": {
+        "buffer_ms": 10.67,
+        "callback_to_worker_ms": 0.43,
+        "capture_to_callback_ms": 11.29,
+        "channels": 1,
+        "common_format": 1,
+        "elapsed_ms": 259,
+        "frames": 512,
+        "sample_rate": 48000.0
+      },
+      "timestamp": "2026-10-24T14:12:56.905Z"
+    },
+    {
+      "event": "capture.first_pcm",
+      "metadata": {
+        "attempt": 1,
+        "bytes": 330,
+        "elapsed_ms": 260,
+        "generation": 3
+      },
+      "timestamp": "2026-10-24T14:12:56.905Z"
+    },
+    {
+      "event": "capture.first_hardware_nonzero",
+      "metadata": {
+        "callback_to_worker_ms": 2.13,
+        "capture_to_callback_ms": 12.22,
+        "elapsed_ms": 1819,
+        "hardware_blocks": 147,
+        "hardware_frames": 75264,
+        "zero_blocks": 146
+      },
+      "timestamp": "2026-10-24T14:12:58.465Z"
+    },
+    {
+      "event": "capture.first_hardware_signal",
+      "metadata": {
+        "callback_to_worker_ms": 0.54,
+        "capture_to_callback_ms": 10.84,
+        "elapsed_ms": 1827,
+        "hardware_blocks": 148,
+        "hardware_frames": 75776,
+        "zero_blocks": 146
+      },
+      "timestamp": "2026-10-24T14:12:58.473Z"
+    },
+    {
+      "event": "capture.first_converted_signal",
+      "metadata": {
+        "callback_to_worker_ms": 1.35,
+        "capture_to_callback_ms": 10.83,
+        "elapsed_ms": 2329,
+        "hardware_blocks": 195,
+        "hardware_frames": 99840,
+        "is_tail": false,
+        "zero_blocks": 146
+      },
+      "timestamp": "2026-10-24T14:12:58.975Z"
+    },
+    {
+      "event": "capture.first_signal",
+      "metadata": {
+        "elapsed_ms": 2329
+      },
+      "timestamp": "2026-10-24T14:12:58.976Z"
+    },
+    {
+      "event": "microphone.detection_stopped",
+      "metadata": {
+        "reason": "page_disappear"
+      },
+      "timestamp": "2026-10-24T14:12:59.597Z"
+    },
+    {
+      "event": "capture.stop_requested",
+      "metadata": {
+        "caller": "stopDetection()"
+      },
+      "timestamp": "2026-10-24T14:12:59.597Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:12:59.609Z"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Only events in this log byte interval; absence is not a network capture.",
+  "start_offset": 775732,
+  "watched_asr_event_counts": {
+    "audio.first_appended": 0,
+    "audio.first_send_completed": 0,
+    "audio.first_send_started": 0,
+    "session.starting": 0,
+    "transcript.first_nonempty": 0
+  }
+}
