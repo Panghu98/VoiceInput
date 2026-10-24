@@ -1,0 +1,80 @@
+{
+  "source_worktree": "/Users/panghu/work/voice-input-fix-hyperx",
+  "ancestor": "c21999fe055f1197dc1b6700beb29190dfa34953",
+  "installed_version": "0.1.57 (57)",
+  "installed_binary_sha256": "d1f4df3afa44cdfabcd44dd2c5bcf4e9719d60f077430ec1cc098badb861e37c",
+  "files": [
+    {
+      "path": "mac-app/Resources/Info.plist",
+      "sha256": "b0bc98fdb150125d8a6900e7a733cb03658ad88474f2024bee796fbdcd7b06b6"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ApplicationModel.swift",
+      "sha256": "5b752bff8e9ab207b1d14e9a02709637140c079c7cd85103e82b84b1ffcf0ff0"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/AudioRecorder.swift",
+      "sha256": "82596262e3b4e69d0e1388b69978b1d932adb4e95087f05bc777e4dc3b4d2836"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneDevices.swift",
+      "sha256": "b437c15eac450d6e1c133ae91948a5dd281a72cb7d62af78a54356f435a5cba0"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneSettingsModel.swift",
+      "sha256": "7099c448c5033d3bd151e23b3b5b24a5246bf70cc33d2cdc012b373c35d43fab"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneSettingsView.swift",
+      "sha256": "b1bfeae4a2826e032128767819e7df8a82dfda11077626c73331c4ae8ebd5557"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+      "sha256": "c5e4db7d65631b3b95eda64ff393aab37ec909b60c7caa761c4bb047c42233fd"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SettingsView.swift",
+      "sha256": "74b5a3b314eae8001a55a27c6706f962eb0e98f8ef14e83d9e96e5e160e4534d"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/MicrophoneSelection.swift",
+      "sha256": "a20c246e66aa87138b461eb58f818eb61fc0848b180111a09ab46af3988d9525"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ProductPreferences.swift",
+      "sha256": "5b0afafc3b95a643ebe28c08ccc67921b46569d12d47d26b36449ae2f09d271f"
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputCoreTests/main.swift",
+      "sha256": "e38b3b6a620b65b615f87848097cf698222b9c3e1345962994f8ad538583636a"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-devices.sh",
+      "sha256": "5fda80bdc7cdaa5d9e974896a241b151b8433266eaecb5a495cf51f977730569"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-devices.swift",
+      "sha256": "748c24ac6df84aab801900452f2526a89bf49fa118c2378fcd0af40c48fb7697"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-routing.sh",
+      "sha256": "2be963fbad35489ceb0c066a4d6b3680e309270bbfc990a7ca7109eb41b76e1f"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-routing.swift",
+      "sha256": "528283304b28a7b41052fe6cfd8777d202f1d043a1a08bc2279a218d08cdf80f"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-settings.sh",
+      "sha256": "c31dbc66efae30e67cc149e2dee8e30c3d6dd8a68d4cf1604367e8774a00e43f"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-settings.swift",
+      "sha256": "ec87872ad782679ea3af874ba19602ba4cc3520367f58cf8bb9aa89872dae3ab"
+    },
+    {
+      "path": "mac-app/scripts/verify-release-app.sh",
+      "sha256": "39a1edcbdfe129347b134332720653764457871aa8d5dc0e1c11569547b19e12"
+    }
+  ]
+}

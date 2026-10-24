@@ -2,18 +2,23 @@ import AVFoundation
 import Darwin
 import VoiceInputCore
 
-final class AudioRecorder {
+final class AudioRecorder: MicrophoneDetecting {
     private let lifecycle = SerialAudioRecorderLifecycle(onDiagnostic: RecorderDiagnostics.write)
 
     func start(
+        selectedDeviceUID: String? = nil,
         waveformSensitivity: WaveformSensitivity,
+        rawLevels: Bool = false,
         onLevel: @escaping (Double) -> Void,
         onPCMData: @escaping (Data) -> Void,
         onFailure: ((Error) -> Void)? = nil,
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
         lifecycle.start(
-            makeBackend: { EngineAudioRecorderBackend(waveformSensitivity: waveformSensitivity) },
+            makeBackend: {
+                EngineAudioRecorderBackend(selectedDeviceUID: selectedDeviceUID,
+                    waveformSensitivity: waveformSensitivity, rawLevels: rawLevels)
+            },
             onLevel: onLevel,
             onPCMData: onPCMData,
             onFailure: onFailure,
@@ -24,6 +29,15 @@ final class AudioRecorder {
     func stop(completion: (() -> Void)? = nil) {
         lifecycle.stop(completion: completion)
     }
+
+    func startDetection(selectedUID: String?, onRMS: @escaping (Double) -> Void,
+                        onFailure: @escaping (Error) -> Void,
+                        completion: @escaping (Result<Void, Error>) -> Void) {
+        start(selectedDeviceUID: selectedUID, waveformSensitivity: .standard, rawLevels: true,
+              onLevel: onRMS, onPCMData: { _ in }, onFailure: onFailure, completion: completion)
+    }
+
+    func stopDetection() { stop() }
 }
 
 private enum RecorderDiagnostics {
@@ -45,9 +59,13 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
     private var configurationObserver: NSObjectProtocol?
     private var failureHandler: ((Error) -> Void)?
     private let waveformSensitivity: WaveformSensitivity
+    private let selectedDeviceUID: String?
+    private let rawLevels: Bool
 
-    init(waveformSensitivity: WaveformSensitivity) {
+    init(selectedDeviceUID: String?, waveformSensitivity: WaveformSensitivity, rawLevels: Bool) {
+        self.selectedDeviceUID = selectedDeviceUID
         self.waveformSensitivity = waveformSensitivity
+        self.rawLevels = rawLevels
     }
 
     func setFailureHandler(_ handler: @escaping (Error) -> Void) {
@@ -59,12 +77,18 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         onLevel: @escaping (Double) -> Void,
         onPCMData: @escaping (Data) -> Void
     ) throws {
+        let device = try MicrophoneDevices.resolve(selectedDeviceUID)
         let capture = RecorderCaptureState(onDiagnostic: RecorderDiagnostics.write)
         let engine = AVAudioEngine()
         capture.log("capture.engine_created")
         self.engine = engine
         let waveformSensitivity = waveformSensitivity
+        let rawLevels = rawLevels
         let failureHandler = failureHandler
+        let input = engine.inputNode
+        guard let unit = input.audioUnit else { throw MicrophoneDeviceError.routingFailed }
+        try MicrophoneDevices.select(device, on: unit)
+        // Bind the device before observing external route changes or reading its format.
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak engine] _ in
@@ -77,7 +101,6 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
             failureHandler?(AudioRecorderStartupError.configurationChanged)
         }
 
-        let input = engine.inputNode
         capture.log("capture.input_resolved")
         // The input scope describes hardware. The output scope may still have a
         // default 44.1 kHz stereo format while a Bluetooth input is unavailable.
@@ -112,7 +135,7 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
                 capture.recordSignal(rms: rms)
                 // Lifecycle admits these callbacks, including accepted tail frames
                 // during stop. Never call isCurrent from the realtime receiver.
-                onLevel(AudioLevelNormalizer.normalize(rms: rms, sensitivity: waveformSensitivity))
+                onLevel(rawLevels ? Double(rms) : AudioLevelNormalizer.normalize(rms: rms, sensitivity: waveformSensitivity))
                 onPCMData(data)
             },
             onFailure: { reason in

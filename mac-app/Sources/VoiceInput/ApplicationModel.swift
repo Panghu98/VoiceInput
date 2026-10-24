@@ -113,8 +113,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var microphoneState: MicrophonePermissionState
     @Published private(set) var launchAtLoginState: LaunchAtLoginState
     @Published private(set) var recorderState: RecorderUIState = .idle {
-        didSet { synchronizeRecordingEscapeMonitor() }
+        didSet {
+            synchronizeRecordingEscapeMonitor()
+            microphoneSettings.isRecordingBusy = recorderState == .starting || recorderState == .recording || recorderState == .processing
+        }
     }
+    let microphoneSettings: MicrophoneSettingsModel
     @Published private(set) var audioLevel: Double = 0.04
     @Published private(set) var audioLevels: [Double] = []
     @Published private(set) var elapsedSeconds = 0
@@ -338,6 +342,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         hasRewriteAPIKey = !localConfiguration.rewrite.apiKey.isEmpty
         let loadedPreferences = preferenceStore.load()
         productPreferences = loadedPreferences
+        microphoneSettings = MicrophoneSettingsModel(
+            selectedUID: loadedPreferences.microphoneDeviceUID,
+            selectedName: loadedPreferences.microphoneDeviceName,
+            recorder: recorder,
+            hasPermission: { microphoneClient.currentState() == .authorized }
+        )
         draftRewritePrompt = loadedPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText
         let persistedHistory = LegacySyntheticHistoryPolicy.visibleEntries((try? historyStore.load()) ?? [])
         historyEntries = persistedHistory
@@ -390,6 +400,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ]
         )
 
+        microphoneSettings.onSelectionChanged = { [weak self] uid, name in
+            guard let self else { return }
+            self.productPreferences.microphoneDeviceUID = uid
+            self.productPreferences.microphoneDeviceName = name
+            self.preferenceStore.save(self.productPreferences)
+        }
         hotKey.onEvent = { [weak self] event in
             DispatchQueue.main.async { self?.handleShortcut(event) }
         }
@@ -464,6 +480,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     func prepareForTermination() {
         guard !hasPreparedForTermination else { return }
         hasPreparedForTermination = true
+        microphoneSettings.endMonitoring()
         recordingSessionID = nil
         recordingAudioDeliveryGate?.cancel()
         recordingAudioDeliveryGate = nil
@@ -1189,6 +1206,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             // Enqueue device startup before synchronous network-client setup.
             // PCM stays in deliveryGate until the main-queue target check permits it.
             recorder.start(
+                selectedDeviceUID: productPreferences.microphoneDeviceUID,
                 waveformSensitivity: productPreferences.waveformSensitivity,
                 onLevel: { [weak self] level in
                     guard let self, self.recordingSessionID == sessionID else { return }

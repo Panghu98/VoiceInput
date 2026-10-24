@@ -44,6 +44,11 @@ struct SettingsView: View {
         case .models:
             modelSettings
         case .input:
+            settingsSection(title: "麦克风") {
+                MicrophoneSettingsView(microphone: model.microphoneSettings,
+                    permission: model.microphoneState,
+                    permissionAction: model.performMicrophonePermissionAction)
+            }
             shortcutSettings
             inputPreferenceSettings
         case .privacy:

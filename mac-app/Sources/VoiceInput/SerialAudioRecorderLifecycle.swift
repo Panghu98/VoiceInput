@@ -23,7 +23,7 @@ enum AudioRecorderStartupError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .noPCM: "麦克风未提供音频，请检查输入设备后重试"
-        case .configurationChanged: "麦克风连接已变化，请重试"
+        case .configurationChanged: "麦克风音频配置已变化，请重试"
         case .conversionFailed: "麦克风音频转换失败，请检查输入设备后重试"
         case .bufferOverflow: "录音处理未能跟上输入，请重试"
         }

@@ -1888,5 +1888,42 @@ tests.check(
     "UT-MIC-RECOVERY 重复鼠标启动不重置已按下后的释放动作"
 )
 
+// UT-MIC-01: routing uses stable identity and never falls back for a missing selection.
+tests.check(MicrophoneRouting.resolve(selectedUID: nil, availableUIDs: ["a", "b"], defaultUID: "b") == "b", "UT-MIC-01 自动跟随系统默认")
+tests.check(MicrophoneRouting.resolve(selectedUID: "a", availableUIDs: ["a", "b"], defaultUID: "b") == "a", "UT-MIC-01 手动选择优先")
+tests.check(MicrophoneRouting.resolve(selectedUID: "missing", availableUIDs: ["b"], defaultUID: "b") == nil, "UT-MIC-01 失联设备不回退")
+tests.check(MicrophoneRouting.resolve(selectedUID: nil, availableUIDs: ["a"], defaultUID: nil) == nil, "UT-MIC-01 无默认设备不猜测")
+tests.check(MicrophoneRouting.resolve(selectedUID: nil, availableUIDs: [], defaultUID: "a") == nil, "UT-MIC-01 不使用不可用默认设备")
+
+let microphoneSuite = "VoiceInputQA.Microphone.\(UUID().uuidString)"
+let microphoneDefaults = UserDefaults(suiteName: microphoneSuite)!
+let microphoneStore = ProductPreferencesStore(defaults: microphoneDefaults)
+var microphonePreferences = microphoneStore.load()
+tests.check(microphonePreferences.microphoneDeviceUID == nil && microphonePreferences.microphoneDeviceName == nil, "UT-MIC-02 旧偏好默认自动检测")
+microphonePreferences.microphoneDeviceUID = "test-stable-uid"
+microphonePreferences.microphoneDeviceName = "测试麦克风"
+microphoneStore.save(microphonePreferences)
+tests.check(microphoneStore.load().microphoneDeviceUID == "test-stable-uid" && microphoneStore.load().microphoneDeviceName == "测试麦克风", "UT-MIC-02 重新读取保留 UID 与显示名")
+microphonePreferences.microphoneDeviceUID = nil
+microphonePreferences.microphoneDeviceName = nil
+microphoneStore.save(microphonePreferences)
+tests.check(microphoneStore.load().microphoneDeviceUID == nil && microphoneStore.load().microphoneDeviceName == nil, "UT-MIC-02 切回自动清除旧选择")
+microphoneDefaults.removePersistentDomain(forName: microphoneSuite)
+
+var micMeasurement = MicrophoneMeasurement()
+tests.check(micMeasurement.outcome == .noAudio, "UT-MIC-03 无数据不等于静音")
+micMeasurement.receive(rms: 0)
+tests.check(micMeasurement.outcome == .silent && micMeasurement.level == 0, "UT-MIC-03 有静音音频代表设备已送音")
+micMeasurement.receive(rms: 0.0001)
+tests.check(micMeasurement.outcome == .silent, "UT-MIC-03 背景底噪不报告声音")
+micMeasurement.receive(rms: 0.01)
+tests.check(micMeasurement.outcome == .sound && micMeasurement.level > 0, "UT-MIC-03 正常信号可见")
+micMeasurement.receive(rms: 0)
+tests.check(micMeasurement.outcome == .sound && micMeasurement.level == 0, "UT-MIC-03 结束前静音仍保留声音结果")
+micMeasurement.receive(rms: .nan)
+tests.check(micMeasurement.level.isFinite && micMeasurement.level == 0, "UT-MIC-03 无效音量不污染显示")
+micMeasurement.receive(rms: 10)
+tests.check(micMeasurement.level == 1, "UT-MIC-03 音量上限为一")
+
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

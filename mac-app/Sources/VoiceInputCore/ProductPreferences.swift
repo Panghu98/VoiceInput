@@ -66,6 +66,8 @@ public struct ProductPreferences: Equatable, Sendable {
     public var completionSoundEnabled: Bool
     public var rewriteSystemPrompt: String?
     public var appearance: AppAppearance
+    public var microphoneDeviceUID: String?
+    public var microphoneDeviceName: String?
 
     public init(
         writingMode: WritingMode,
@@ -75,7 +77,9 @@ public struct ProductPreferences: Equatable, Sendable {
         waveformSensitivity: WaveformSensitivity = .low,
         completionSoundEnabled: Bool = true,
         rewriteSystemPrompt: String? = nil,
-        appearance: AppAppearance = .system
+        appearance: AppAppearance = .system,
+        microphoneDeviceUID: String? = nil,
+        microphoneDeviceName: String? = nil
     ) {
         self.writingMode = writingMode
         self.dictionaryWords = dictionaryWords
@@ -85,6 +89,8 @@ public struct ProductPreferences: Equatable, Sendable {
         self.completionSoundEnabled = completionSoundEnabled
         self.rewriteSystemPrompt = RewritePromptConfiguration.normalized(rewriteSystemPrompt)
         self.appearance = appearance
+        self.microphoneDeviceUID = microphoneDeviceUID
+        self.microphoneDeviceName = microphoneDeviceUID == nil ? nil : microphoneDeviceName
     }
 
     public static let `default` = ProductPreferences(
@@ -118,6 +124,8 @@ public struct ProductPreferencesStore: @unchecked Sendable {
     public static let rewriteSystemPromptKey = "rewrite.systemPrompt"
     public static let completionSoundEnabledKey = "feedback.completionSound.enabled"
     public static let appearanceKey = "appearance.mode"
+    public static let microphoneDeviceUIDKey = "microphone.deviceUID"
+    public static let microphoneDeviceNameKey = "microphone.deviceName"
 
     private let defaults: UserDefaults
 
@@ -151,7 +159,9 @@ public struct ProductPreferencesStore: @unchecked Sendable {
                 ? true : defaults.bool(forKey: Self.completionSoundEnabledKey),
             rewriteSystemPrompt: defaults.string(forKey: Self.rewriteSystemPromptKey),
             appearance: defaults.string(forKey: Self.appearanceKey)
-                .flatMap(AppAppearance.init(rawValue:)) ?? .system
+                .flatMap(AppAppearance.init(rawValue:)) ?? .system,
+            microphoneDeviceUID: defaults.string(forKey: Self.microphoneDeviceUIDKey),
+            microphoneDeviceName: defaults.string(forKey: Self.microphoneDeviceNameKey)
         )
     }
 
@@ -164,5 +174,8 @@ public struct ProductPreferencesStore: @unchecked Sendable {
         defaults.set(preferences.completionSoundEnabled, forKey: Self.completionSoundEnabledKey)
         defaults.set(RewritePromptConfiguration.normalized(preferences.rewriteSystemPrompt), forKey: Self.rewriteSystemPromptKey)
         defaults.set(preferences.appearance.rawValue, forKey: Self.appearanceKey)
+        defaults.set(preferences.microphoneDeviceUID, forKey: Self.microphoneDeviceUIDKey)
+        defaults.set(preferences.microphoneDeviceUID == nil ? nil : preferences.microphoneDeviceName,
+                     forKey: Self.microphoneDeviceNameKey)
     }
 }
