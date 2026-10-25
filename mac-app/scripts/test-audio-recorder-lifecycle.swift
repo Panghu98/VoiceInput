@@ -28,6 +28,7 @@ private final class FakeBackend: AudioRecorderBackend {
     struct Status {
         var starts = 0
         var stops = 0
+        var reuseRequests: [Bool] = []
         var touchedMainThread = false
         var onLevel: ((Double) -> Void)?
         var onPCMData: ((Data) -> Void)?
@@ -78,6 +79,11 @@ private final class FakeBackend: AudioRecorderBackend {
         event("stop")
     }
 
+    func stop(reusingResources: Bool) {
+        status.update { $0.reuseRequests.append(reusingResources) }
+        stop()
+    }
+
     func setFailureHandler(_ handler: @escaping (Error) -> Void) {
         status.update { $0.onFailure = handler }
     }
@@ -118,6 +124,7 @@ private final class FakeBackend: AudioRecorderBackend {
             ("REC-019 backend buffered tail is delivered before stop completion", bufferedTail),
             ("REC-020 a replacement session rejects the old backend tail and failure", replacedTail),
             ("REC-021 drain failure is reported once before stop completion", stopFailure),
+            ("REC-022 only a ready first attempt can return stopped resources", reusableStop),
         ]
         var failures = 0
         let totalStart = Date()
@@ -182,6 +189,7 @@ private final class FakeBackend: AudioRecorderBackend {
         gate.signal()
         try wait("canceled backend did not stop") { stopped }
         try expect(backend.status.read().stops == 1, "canceled startup was not cleaned exactly once")
+        try expect(backend.status.read().reuseRequests == [false], "canceled startup offered resources for reuse")
         try expect(callbacks.read() == 0, "canceled startup leaked completion/level/PCM")
     }
 
@@ -245,6 +253,7 @@ private final class FakeBackend: AudioRecorderBackend {
         lifecycle.stop { stopped = true }
         try wait("failed backend did not drain") { stopped }
         try expect(completionOnMain && backend.status.read().stops == 1, "failure cleanup/completion incorrect")
+        try expect(backend.status.read().reuseRequests == [false], "failed startup offered resources for reuse")
         try expect(packets.read() == 0, "failed startup delivered PCM")
     }
 
@@ -371,6 +380,11 @@ private final class FakeBackend: AudioRecorderBackend {
         fresh.emit(3)
         try wait("replacement did not become ready") { completions == 1 && levels == [3] && packets.read() == [3] }
         try expect(constructions.read() == 2 && old.status.read().stops == 1, "retry did not fully release the old engine")
+        var stopped = false
+        lifecycle.stop { stopped = true }
+        try wait("retry backend did not stop") { stopped }
+        try expect(old.status.read().reuseRequests == [false] && fresh.status.read().reuseRequests == [false],
+                   "a timeout or recovered attempt offered resources for reuse")
     }
 
     private static func timeoutFailure() throws {
@@ -438,6 +452,7 @@ private final class FakeBackend: AudioRecorderBackend {
         try expect(constructions.read() == 1 && backend.status.read().stops == 1,
                    "running failure silently restarted or failed to release hardware")
         try expect(completions == 1 && failures == 1 && packets.read() == [1], "running failure duplicated completion or admitted late PCM")
+        try expect(backend.status.read().reuseRequests == [false], "runtime failure offered resources for reuse")
     }
 
     private static func cancelWaitingForPCM() throws {
@@ -571,6 +586,25 @@ private final class FakeBackend: AudioRecorderBackend {
         lifecycle.stop { events.append("completion") }
         try wait("drain did not complete") { events.contains("completion") }
         try expect(events == ["failure", "completion"], "drain failure was lost, duplicated, or arrived after success barrier")
+    }
+
+    private static func reusableStop() throws {
+        let lifecycle = SerialAudioRecorderLifecycle()
+        let backend = FakeBackend(tail: [2, 3])
+        let packets = Locked([UInt8]())
+        var ready = false
+        var stopped = false
+        lifecycle.start(makeBackend: { backend }, onLevel: { _ in },
+                        onPCMData: { data in packets.update { $0.append(contentsOf: data) } }) {
+            if case .success = $0 { ready = true }
+        }
+        try wait("backend did not start") { backend.status.read().starts == 1 }
+        backend.emit(1)
+        try wait("backend did not become ready") { ready }
+        lifecycle.stop { stopped = true }
+        try wait("normal stop did not finish") { stopped }
+        try expect(backend.status.read().reuseRequests == [true], "normal ready stop did not permit resource reuse")
+        try expect(packets.read() == [1, 2, 3], "resource reuse permission changed tail delivery")
     }
 
 }

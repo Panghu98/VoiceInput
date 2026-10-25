@@ -3,6 +3,7 @@ import Darwin
 import VoiceInputCore
 
 final class AudioRecorder: MicrophoneDetecting {
+    private let engineCache = RecorderEngineCache()
     private let lifecycle = SerialAudioRecorderLifecycle(onDiagnostic: RecorderDiagnostics.write)
 
     func start(
@@ -14,10 +15,11 @@ final class AudioRecorder: MicrophoneDetecting {
         onFailure: ((Error) -> Void)? = nil,
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
+        let engineCache = engineCache
         lifecycle.start(
             makeBackend: {
                 EngineAudioRecorderBackend(selectedDeviceUID: selectedDeviceUID,
-                    waveformSensitivity: waveformSensitivity, rawLevels: rawLevels)
+                    waveformSensitivity: waveformSensitivity, rawLevels: rawLevels, engineCache: engineCache)
             },
             onLevel: onLevel,
             onPCMData: onPCMData,
@@ -59,14 +61,19 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
     private var bridge: RecorderSinkBridge?
     private var configurationObserver: NSObjectProtocol?
     private var failureHandler: ((Error) -> Void)?
+    private var resource: RecorderEngineResource?
+    private var capture: RecorderCaptureState?
+    private let engineCache: RecorderEngineCache
     private let waveformSensitivity: WaveformSensitivity
     private let selectedDeviceUID: String?
     private let rawLevels: Bool
 
-    init(selectedDeviceUID: String?, waveformSensitivity: WaveformSensitivity, rawLevels: Bool) {
+    init(selectedDeviceUID: String?, waveformSensitivity: WaveformSensitivity, rawLevels: Bool,
+         engineCache: RecorderEngineCache) {
         self.selectedDeviceUID = selectedDeviceUID
         self.waveformSensitivity = waveformSensitivity
         self.rawLevels = rawLevels
+        self.engineCache = engineCache
     }
 
     func setFailureHandler(_ handler: @escaping (Error) -> Void) {
@@ -80,9 +87,13 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
     ) throws {
         let device = try MicrophoneDevices.resolve(selectedDeviceUID)
         let capture = RecorderCaptureState(onDiagnostic: RecorderDiagnostics.write)
-        let engine = AVAudioEngine()
-        capture.log("capture.engine_created")
+        self.capture = capture
+        let reused = engineCache.take(for: device)
+        let engine = reused?.engine ?? AVAudioEngine()
+        if reused == nil { capture.log("capture.engine_created") }
+        capture.log("capture.engine_acquired", ["engine_reused": String(reused != nil)])
         self.engine = engine
+        self.resource = reused
         let waveformSensitivity = waveformSensitivity
         let rawLevels = rawLevels
         let failureHandler = failureHandler
@@ -112,7 +123,10 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
               hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
             throw RecorderError.noInputDevice
         }
+        let resource = reused ?? RecorderEngineResource(engine: engine, device: device, format: hardwareFormat)
+        self.resource = resource
         try capture.checkConfiguration()
+        try resource.checkConfiguration()
 
         guard isCurrent() else { return }
         guard let bridge = RecorderSinkBridge(
@@ -174,8 +188,10 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         capture.log("capture.prepared")
         guard isCurrent() else { return }
         try capture.checkConfiguration()
+        try resource.checkConfiguration()
         try engine.start()
         try capture.markStarted()
+        try resource.checkConfiguration()
         capture.log("capture.io_started", Self.ioMetadata(unit))
         // A route change during start may already have stopped the new engine.
         if !engine.isRunning, capture.claimFailure() {
@@ -183,7 +199,9 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         }
     }
 
-    func stop() {
+    func stop() { stop(reusingResources: false) }
+
+    func stop(reusingResources: Bool) {
         if let configurationObserver {
             NotificationCenter.default.removeObserver(configurationObserver)
             self.configurationObserver = nil
@@ -194,11 +212,19 @@ private final class EngineAudioRecorderBackend: AudioRecorderBackend {
         // stopAndDrain waits for the final realtime copy and all conversion
         // callbacks. Keep both sink and bridge alive through this barrier.
         bridge?.stopAndDrain()
+        var cached = false
+        if reusingResources, capture?.canReuseStoppedEngine == true, let resource {
+            cached = engineCache.store(resource)
+        }
+        if !cached { engineCache.discard() }
         if let engine {
-            RecorderDiagnostics.write("capture.stopped", ["engine_running": String(engine.isRunning)])
+            RecorderDiagnostics.write("capture.stopped", ["engine_running": String(engine.isRunning),
+                                                           "engine_cached": String(cached)])
         }
         sink = nil
         bridge = nil
+        resource = nil
+        capture = nil
         engine = nil
     }
 

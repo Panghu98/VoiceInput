@@ -8,10 +8,12 @@ protocol AudioRecorderBackend: AnyObject {
     ) throws
     func setFailureHandler(_ handler: @escaping (Error) -> Void)
     func stop()
+    func stop(reusingResources: Bool)
 }
 
 extension AudioRecorderBackend {
     func setFailureHandler(_ handler: @escaping (Error) -> Void) {}
+    func stop(reusingResources: Bool) { stop() }
 }
 
 enum AudioRecorderStartupError: LocalizedError, Equatable {
@@ -87,7 +89,9 @@ final class SerialAudioRecorderLifecycle {
         state.queue.async {
             let stoppingSession = state.session
             stoppingSession?.stopGeneration = stopGeneration
-            state.stopBackend(preservingAttempt: true)
+            let canReuse = stoppingSession?.generation == drainingGeneration
+                && stoppingSession?.ready == true && stoppingSession?.attempt == 1
+            state.stopBackend(preservingAttempt: true, reusingResources: canReuse)
             state.lock.lock()
             if state.drainingGeneration == drainingGeneration { state.drainingGeneration = nil }
             state.lock.unlock()
@@ -300,11 +304,11 @@ final class SerialAudioRecorderLifecycle {
             return generation == expected && acceptingPCM && activeAttempt == attempt
         }
 
-        func stopBackend(preservingAttempt: Bool = false) {
+        func stopBackend(preservingAttempt: Bool = false, reusingResources: Bool = false) {
             session?.timeout?.cancel()
             session?.timeout = nil
             if !preservingAttempt { session?.startedAttempt = nil }
-            backend?.stop()
+            backend?.stop(reusingResources: reusingResources)
             backend = nil
         }
 

@@ -63,6 +63,20 @@ import Foundation
         }
         precondition(winners == 1)
         print("PASS SIGNAL-004 concurrent observations in one attempt emit exactly once")
-        print("8/8 passed; state-only tests, no device or notification access")
+        let reusable = RecorderCaptureState()
+        precondition(!reusable.canReuseStoppedEngine, "unstarted engine became reusable")
+        try! reusable.markStarted()
+        precondition(reusable.canReuseStoppedEngine)
+        precondition(reusable.claimFailure())
+        precondition(!reusable.canReuseStoppedEngine, "failure discovered during drain did not revoke reuse")
+        print("PASS REUSE-001 a drain failure revokes a started capture's reuse eligibility")
+
+        let changed = RecorderCaptureState()
+        try! changed.markStarted()
+        precondition(changed.canReuseStoppedEngine)
+        changed.recordConfigurationChange()
+        precondition(!changed.canReuseStoppedEngine, "configuration change did not revoke reuse")
+        print("PASS REUSE-002 configuration changes revoke reuse without needing a failure callback")
+        print("10/10 passed; state-only tests, no device or notification access")
     }
 }

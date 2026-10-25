@@ -59,6 +59,13 @@ final class RecorderCaptureState {
         return true
     }
 
+    /// Read after stopAndDrain: the worker may discover an error in its final buffers.
+    var canReuseStoppedEngine: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return started && !configurationChanged && !failure
+    }
+
     func log(_ event: String, _ values: [String: String] = [:]) {
         var metadata = values
         metadata["elapsed_ms"] = String((DispatchTime.now().uptimeNanoseconds - startedAt) / 1_000_000)
