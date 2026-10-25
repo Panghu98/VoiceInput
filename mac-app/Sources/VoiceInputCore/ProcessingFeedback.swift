@@ -8,6 +8,7 @@ public enum RecorderFeedbackTiming {
     public static let fadeStartSeconds = 0.220 * motionTimeScale
     public static let contractionSeconds = 0.220
     public static let recordingFadeSeconds = 0.070
+    public static let successMorphSeconds = 0.200
 
     public static func frame(elapsedSeconds: Double, cancelled: Bool, reduceMotion: Bool) -> RecorderFeedbackFrame {
         let elapsed = max(0, elapsedSeconds)
@@ -16,7 +17,7 @@ public enum RecorderFeedbackTiming {
                                          iconScale: 1, glyphProgress: 1, glyphOpacity: 1,
                                          ringScale: 1, ringOpacity: 0)
         }
-        // Stretch the established icon curve; first-frame feedback stays immediate.
+        // Cancellation retains its established curve; success only morphs in place.
         let motionElapsed = elapsed / motionTimeScale
         let scale: Double
         if cancelled {
@@ -24,22 +25,24 @@ public enum RecorderFeedbackTiming {
                 ? 1.06 - 0.18 * ease(motionElapsed / 0.070)
                 : 0.88 + 0.12 * ease((motionElapsed - 0.070) / 0.110)
         } else {
-            scale = motionElapsed < 0.100
-                ? 0.76 + 0.34 * ease(motionElapsed / 0.100)
-                : 1.10 - 0.10 * ease((motionElapsed - 0.100) / 0.080)
+            scale = 1
         }
         return RecorderFeedbackFrame(
             opacity: elapsed >= totalSeconds ? 0 : 1 - clamp((elapsed - fadeStartSeconds) / (totalSeconds - fadeStartSeconds)),
             iconScale: scale,
-            glyphProgress: cancelled ? 1 : clamp(motionElapsed / 0.110),
+            glyphProgress: cancelled ? 1 : smoothStep(elapsed / successMorphSeconds),
             glyphOpacity: cancelled ? max(0.25, clamp(motionElapsed / 0.060)) : 1,
-            ringScale: 1 + 0.45 * clamp(motionElapsed / 0.220),
-            ringOpacity: cancelled ? 0 : 0.4 * (1 - clamp(motionElapsed / 0.220))
+            ringScale: cancelled ? 1 + 0.45 * clamp(motionElapsed / 0.220) : 1,
+            ringOpacity: 0
         )
     }
 
     private static func clamp(_ value: Double) -> Double { max(0, min(1, value)) }
     private static func ease(_ value: Double) -> Double { 1 - pow(1 - clamp(value), 3) }
+    private static func smoothStep(_ value: Double) -> Double {
+        let progress = clamp(value)
+        return progress * progress * (3 - 2 * progress)
+    }
 }
 
 public struct RecorderFeedbackFrame: Equatable, Sendable {
@@ -49,6 +52,50 @@ public struct RecorderFeedbackFrame: Equatable, Sendable {
     public let glyphOpacity: Double
     public let ringScale: Double
     public let ringOpacity: Double
+}
+
+/// Geometry stays in the same 22pt slot throughout processing and success.
+public enum RecorderWorkingGlyph {
+    public static let cycleSeconds = 0.900
+
+    public static func activityElapsedSeconds(
+        origin: ContinuousClock.Instant,
+        sampledAt: ContinuousClock.Instant,
+        completionStartedAt: ContinuousClock.Instant?
+    ) -> Double {
+        let duration = origin.duration(to: completionStartedAt ?? sampledAt).components
+        return max(0, Double(duration.seconds) + Double(duration.attoseconds) / 1e18)
+    }
+
+    public static func segments(
+        activityElapsedSeconds: Double,
+        completionProgress: Double,
+        reduceMotion: Bool
+    ) -> [RecorderGlyphSegment] {
+        let progress = max(0, min(1, completionProgress))
+        let check: [(x: Double, y: Double)] = [(5.5, 11.5), (9, 15), (13, 11), (17, 7)]
+        return (0..<3).map { index in
+            let phase = (max(0, activityElapsedSeconds) + Double(index) * 0.300)
+                .truncatingRemainder(dividingBy: cycleSeconds) / cycleSeconds
+            let scale = reduceMotion ? 0.65 : 0.4 + 0.6 * (1 + sin(phase * 2 * .pi)) / 2
+            let x = 7 + Double(index) * 4
+            let top = 11 - 4.5 * scale
+            let bottom = 11 + 4.5 * scale
+            return RecorderGlyphSegment(
+                startX: x + (check[index].x - x) * progress,
+                startY: top + (check[index].y - top) * progress,
+                endX: x + (check[index + 1].x - x) * progress,
+                endY: bottom + (check[index + 1].y - bottom) * progress
+            )
+        }
+    }
+}
+
+public struct RecorderGlyphSegment: Equatable, Sendable {
+    public let startX: Double
+    public let startY: Double
+    public let endX: Double
+    public let endY: Double
 }
 
 public enum ProcessingDurationFormatter {

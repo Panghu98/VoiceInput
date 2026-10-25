@@ -8,6 +8,7 @@ final class RecordingAudioDeliveryGate: @unchecked Sendable {
     private var state = State.waiting
     private var buffered: [Data] = []
     private var bufferedBytes = 0
+    private var deliveredBytes = 0
     private let maximumBufferedBytes: Int
     // Must only enqueue work, never wait or call back into this gate.
     private let onData: (Data) -> Void
@@ -20,6 +21,12 @@ final class RecordingAudioDeliveryGate: @unchecked Sendable {
         self.onOverflow = onOverflow
     }
 
+    var deliveredPCMByteCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return deliveredBytes
+    }
+
     func append(_ data: Data) {
         guard !data.isEmpty else { return }
         lock.lock()
@@ -28,7 +35,7 @@ final class RecordingAudioDeliveryGate: @unchecked Sendable {
             lock.unlock()
         case .allowed:
             // Enqueue under the same lock as the initial flush to preserve order.
-            onData(data)
+            deliver(data)
             lock.unlock()
         case .waiting:
             guard data.count <= maximumBufferedBytes - bufferedBytes else {
@@ -50,7 +57,7 @@ final class RecordingAudioDeliveryGate: @unchecked Sendable {
         defer { lock.unlock() }
         guard state == .waiting else { return }
         state = .allowed
-        for data in buffered { onData(data) }
+        for data in buffered { deliver(data) }
         buffered.removeAll()
         bufferedBytes = 0
     }
@@ -61,5 +68,12 @@ final class RecordingAudioDeliveryGate: @unchecked Sendable {
         state = .closed
         buffered.removeAll()
         bufferedBytes = 0
+    }
+
+    // Called only while holding lock; saturation marks an unusable duration without dropping audio.
+    private func deliver(_ data: Data) {
+        onData(data)
+        let (total, overflowed) = deliveredBytes.addingReportingOverflow(data.count)
+        deliveredBytes = overflowed ? Int.max : total
     }
 }

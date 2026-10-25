@@ -1550,6 +1550,50 @@ tests.check(
     "UT-046 QA 与演示完成不计数"
 )
 
+tests.check(
+    DailyStatisticsSnapshot.zero.totalCharacters == 0
+        && DailyStatisticsSnapshot.zero.averageCharactersPerMinute == nil,
+    "UT-STAT 空统计没有速度"
+)
+let legacyOnlySnapshot = try DailyStatisticsSnapshot.zero.adding(characterCount: 1_280, audioDurationSeconds: nil)
+let mixedStatisticsSnapshot = try legacyOnlySnapshot.adding(characterCount: 16, audioDurationSeconds: 8)
+tests.check(
+    legacyOnlySnapshot.averageCharactersPerMinute == nil
+        && mixedStatisticsSnapshot.totalCharacters == 1_296
+        && mixedStatisticsSnapshot.timedCharacters == 16
+        && mixedStatisticsSnapshot.audioDurationSeconds == 8
+        && mixedStatisticsSnapshot.averageCharactersPerMinute == 120,
+    "UT-STAT 旧字数不进入新时长的速度分子"
+)
+let timedStatisticsSnapshot = try DailyStatisticsSnapshot.zero.adding(characterCount: 1_280, audioDurationSeconds: 480)
+let weightedStatisticsSnapshot = try timedStatisticsSnapshot.adding(characterCount: 16, audioDurationSeconds: 8)
+tests.check(
+    weightedStatisticsSnapshot.timedCharacters == 1_296
+        && weightedStatisticsSnapshot.audioDurationSeconds == 488
+        && weightedStatisticsSnapshot.averageCharactersPerMinute?.rounded() == 159,
+    "UT-STAT 速度按总字符与总音频时长加权"
+)
+for invalidDuration in [0.0, -1.0, Double.nan, Double.infinity, -Double.infinity] {
+    let snapshot = try timedStatisticsSnapshot.adding(characterCount: 5, audioDurationSeconds: invalidDuration)
+    tests.check(
+        snapshot.totalCharacters == 1_285
+            && snapshot.timedCharacters == 1_280
+            && snapshot.audioDurationSeconds == 480
+            && snapshot.averageCharactersPerMinute == 160,
+        "UT-STAT 无效时长只累计生成字数"
+    )
+}
+let shortStatisticsSnapshot = try DailyStatisticsSnapshot.zero.adding(characterCount: 1, audioDurationSeconds: 1.0 / 16_000)
+tests.check(shortStatisticsSnapshot.averageCharactersPerMinute == 960_000, "UT-STAT 一帧时长保留小数且速度有限")
+for invalidCount in [0, -1] {
+    do {
+        _ = try DailyStatisticsSnapshot.zero.adding(characterCount: invalidCount, audioDurationSeconds: 1)
+        tests.check(false, "UT-STAT 非正字符增加量应拒绝")
+    } catch {
+        tests.check(error as? DailyCharacterStatisticsStoreError == .invalidCharacterCount, "UT-STAT 非正字符增加量错误稳定")
+    }
+}
+
 var statisticsCalendar = Calendar(identifier: .gregorian)
 statisticsCalendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
 let statisticsDayOne = statisticsCalendar.date(from: DateComponents(
@@ -1625,9 +1669,46 @@ tests.check(
 )
 let statisticsJSON = try JSONSerialization.jsonObject(with: Data(contentsOf: statisticsURL)) as? [String: Any]
 tests.check(
-    Set(statisticsJSON?.keys.map { $0 } ?? []) == Set(["version", "dailyTotals"])
+    Set(statisticsJSON?.keys.map { $0 } ?? []) == Set(["version", "dailyTotals", "dailyTimedStatistics"])
+        && (statisticsJSON?["version"] as? Int) == 2
         && (statisticsJSON?["dailyTotals"] as? [String: Int]) == ["2026-08-13": 20, "2026-08-14": 3],
-    "API-001 JSON 只保存版本、日期和聚合数量"
+    "API-FS v2 JSON 只保存版本、日期和聚合数量及时长"
+)
+
+let legacyStatisticsURL = statisticsRoot.appendingPathComponent("legacy-statistics.json")
+try Data(#"{"version":1,"dailyTotals":{"2026-08-13":1280}}"#.utf8).write(to: legacyStatisticsURL)
+let legacyStatisticsStore = LocalDailyCharacterStatisticsStore(fileURL: legacyStatisticsURL)
+let restoredLegacySnapshot = try legacyStatisticsStore.snapshot(for: statisticsDayOne, calendar: statisticsCalendar)
+tests.check(restoredLegacySnapshot == legacyOnlySnapshot, "API-FS v1 恢复旧总量但不编造时长")
+let upgradedStatisticsSnapshot = try legacyStatisticsStore.record(
+    characterCount: 16, audioDurationSeconds: 8, at: statisticsDayOne, calendar: statisticsCalendar
+)
+let reopenedStatisticsSnapshot = try LocalDailyCharacterStatisticsStore(fileURL: legacyStatisticsURL)
+    .snapshot(for: statisticsDayOne, calendar: statisticsCalendar)
+tests.check(
+    upgradedStatisticsSnapshot == mixedStatisticsSnapshot && reopenedStatisticsSnapshot == mixedStatisticsSnapshot,
+    "API-FS v1 写入升级 v2 后重开保留总量与速度"
+)
+let nextDaySnapshot = try legacyStatisticsStore.snapshot(for: statisticsDayTwo, calendar: statisticsCalendar)
+tests.check(nextDaySnapshot == .zero, "UT-STAT 跨日时长与速度互相隔离")
+var utcStatisticsCalendar = Calendar(identifier: .gregorian)
+utcStatisticsCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
+let sameInstantInUTC = try legacyStatisticsStore.snapshot(for: statisticsDayTwo, calendar: utcStatisticsCalendar)
+tests.check(sameInstantInUTC == mixedStatisticsSnapshot, "UT-STAT 归日采用调用方本机时区")
+let addedWithoutDurationTotal = try legacyStatisticsStore.record(
+    characterCount: 4, at: statisticsDayOne, calendar: statisticsCalendar
+)
+let preservedTimedSnapshot = try legacyStatisticsStore.snapshot(for: statisticsDayOne, calendar: statisticsCalendar)
+tests.check(
+    addedWithoutDurationTotal == 1_300 && preservedTimedSnapshot.timedCharacters == 16
+        && preservedTimedSnapshot.audioDurationSeconds == 8,
+    "API-FS 兼容旧 record 接口且保留已有时长聚合"
+)
+let upgradedStatisticsJSON = try JSONSerialization.jsonObject(with: Data(contentsOf: legacyStatisticsURL)) as? [String: Any]
+let savedTimedStatistics = (upgradedStatisticsJSON?["dailyTimedStatistics"] as? [String: [String: Any]])?["2026-08-13"]
+tests.check(
+    Set(savedTimedStatistics?.keys.map { $0 } ?? []) == Set(["timedCharacters", "audioDurationSeconds"]),
+    "API-FS 新字段只保存字符与时长合计，不保存音频或正文"
 )
 
 let qaStatisticsURL = FileManager.default.temporaryDirectory
@@ -1649,7 +1730,7 @@ let invalidStatisticsRoot = FileManager.default.temporaryDirectory
 try FileManager.default.createDirectory(at: invalidStatisticsRoot, withIntermediateDirectories: true)
 defer { try? FileManager.default.removeItem(at: invalidStatisticsRoot) }
 let unsupportedStatisticsURL = invalidStatisticsRoot.appendingPathComponent("unsupported.json")
-try Data(#"{"version":2,"dailyTotals":{"2026-08-13":1}}"#.utf8).write(to: unsupportedStatisticsURL)
+try Data(#"{"version":99,"dailyTotals":{"2026-08-13":1}}"#.utf8).write(to: unsupportedStatisticsURL)
 do {
     _ = try LocalDailyCharacterStatisticsStore(fileURL: unsupportedStatisticsURL)
         .total(for: statisticsDayOne, calendar: statisticsCalendar)
@@ -1684,6 +1765,45 @@ do {
         error as? DailyCharacterStatisticsStoreError == .overflow,
         "UT-047 累计溢出不会回绕为负数"
     )
+}
+
+let invalidTimedStatisticsFixtures = [
+    #"{"version":2,"dailyTotals":{"2026-08-13":10},"dailyTimedStatistics":{"2026-08-13":{"timedCharacters":11,"audioDurationSeconds":1}}}"#,
+    #"{"version":2,"dailyTotals":{"2026-08-13":10},"dailyTimedStatistics":{"2026-08-13":{"timedCharacters":1,"audioDurationSeconds":-1}}}"#,
+    #"{"version":2,"dailyTotals":{"2026-08-13":10},"dailyTimedStatistics":{"2026-08-13":{"timedCharacters":1,"audioDurationSeconds":0}}}"#,
+    #"{"version":2,"dailyTotals":{"2026-08-13":10},"dailyTimedStatistics":{"2026-08-13":{"timedCharacters":0,"audioDurationSeconds":1}}}"#,
+    #"{"version":2,"dailyTotals":{"2026-08-13":10},"dailyTimedStatistics":{"2026-08-14":{"timedCharacters":1,"audioDurationSeconds":1}}}"#,
+    #"{"version":2,"dailyTotals":{"2026-02-30":10},"dailyTimedStatistics":{}}"#,
+    #"{"version":2,"dailyTotals":{"2026-08-13":10}}"#,
+    #"{"version":2,"dailyTotals":{"2026-08-13":10},"dailyTimedStatistics":{"2026-08-13":{"timedCharacters":1,"audioDurationSeconds":"NaN"}}}"#,
+    "not-json",
+]
+for (index, fixture) in invalidTimedStatisticsFixtures.enumerated() {
+    let fixtureURL = invalidStatisticsRoot.appendingPathComponent("invalid-timed-\(index).json")
+    let originalData = Data(fixture.utf8)
+    try originalData.write(to: fixtureURL)
+    do {
+        _ = try LocalDailyCharacterStatisticsStore(fileURL: fixtureURL)
+            .record(characterCount: 1, audioDurationSeconds: 1, at: statisticsDayOne, calendar: statisticsCalendar)
+        tests.check(false, "API-FS 损坏时长或日期不能被覆盖")
+    } catch {
+        let unchangedData = try Data(contentsOf: fixtureURL)
+        tests.check(unchangedData == originalData, "API-FS 拒绝损坏统计并保留原文件 \(index)")
+    }
+}
+let durationOverflowURL = invalidStatisticsRoot.appendingPathComponent("duration-overflow.json")
+let durationOverflowStore = LocalDailyCharacterStatisticsStore(fileURL: durationOverflowURL)
+_ = try durationOverflowStore.record(characterCount: 1, audioDurationSeconds: Double.greatestFiniteMagnitude,
+                                    at: statisticsDayOne, calendar: statisticsCalendar)
+let preOverflowData = try Data(contentsOf: durationOverflowURL)
+do {
+    _ = try durationOverflowStore.record(characterCount: 1, audioDurationSeconds: Double.greatestFiniteMagnitude,
+                                        at: statisticsDayOne, calendar: statisticsCalendar)
+    tests.check(false, "UT-STAT 时长累计溢出应拒绝")
+} catch {
+    let unchangedData = try Data(contentsOf: durationOverflowURL)
+    tests.check(error as? DailyCharacterStatisticsStoreError == .overflow && unchangedData == preOverflowData,
+                "API-FS 时长溢出不会部分写入字符数")
 }
 
 tests.check(

@@ -163,6 +163,40 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var historyEntries: [LastInputResult] = []
     @Published private(set) var lastInput: LastInputResult?
     @Published private(set) var todayGeneratedCharacterCount = 0
+    @Published private(set) var todayStatistics: DailyStatisticsSnapshot?
+    @Published private(set) var todayStatisticsNotice: String?
+    @Published var homeStatisticsExplanationOpen = false
+
+    var isInputBusy: Bool {
+        recorderState == .starting || recorderState == .recording || recorderState == .processing
+    }
+
+    var homePrimaryActionTitle: String {
+        switch recorderState {
+        case .starting: "取消准备"
+        case .recording: "结束录音"
+        case .processing: processingFeedback.title
+        default:
+            switch microphoneState {
+            case .authorized: "开始录音"
+            case .notDetermined: "授权麦克风"
+            case .denied, .restricted, .unknown: "打开系统设置"
+            }
+        }
+    }
+
+    var homePrimaryActionDisabled: Bool {
+        recorderState == .processing || qaRecorderPreviewState != nil || hasPreparedForTermination
+    }
+
+    func performHomePrimaryAction() {
+        guard !homePrimaryActionDisabled else { return }
+        switch recorderState {
+        case .starting: cancelRecording()
+        case .recording: finishRecording()
+        default: performMicrophoneAction()
+        }
+    }
 
     var effectiveShortcutMode: ShortcutMode {
         shortcutConfiguration.effectiveMode(configuredMode: shortcutMode)
@@ -215,6 +249,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var savedRewriteAPIKey = ""
     private var persistedHistoryIDs: Set<UUID> = []
     private var displayedStatisticsDayKey = DailyCharacterDay.key(for: Date())
+    private var statisticsPersistenceFailed = false
+    private var completedStatisticsSessionID: UUID?
     private var hasPreparedForTermination = false
     private var hasRequestedApplicationTermination = false
     private var accessibilityRestartEscapeMonitor: Any?
@@ -357,9 +393,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         lastInput = persistedHistory.first
         persistedHistoryIDs = Set(persistedHistory.map(\.id))
         do {
-            todayGeneratedCharacterCount = try statisticsStore.total()
+            let snapshot = try statisticsStore.snapshot()
+            todayStatistics = snapshot
+            todayGeneratedCharacterCount = snapshot.totalCharacters
         } catch {
             todayGeneratedCharacterCount = 0
+            todayStatistics = nil
+            todayStatisticsNotice = "暂时无法读取统计"
             diagnosticLog.write(
                 .error,
                 component: "daily_statistics",
@@ -450,6 +490,14 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             name: NSApplication.willTerminateNotification,
             object: nil
         )
+        for name in [Notification.Name.NSCalendarDayChanged, .NSSystemTimeZoneDidChange] {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(statisticsCalendarDidChange),
+                name: name,
+                object: nil
+            )
+        }
         if let qaSimulatedInputConfiguration, qaRecorderPreviewState == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 self?.runQASimulatedShortcutSequence(qaSimulatedInputConfiguration)
@@ -605,10 +653,20 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         let currentDayKey = DailyCharacterDay.key(for: now)
         let didChangeDay = currentDayKey != displayedStatisticsDayKey
         displayedStatisticsDayKey = currentDayKey
+        if didChangeDay {
+            todayStatistics = nil
+            todayGeneratedCharacterCount = 0
+            statisticsPersistenceFailed = false
+        }
+        // Keep unsaved session totals instead of replacing them with an older disk value.
+        guard !statisticsPersistenceFailed else { return }
         do {
-            todayGeneratedCharacterCount = try statisticsStore.total(for: now)
+            let snapshot = try statisticsStore.snapshot(for: now)
+            todayStatistics = snapshot
+            todayGeneratedCharacterCount = snapshot.totalCharacters
+            todayStatisticsNotice = nil
         } catch {
-            if didChangeDay { todayGeneratedCharacterCount = 0 }
+            todayStatisticsNotice = todayStatistics == nil ? "暂时无法读取统计" : "暂时无法刷新，显示上次统计"
             diagnosticLog.write(
                 .error,
                 component: "daily_statistics",
@@ -620,6 +678,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 )
             )
         }
+    }
+
+    @objc private func statisticsCalendarDidChange() {
+        DispatchQueue.main.async { [weak self] in self?.refreshDailyCharacterStatistics() }
     }
 
     func saveModelConfiguration(_ stage: ModelStage) {
@@ -879,6 +941,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func selectWritingMode(_ mode: WritingMode) {
+        guard !isInputBusy else { return }
         productPreferences.writingMode = mode
         preferenceStore.save(productPreferences)
         showFeedback("已切换到\(mode.displayName)")
@@ -969,11 +1032,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         showFeedback("已复制当前版本")
     }
 
-    func copyRecentInputResult() {
+    func copyRecentInputResult(useRaw: Bool = false) {
         guard let lastInput else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lastInput.rewrittenText, forType: .string)
-        showFeedback("已复制最终文字")
+        NSPasteboard.general.setString(useRaw ? lastInput.rawText : lastInput.rewrittenText, forType: .string)
+        showFeedback(useRaw ? "已复制原始转写" : "已复制最终文字")
     }
 
     func showRecentInputInHistory() {
@@ -1093,6 +1156,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         guard qaRecorderPreviewState == nil,
               recorderState != .starting, recorderState != .recording, recorderState != .processing,
               !hasPreparedForTermination else { return }
+        _ = shortcutMachine.beginRecording()
         recorderErrorID = nil
         isMouseRetryRecording = isMouseRetry
         resetProcessingFeedback()
@@ -1327,6 +1391,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             showRecorderError("语音识别会话未建立，请重新录音")
             return
         }
+        // stop has drained the converted 16 kHz, mono, signed 16-bit PCM stream.
+        let pcmByteCount = recordingAudioDeliveryGate?.deliveredPCMByteCount ?? 0
+        let audioDurationSeconds: Double? = pcmByteCount > 0 && pcmByteCount < Int.max
+            ? Double(pcmByteCount) / 32_000 : nil
         let preferences = productPreferences
         let localConfiguration = try? localModelStore.load()
         processingTask?.cancel()
@@ -1393,7 +1461,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                         rawText: rawText,
                         preparedText: preparedText,
                         rewriteResult: rewriteResult,
-                        didFallback: didFallback
+                        didFallback: didFallback,
+                        audioDurationSeconds: audioDurationSeconds
                     )
                 }
             } catch is CancellationError {
@@ -1700,6 +1769,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     func handleEscape() {
+        if NSApp.isActive, selectedPage == .home, homeStatisticsExplanationOpen {
+            homeStatisticsExplanationOpen = false
+            return
+        }
         if isShortcutSheetPresented {
             cancelShortcutCapture()
         } else if qaRecorderPreviewState != nil {
@@ -1995,7 +2068,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         rewriteResult: RewriteResult?,
         didFallback: Bool,
         persistOverride: Bool? = nil,
-        isProductionCompletion: Bool = true
+        isProductionCompletion: Bool = true,
+        audioDurationSeconds: Double? = nil
     ) {
         guard recorderState == .processing else { return }
         let sessionID = recordingSessionID
@@ -2059,7 +2133,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         recordDailyCharacterStatistics(
             finalText: finalText,
             isProductionCompletion: isProductionCompletion,
-            completedAt: result.timestamp
+            audioDurationSeconds: audioDurationSeconds,
+            completedAt: Date()
         )
         let processingDurationMilliseconds = finishProcessingMeasurement()
         if let rewriteResult, productPreferences.grammarValidationEnabled {
@@ -2113,23 +2188,44 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func recordDailyCharacterStatistics(
         finalText: String,
         isProductionCompletion: Bool,
+        audioDurationSeconds: Double?,
         completedAt: Date
     ) {
         guard let characterCount = DailyCharacterCountingPolicy.characterCount(
             for: finalText,
             isProductionCompletion: isProductionCompletion
-        ) else { return }
+        ), let sessionID = recordingSessionID,
+           completedStatisticsSessionID != sessionID else { return }
+        completedStatisticsSessionID = sessionID
 
         let completionDayKey = DailyCharacterDay.key(for: completedAt)
         if completionDayKey != displayedStatisticsDayKey {
-            displayedStatisticsDayKey = completionDayKey
-            todayGeneratedCharacterCount = 0
+            refreshDailyCharacterStatistics(now: completedAt)
+        }
+        let sessionSnapshot: DailyStatisticsSnapshot?
+        do {
+            sessionSnapshot = try todayStatistics?.adding(
+                characterCount: characterCount,
+                audioDurationSeconds: audioDurationSeconds
+            )
+        } catch {
+            todayStatisticsNotice = "统计超出支持范围，本次未计入"
+            return
+        }
+        if statisticsPersistenceFailed {
+            todayStatistics = sessionSnapshot
+            todayGeneratedCharacterCount = sessionSnapshot?.totalCharacters ?? 0
+            return
         }
         do {
-            todayGeneratedCharacterCount = try statisticsStore.record(
+            let snapshot = try statisticsStore.record(
                 characterCount: characterCount,
+                audioDurationSeconds: audioDurationSeconds,
                 at: completedAt
             )
+            todayStatistics = snapshot
+            todayGeneratedCharacterCount = snapshot.totalCharacters
+            todayStatisticsNotice = nil
             diagnosticLog.write(
                 .info,
                 component: "daily_statistics",
@@ -2140,9 +2236,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 ]
             )
         } catch {
-            let (updatedTotal, overflowed) = todayGeneratedCharacterCount
-                .addingReportingOverflow(characterCount)
-            if !overflowed { todayGeneratedCharacterCount = updatedTotal }
+            statisticsPersistenceFailed = true
+            todayStatistics = sessionSnapshot
+            todayGeneratedCharacterCount = sessionSnapshot?.totalCharacters ?? 0
+            todayStatisticsNotice = sessionSnapshot == nil
+                ? "暂时无法读取和保存统计" : "统计未保存，重启后可能缺失"
             diagnosticLog.write(
                 .error,
                 component: "daily_statistics",

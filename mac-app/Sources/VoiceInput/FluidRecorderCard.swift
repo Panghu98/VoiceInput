@@ -75,10 +75,15 @@ struct FluidRecorderCard: View {
                 .opacity(isTerminal ? 0 : recordingOpacity)
                 .allowsHitTesting(state == .starting || state == .recording)
             HStack(spacing: 7) {
-                if state == .processing {
-                    ProcessingActivityIcon(reduceMotion: reduceMotion)
-                } else if isTerminal {
-                    ConfirmationMark(cancelled: state == .cancelled, frame: frame)
+                if state == .processing || state == .completed {
+                    ProcessingCompletionIcon(
+                        completed: state == .completed,
+                        reduceMotion: reduceMotion,
+                        frame: frame,
+                        feedbackStartedAt: feedbackStartedAt
+                    )
+                } else if state == .cancelled {
+                    CancellationMark(frame: frame)
                 }
                 Text(state == .cancelled ? "已取消" : state == .completed ? "输入完成" : processingTitle)
                     .font(.system(size: 13, weight: .medium)).fixedSize()
@@ -150,7 +155,7 @@ struct FluidRecorderCard: View {
             }
             captureRecording()
         } else {
-            // No sleeps or processing minimum: model results replace the icon in this frame.
+            // No sleeps or processing minimum: the icon responds to the model in this frame.
             // A terminal event can arrive during this contraction without restarting it.
             if expanded {
                 withAnimation(.easeOut(duration: RecorderFeedbackTiming.contractionSeconds)) { expanded = false }
@@ -183,65 +188,72 @@ struct RecorderCardShell: View {
     }
 }
 
-private struct ProcessingActivityIcon: View {
+private struct ProcessingCompletionIcon: View {
+    let completed: Bool
     let reduceMotion: Bool
+    let frame: RecorderFeedbackFrame
+    let feedbackStartedAt: ContinuousClock.Instant?
+    @State private var activityStartedAt: ContinuousClock.Instant = .now
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let seconds = context.date.timeIntervalSinceReferenceDate
+        // Terminal frames come from the parent's existing deadline-driven timeline.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || completed)) { _ in
+            let progress = completed ? frame.glyphProgress : 0
+            let seconds = RecorderWorkingGlyph.activityElapsedSeconds(
+                origin: activityStartedAt,
+                sampledAt: .now,
+                completionStartedAt: completed ? feedbackStartedAt ?? activityStartedAt : nil
+            )
+            let segments = RecorderWorkingGlyph.segments(
+                activityElapsedSeconds: seconds,
+                completionProgress: progress,
+                reduceMotion: reduceMotion
+            )
+            let glyph = Path { path in
+                for segment in segments {
+                    path.move(to: CGPoint(x: segment.startX, y: segment.startY))
+                    path.addLine(to: CGPoint(x: segment.endX, y: segment.endY))
+                }
+            }
+            let stroke = StrokeStyle(lineWidth: 2 + 0.2 * progress, lineCap: .round, lineJoin: .round)
             ZStack {
                 Circle().fill(Color.blue.opacity(0.13))
-                Circle().trim(from: 0.08, to: 0.84)
-                    .stroke(Color.blue, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                    .frame(width: 13, height: 13)
-                    .rotationEffect(.degrees(reduceMotion ? 0 : seconds.truncatingRemainder(dividingBy: 0.9) / 0.9 * 360))
+                Circle().fill(Color.green).opacity(progress)
+                glyph.stroke(Color.blue, style: stroke)
+                glyph.stroke(Color.white, style: stroke).opacity(progress)
             }
             .frame(width: 22, height: 22)
             .clipShape(Circle())
-            .scaleEffect(reduceMotion ? 1 : 1 + 0.04 * sin(seconds / 0.220))
+            .transaction { $0.animation = nil }
         }
         .frame(width: 22, height: 22).accessibilityHidden(true)
     }
 }
 
-private struct ConfirmationMark: View {
-    let cancelled: Bool
+private struct CancellationMark: View {
     let frame: RecorderFeedbackFrame
 
     var body: some View {
         ZStack {
-            if !cancelled {
-                Circle().stroke(Color.green, lineWidth: 1.5)
-                    .scaleEffect(frame.ringScale).opacity(frame.ringOpacity)
-            }
-            ZStack {
-                Circle().fill(cancelled ? Color.red.opacity(0.13) : Color.green)
-                ConfirmationStroke(cancelled: cancelled).trim(from: 0, to: frame.glyphProgress)
-                    .stroke(cancelled ? Color.red : .white,
-                            style: StrokeStyle(lineWidth: cancelled ? 1.8 : 2.2, lineCap: .round, lineJoin: .round))
-                    .frame(width: cancelled ? 9 : 12, height: 9)
-                    .opacity(frame.glyphOpacity)
-            }
-            .scaleEffect(frame.iconScale)
+            Circle().fill(Color.red.opacity(0.13))
+            CancellationStroke().trim(from: 0, to: frame.glyphProgress)
+                .stroke(Color.red, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                .frame(width: 9, height: 9)
+                .opacity(frame.glyphOpacity)
         }
+        .scaleEffect(frame.iconScale)
         .frame(width: 22, height: 22)
         .accessibilityHidden(true)
     }
 }
 
-private struct ConfirmationStroke: Shape {
-    let cancelled: Bool
+private struct CancellationStroke: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
-            if cancelled {
-                path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-                path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            } else {
-                path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-                path.addLine(to: CGPoint(x: rect.width * 0.36, y: rect.maxY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-            }
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         }
     }
 }

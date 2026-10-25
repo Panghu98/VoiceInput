@@ -49,9 +49,82 @@ public enum DailyCharacterDay {
     }
 }
 
+public struct DailyStatisticsSnapshot: Equatable, Sendable {
+    public let totalCharacters: Int
+    public let timedCharacters: Int
+    public let audioDurationSeconds: Double
+
+    public static let zero = Self(totalCharacters: 0, timedCharacters: 0, audioDurationSeconds: 0)
+
+    public init(totalCharacters: Int, timedCharacters: Int, audioDurationSeconds: Double) {
+        self.totalCharacters = totalCharacters
+        self.timedCharacters = timedCharacters
+        self.audioDurationSeconds = audioDurationSeconds
+    }
+
+    public var averageCharactersPerMinute: Double? {
+        guard isValid, timedCharacters > 0, audioDurationSeconds > 0 else { return nil }
+        let average = Double(timedCharacters) / audioDurationSeconds * 60
+        return average.isFinite ? average : nil
+    }
+
+    /// Missing or invalid duration contributes only to the total character count.
+    public func adding(characterCount: Int, audioDurationSeconds: Double?) throws -> Self {
+        guard characterCount > 0 else { throw DailyCharacterStatisticsStoreError.invalidCharacterCount }
+        guard isValid else { throw DailyCharacterStatisticsStoreError.invalidStoredData }
+        let (total, totalOverflowed) = totalCharacters.addingReportingOverflow(characterCount)
+        guard !totalOverflowed else { throw DailyCharacterStatisticsStoreError.overflow }
+        guard let duration = audioDurationSeconds, duration.isFinite, duration > 0 else {
+            return Self(totalCharacters: total, timedCharacters: timedCharacters,
+                        audioDurationSeconds: self.audioDurationSeconds)
+        }
+        let (timed, timedOverflowed) = timedCharacters.addingReportingOverflow(characterCount)
+        let seconds = self.audioDurationSeconds + duration
+        guard !timedOverflowed, seconds.isFinite else { throw DailyCharacterStatisticsStoreError.overflow }
+        return Self(totalCharacters: total, timedCharacters: timed, audioDurationSeconds: seconds)
+    }
+
+    fileprivate var isValid: Bool {
+        totalCharacters >= 0 && timedCharacters >= 0 && timedCharacters <= totalCharacters
+            && audioDurationSeconds.isFinite && audioDurationSeconds >= 0
+            && ((timedCharacters == 0) == (audioDurationSeconds == 0))
+    }
+}
+
+private struct DailyTimedStatistics: Codable, Equatable, Sendable {
+    let timedCharacters: Int
+    let audioDurationSeconds: Double
+}
+
 private struct DailyCharacterStatisticsFile: Codable, Equatable, Sendable {
     var version: Int
     var dailyTotals: [String: Int]
+    var dailyTimedStatistics: [String: DailyTimedStatistics]
+
+    private enum CodingKeys: String, CodingKey { case version, dailyTotals, dailyTimedStatistics }
+
+    init(version: Int = 2, dailyTotals: [String: Int] = [:],
+         dailyTimedStatistics: [String: DailyTimedStatistics] = [:]) {
+        self.version = version
+        self.dailyTotals = dailyTotals
+        self.dailyTimedStatistics = dailyTimedStatistics
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        guard version == 1 || version == 2 else { throw DailyCharacterStatisticsStoreError.unsupportedVersion }
+        dailyTotals = try container.decode([String: Int].self, forKey: .dailyTotals)
+        dailyTimedStatistics = version == 1 ? [:]
+            : try container.decode([String: DailyTimedStatistics].self, forKey: .dailyTimedStatistics)
+    }
+
+    func snapshot(for day: String) -> DailyStatisticsSnapshot {
+        let timed = dailyTimedStatistics[day]
+        return DailyStatisticsSnapshot(totalCharacters: dailyTotals[day] ?? 0,
+                                       timedCharacters: timed?.timedCharacters ?? 0,
+                                       audioDurationSeconds: timed?.audioDurationSeconds ?? 0)
+    }
 }
 
 public enum DailyCharacterStatisticsStoreError: LocalizedError, Equatable {
@@ -105,7 +178,14 @@ public final class LocalDailyCharacterStatisticsStore: @unchecked Sendable {
         for date: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> Int {
-        try load().dailyTotals[DailyCharacterDay.key(for: date, calendar: calendar)] ?? 0
+        try snapshot(for: date, calendar: calendar).totalCharacters
+    }
+
+    public func snapshot(
+        for date: Date = Date(),
+        calendar: Calendar = .autoupdatingCurrent
+    ) throws -> DailyStatisticsSnapshot {
+        try load().snapshot(for: DailyCharacterDay.key(for: date, calendar: calendar))
     }
 
     @discardableResult
@@ -114,31 +194,44 @@ public final class LocalDailyCharacterStatisticsStore: @unchecked Sendable {
         at date: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> Int {
-        guard characterCount > 0 else {
-            throw DailyCharacterStatisticsStoreError.invalidCharacterCount
-        }
+        try record(characterCount: characterCount, audioDurationSeconds: nil,
+                   at: date, calendar: calendar).totalCharacters
+    }
 
+    @discardableResult
+    public func record(
+        characterCount: Int,
+        audioDurationSeconds: Double?,
+        at date: Date = Date(),
+        calendar: Calendar = .autoupdatingCurrent
+    ) throws -> DailyStatisticsSnapshot {
+        guard characterCount > 0 else { throw DailyCharacterStatisticsStoreError.invalidCharacterCount }
         var statistics = try load()
         let dayKey = DailyCharacterDay.key(for: date, calendar: calendar)
-        let currentTotal = statistics.dailyTotals[dayKey] ?? 0
-        let (updatedTotal, overflowed) = currentTotal.addingReportingOverflow(characterCount)
-        guard !overflowed else { throw DailyCharacterStatisticsStoreError.overflow }
-        statistics.dailyTotals[dayKey] = updatedTotal
+        let updated = try statistics.snapshot(for: dayKey)
+            .adding(characterCount: characterCount, audioDurationSeconds: audioDurationSeconds)
+        statistics.version = 2
+        statistics.dailyTotals[dayKey] = updated.totalCharacters
+        if updated.timedCharacters > 0 {
+            statistics.dailyTimedStatistics[dayKey] = DailyTimedStatistics(
+                timedCharacters: updated.timedCharacters, audioDurationSeconds: updated.audioDurationSeconds
+            )
+        }
         try save(statistics)
-        return updatedTotal
+        return updated
     }
 
     private func load() throws -> DailyCharacterStatisticsFile {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            return DailyCharacterStatisticsFile(version: 1, dailyTotals: [:])
+            return DailyCharacterStatisticsFile()
         }
         let data = try Data(contentsOf: fileURL)
         let statistics = try JSONDecoder().decode(DailyCharacterStatisticsFile.self, from: data)
-        guard statistics.version == 1 else {
-            throw DailyCharacterStatisticsStoreError.unsupportedVersion
-        }
         guard statistics.dailyTotals.allSatisfy({ day, total in
             DailyCharacterDay.isValid(day) && total >= 0
+        }), statistics.dailyTimedStatistics.allSatisfy({ day, _ in
+            DailyCharacterDay.isValid(day) && statistics.dailyTotals[day] != nil
+                && statistics.snapshot(for: day).isValid
         }) else {
             throw DailyCharacterStatisticsStoreError.invalidStoredData
         }
