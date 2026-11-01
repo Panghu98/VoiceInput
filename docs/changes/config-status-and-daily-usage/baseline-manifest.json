@@ -1,0 +1,495 @@
+{
+  "source": "/Users/panghu/work/voice-input-rewrite-word-tiles",
+  "installedVersion": "0.1.66 (66)",
+  "installedHash": "37db0abb95ebe1f36be739c9765a3e2290e55ad8f80bfc0eaee68507966659d8",
+  "files": [
+    {
+      "path": "mac-app/Sources/VoiceInputCore/FunctionKeyEdgeState.swift",
+      "sha256": "0d649efda497b29c0985b9ac171400f8cfd2584800fecfa13846207d9737941a"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/Waveform.swift",
+      "sha256": "7415e926a1045649cfdffb5d42d7506dcfcdf27a1c96a1664e0a76fde32454da"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/SpeechPipeline.swift",
+      "sha256": "153d46dad5f4c8b5651d080b68f8caa7061b8bc7ea51265e1c9da7c6e928fabf"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ProductPreferences.swift",
+      "sha256": "5b0afafc3b95a643ebe28c08ccc67921b46569d12d47d26b36449ae2f09d271f"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/InputCompletionNavigationPolicy.swift",
+      "sha256": "459dc47e3dac4c18f289fa2e23e918ee6304cb041d4d1ead1797e3469b1bb5b3"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/DiagnosticLog.swift",
+      "sha256": "e57f44917299b8ad31ce5075a79a6c85277d3a183a4282e172e49dbd2e6a1c45"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift",
+      "sha256": "7ffd8dd38ea678853732b5d3e3d207e454ce82c9cc9ac3d3860943c1d55d4d3a"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/CrossApplicationTextTargetGate.swift",
+      "sha256": "17fd01c6495a071b02eaa2a765a382c6bcbcfdff195a8f1f5ff1241bc7fcc4d2"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/MicrophoneSelection.swift",
+      "sha256": "a20c246e66aa87138b461eb58f818eb61fc0848b180111a09ab46af3988d9525"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertion.swift",
+      "sha256": "78df5a6ca4a70363e811e75498cf877c971df5dc3d3bedf05a3c34cbe15027b5"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ShortcutStateMachine.swift",
+      "sha256": "3bcd4776c21f245911d4e8e9f8dd819751dc2cd4c2bb068c27153b2f24bd4e84"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/InputHistory.swift",
+      "sha256": "342e0ad3bf5c3af8c9918165b1b0727d699e2029269292a64c950238d3db54eb"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ModelConfiguration.swift",
+      "sha256": "112f73f577ff9ca3c7400488619383663a3b9d555cc926155c48ac8f53cdfc86"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertionPlan.swift",
+      "sha256": "0ff87deea6ddeb23ee9f72a855908c5bb86b136bf7d049d1a8027f58f9c1accb"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/QASimulatedInputConfiguration.swift",
+      "sha256": "d98aff4f77b4dfc5b907e46a42850c1d085f944e60992c5725ebe9418aae1fe2"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/CompletionSoundGate.swift",
+      "sha256": "9271f3dfb9a959174ea2ff3f302fed06d0b26e3113287856f0396c4bc1279dae"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/CompletionTextInputTargetPolicy.swift",
+      "sha256": "3fdd122c54df3f71358917c737c9ff888a7ba0282a440519b47cbae1ec575aeb"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/DailyCharacterStatistics.swift",
+      "sha256": "809f7afd5d13de00d6e0a3575073d7bc8256e3c53c0fe109c2fc613e08f5cddc"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/RewritePromptConfiguration.swift",
+      "sha256": "1717e94cf5ee0f04aff2e2ed73226529f70452586980c6635f2f4205565576b0"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift",
+      "sha256": "520d1ab472ced6a74a734bf2b7707232966c355e97233a18319e1cc467c4692f"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/RewriteFeedbackMotion.swift",
+      "sha256": "15054679633e93caf5c1c6af1c945b83becf1366865fd6a12d2104242b01ea67"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ProcessingFeedback.swift",
+      "sha256": "c05fd182fcaf9a499cc7aee17b4986dd57f73a136f6be85b6d652a520092f039"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ASRModelSwitchPolicy.swift",
+      "sha256": "27fa5db7c79c3fa8f1b32a7a78661a2d724b8440e0a877f5598b53114842e083"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/SystemFeedback.swift",
+      "sha256": "196d5dbf683e02561391613bf984d54398e34f11fb2da88ec02fcef31c968c71"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/AccessibilityPermissionRestart.swift",
+      "sha256": "754a42335ea5a48cd3238fb67974d913b816d0504888df50d01a8f4c27f7c85e"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/SetupReadiness.swift",
+      "sha256": "75a90a715136105d0a93808a900cbfdebd4b1c1347afdebe90e58e168f6da0ea"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/RecordingEscapeCancellation.swift",
+      "sha256": "404ebc8768aba92a6204babbc0fc1897ee40a3679a549876892d42e9c6921886"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ModelValidationRequestBuilder.swift",
+      "sha256": "c1957b8551477ca809396abc0ff05cc7405ca7163507459b28d1f7036bc78a7b"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ApplicationVersion.swift",
+      "sha256": "1b46b041cc87b95b22225132a6ea67cd69615c4935f95eecb0fda5a44ae95f36"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/SystemStates.swift",
+      "sha256": "ecf29f1ee398fa735371072dc3b43e5ff908735bc8b74a0f5e5c1cb80ca888e8"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/MicrophoneRecoveryPolicy.swift",
+      "sha256": "aab68f528f6a71ebfa16263e027b5bc2cb5cb0910cffcf0118905a788aa41d28"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/ModelEndpointConfiguration.swift",
+      "sha256": "bea5db9d436cd796b61699c7b490d4a119903d153aabcee62db858f1b3302188"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/SettingsPage.swift",
+      "sha256": "81e50c7a3df12fb5f6cb5601d12f99050326e4efb0da6a55db8316cc49f85c71"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/VoiceInputApp.swift",
+      "sha256": "af606e32b71bdeadfc3443f41da537b4e745341adcd3a44125fe63c7dbffcdaa"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecorderSinkBridge.swift",
+      "sha256": "55f2e27d97f22df0dfe0a8f460aa79557c89003be75542e1775616f848b2d108"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneErrorCard.swift",
+      "sha256": "c72e05c014ddcc9ca882beba74f424fcb481a96f414b3956a6521163fe638eee"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ModelConfigurationTransferView.swift",
+      "sha256": "35861b3558dbe4579fe026b96baae1732fc09a90fd58700bc28c48e1454d7843"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SpeechPipelineClients.swift",
+      "sha256": "99e49c0f719614a71d41aa552e0693234441ab149f1c110d8b643d603b8551f3"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/AppModels.swift",
+      "sha256": "092040e55787eb6574ce530d018e8e5db640027e2d5d32baf30149cb65ac6620"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ModelConfigurationClipboard.swift",
+      "sha256": "3580ca53f4bbb9d1b87a42c7d2a4d192b5ee79640dd91dd99efc53a6422a5e77"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SettingsView.swift",
+      "sha256": "d41146e54e5836d4e4f8499789925238a9a70b05e994c59bb660337f5b2538b5"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecorderPCMConverter.swift",
+      "sha256": "ec47c232fd55cdb9e03b06f7c9af5b7907601ca5e00d0789143e0df72cd64a29"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ModelConnectionValidator.swift",
+      "sha256": "72eb3368ece70b2f92ddbc8caeb1403720e627e279007266e7b6615d97e05a10"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecorderCaptureState.swift",
+      "sha256": "75a3e1e22c85212448f30c9b07b410c5fab36a21bf9b7309db81f1572e15b04e"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/HostedWindowCloseObserver.swift",
+      "sha256": "cc424681b4465f89ea8c3a0f911302dc011183bf39c45d91c2435efaba22e599"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecordingAudioDeliveryGate.swift",
+      "sha256": "3c232bdbad690cea5f9bfc773730a6180d9eac2a61e2ab3fc11ce0df5be728de"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/CompletionSoundPlayer.swift",
+      "sha256": "2bac9471cd878c658b373ab75b1973a2c540443e915f8c66bd6f368ff43f4c81"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecorderOverlayWindowController.swift",
+      "sha256": "10ca1828a233a64d3ff76c1ffbb0ca3dddee4970e2801e5e56354490817ea5b3"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneSettingsView.swift",
+      "sha256": "8508f5828bcf57d39764990bf6b6d5484c74b91720bcfb2012f85d9b8a36fc34"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/HomeView.swift",
+      "sha256": "26e1896c387d85644de6f9591446053fbfcdcc4d4bdf44975a80d0c963bfe046"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecorderPanel.swift",
+      "sha256": "dbc529726209afaa76524cc73c4a19c85e47ee81c6797b0d568758d68728a804"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/WelcomeView.swift",
+      "sha256": "933222f86fff714fb22f1a62d02e8f3d1fafd73c9ef398bc62c1f2be7022b7ee"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/LiveWaveform.swift",
+      "sha256": "d80de97e63a0211c85cb076fa8b0e1af31b7f9c3258492e5f71ba35de0647b46"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/GlobalHotKeyController.swift",
+      "sha256": "c93e148ecec3d3c176d7dda79db1a367a0872e19694f361bcfdd6cd7c9258dde"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ModesView.swift",
+      "sha256": "8eff2b9c9ea2b83b02d35db5cc832e416f283ba86f1e5a8ebb527eea4b770e80"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneSettingsModel.swift",
+      "sha256": "16cd202b14fe6e6a1454737b9fa5b58c08df95122fec402bea95a5edcf4eb029"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ApplicationModel.swift",
+      "sha256": "3a6368a5988aec59e2f7515fd8ce7c09ea4596674d7d00bd5070cfa15aac86fb"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SidebarSelectionAppearance.swift",
+      "sha256": "1236f3cacc42e0f27286a14c13bfea244435fc18a251d735b4637a67d51980ff"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/AppTypography.swift",
+      "sha256": "808785236042c8685c67767755dc8195924ab086bd9c453d371960f04dc64fd2"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ShortcutCaptureView.swift",
+      "sha256": "4bd05252de8948171fd5d96bbe50373383657f07e84041e6778d9e262bc2c514"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/HistoryView.swift",
+      "sha256": "9c9b046618386ac4b40ad34b5f435e1fdb7a495003d7767e0074d640144cb45f"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift",
+      "sha256": "df68df1a80cc8bebbd6be26df87a27892c48a002e14922b0cc4ce80cdad16e46"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecorderEngineCache.swift",
+      "sha256": "9072bff638744eb050e5720a609fbea115cf09058dff7f7d4af69b97869d7642"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RewriteStatusContent.swift",
+      "sha256": "62cc6ce580766d357f195892a578a94578735a6b81003fdc7da3f8ae9b9b3f01"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/MicrophoneDevices.swift",
+      "sha256": "b437c15eac450d6e1c133ae91948a5dd281a72cb7d62af78a54356f435a5cba0"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/CrossApplicationTextInputClient.swift",
+      "sha256": "5a2f01f318269dedee9a85c6837777c35de03dcf101a19e422fd197522379d7b"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/AudioRecorder.swift",
+      "sha256": "b86c2cfbf9d6b5bcfc9a937ea52b1aa88358ec35bf066c90f6e8d6c059eb8051"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ContentView.swift",
+      "sha256": "788843d8e43408983be8f216e19f7d766413fe60805ff2e0336a2650ea415296"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SettingsControlStyles.swift",
+      "sha256": "842604e8923c25a79570ebefb6b7f6e545e9fd3453bb2d6be40d8da6a79a9837"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/DictionaryView.swift",
+      "sha256": "804833baf511b267b940c01859327e24940df63a996853b88b4c7d961bed976a"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SystemClients.swift",
+      "sha256": "eae276799f22ab837181c86db730d8a1a9e2394faf86eea2c70252ad3315b12e"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/RecordingEscapeMonitor.swift",
+      "sha256": "a7d1236e51281e5f4ea306373f3b93c128815d81910206e0e0824102787bb62c"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/FluidRecorderCard.swift",
+      "sha256": "96786b02a8318e922e7d4f3032ecfc630874c6161c3f7072038d1dc886064df9"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputAudioRing/VoiceInputAudioRing.c",
+      "sha256": "b9f20debb229871e58e9a68d00ec29dfdad356202151f0ae95ddabdd84a67d6e"
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputAudioRing/include/VoiceInputAudioRing.h",
+      "sha256": "130612c6b996a2ce335946b3034678c48c10e3c83e754a9cf46bb75984a1cf09"
+    },
+    {
+      "path": "mac-app/Resources/VoiceInputIcon.png",
+      "sha256": "8e41e9e131dd073c6206db4031b7c71ba47086e515e8e34e20661341c2a0e247"
+    },
+    {
+      "path": "mac-app/Resources/VoiceInputIcon.svg",
+      "sha256": "67081dd0d3b16b8022510cbab0c85eb9ceb901185b08c1cd1f4646878496e4e1"
+    },
+    {
+      "path": "mac-app/Resources/Completion.wav",
+      "sha256": "89b985dd9e9067e9a6fe5906fbf85d69f2b0875449115e64f1dd6c34f036e39a"
+    },
+    {
+      "path": "mac-app/Resources/VoiceInput.icns",
+      "sha256": "b5ab651ca149add4492e1b74eff05ecc1e351dc31c3d9112caaf40fc930f68b4"
+    },
+    {
+      "path": "mac-app/Resources/Info.plist",
+      "sha256": "5ce28df96446537e8c66949405a473eb683c2425558fa74a638209512f6c5da2"
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputRewriteIntegrationTests/main.swift",
+      "sha256": "f6d960b1a120ff692309aae6af6a65877e949ca684cffdc761f4d98f448f710e"
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputFnTests/main.swift",
+      "sha256": "0080ed9369103e94ecf213018fa7b607d8884e978e95607196eb31664581f948"
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputCoreTests/main.swift",
+      "sha256": "d76b44b28c2bada1c577f14166c8e4609007fcaf83f336eb6d95470605d7ebb1"
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputDoubaoASRIntegrationTests/main.swift",
+      "sha256": "b56941db522645abdc45c86ab0289ffa11aa25c74743d840895945b15e3e9dfd"
+    },
+    {
+      "path": "mac-app/scripts/test-concise-settings.sh",
+      "sha256": "d7f5bf0e3e78506aad09d01578bedc2c6ad65b156694906cf467dfc6f932a0e5"
+    },
+    {
+      "path": "mac-app/scripts/test-audio-recorder-lifecycle.swift",
+      "sha256": "ff0731b081b8a76ee5998878e84e6fc3dd5ed214d399ab8381d32083223517e2"
+    },
+    {
+      "path": "mac-app/scripts/generate-app-icon.sh",
+      "sha256": "08816c2e4f09bc65c3d29e35f99868f4c597b15a3917f16b8a5046e263aa2981"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-settings.sh",
+      "sha256": "610d1b34261bdafb739686e326d6f9f88856120a7608f22bd26307d485736a73"
+    },
+    {
+      "path": "mac-app/scripts/launch-simulated-input.sh",
+      "sha256": "cbf510414666b670ea8797004f81c65729f2417f5339d8a082bc7a3a2233843c"
+    },
+    {
+      "path": "mac-app/scripts/measure-launch.sh",
+      "sha256": "6c921fc0dcd701e405ef640dd437304dd922eb3741635d25d322f8c35662f1b7"
+    },
+    {
+      "path": "mac-app/scripts/test-rewrite-motion.swift",
+      "sha256": "69b590e320a404f80fadefd1f8ea5f762f669a8f27789dfde9604f854a39f3f2"
+    },
+    {
+      "path": "mac-app/scripts/test-configuration-clipboard.swift",
+      "sha256": "a59d7e5c503c17011dfd420409b54204c727e20ec3d52484541886a51c326222"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-routing.swift",
+      "sha256": "528283304b28a7b41052fe6cfd8777d202f1d043a1a08bc2279a218d08cdf80f"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-motion.sh",
+      "sha256": "5c60e7ecd68361b2e4ac101be38bcd0fdc7dc97983b30c611073e5a256a4af04"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-devices.swift",
+      "sha256": "748c24ac6df84aab801900452f2526a89bf49fa118c2378fcd0af40c48fb7697"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-sink.swift",
+      "sha256": "781787518528790528e5925f0bee95ec1aca16bebdc335f97a46aa0cf7c9559a"
+    },
+    {
+      "path": "mac-app/scripts/build-app.sh",
+      "sha256": "a81009e9547372a4f65994cfeafe383f85bde7c81e95ef22d239567b4d7e2695"
+    },
+    {
+      "path": "mac-app/scripts/render-rewrite-feedback.swift",
+      "sha256": "1fff5391adc300662aa3304e2d01f0ce3843f095a73c0ca45cffdc3e75207e12"
+    },
+    {
+      "path": "mac-app/scripts/check-feedback-input-order.py",
+      "sha256": "cfad754ad72c0572fdf5b5ca27371dae715681efae9df4d7dcaaaa27b2e57501"
+    },
+    {
+      "path": "mac-app/scripts/verify-release-app.sh",
+      "sha256": "e816f4bf5c08e261618b425ea2e56588e243f6d760b846e640fe81980dca0ed1"
+    },
+    {
+      "path": "mac-app/scripts/test-recording-audio-delivery.swift",
+      "sha256": "08159d6e938a461ab72c100fe57ccdccc364c4681a92e6464959471e213903f8"
+    },
+    {
+      "path": "mac-app/scripts/verify-asr-realtime-protocol.swift",
+      "sha256": "f603e5024fdff032787c513c0e2234557e8eba391c51762d1b2eab83d59c7202"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-sink.sh",
+      "sha256": "338e2e7c9e72eabaa538aa883761018f4ffb98d7ec2e406c351d4d468d38e5ba"
+    },
+    {
+      "path": "mac-app/scripts/test-rewrite-motion.sh",
+      "sha256": "aa4bad13ed8a4c6ed5bb40aec52413b96c77f0d74433cb4eb1037574a2bc7df7"
+    },
+    {
+      "path": "mac-app/scripts/inspect-function-key.swift",
+      "sha256": "45e317cfec0f6c59982edc9f982c637b076da9a0dd2bdfa88feb6a56c17d67bc"
+    },
+    {
+      "path": "mac-app/scripts/test-input-cancellation.swift",
+      "sha256": "dbb64bf7ec2217618400f971e46f04fa0b7ac7a65cac487323cd619995b07d88"
+    },
+    {
+      "path": "mac-app/scripts/check-input-cancellation.py",
+      "sha256": "270f209b32ab5f245bf5c8ec9820855fbe93ebe3dcbefeb000f03e2d57a7a460"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-pcm-converter.swift",
+      "sha256": "b9b696a68fb7a1e84b2a4719514fd0cd1657e4cb9b368bc4257a853fbc961a56"
+    },
+    {
+      "path": "mac-app/scripts/test-signing-policy.sh",
+      "sha256": "3f8af4fd3977b6c469c630687fd55fc735f3e67e246c96039e925ed3341b75aa"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-sink-ring.c",
+      "sha256": "f9aa2c3bc27f0b18a6b8dddcd2609e8f020150346d9b2683a8249492e8b9c075"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-settings.swift",
+      "sha256": "2d6be59a37426494d2bc48e3a3830885c580dafc59bd82e82a01092d21ef23fd"
+    },
+    {
+      "path": "mac-app/scripts/check-waveform-live-response.py",
+      "sha256": "2399d4e8ae76feba0ae7ae221113402139f194930bfa4127a230d18e7f65319d"
+    },
+    {
+      "path": "mac-app/scripts/test-waveform-display-cadence.swift",
+      "sha256": "8ac959bfd640577fb1fde530bfd6106da9a2ca23e1b2ed269652e9c3f9082b5c"
+    },
+    {
+      "path": "mac-app/scripts/signing-policy.sh",
+      "sha256": "a0fac092f67facf5c9fe9b258ebccad45670b84717ea05c5592a0ee727eae2a9"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-devices.sh",
+      "sha256": "5fda80bdc7cdaa5d9e974896a241b151b8433266eaecb5a495cf51f977730569"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-motion.swift",
+      "sha256": "eb65a1a59c125a67294d3f826db1a069d45ddbff0ab1293f72d811aa3493ebab"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-bluetooth-format.swift",
+      "sha256": "f2e72cd4d54595ffd408e8c24d1fd031902fb1eece1637dc946f928f9fe67068"
+    },
+    {
+      "path": "mac-app/scripts/test-completion-sound.swift",
+      "sha256": "99819d9fd4737e00ef184ce63772b0db3ee01f947a51fe624d86a7bc4ef4e00e"
+    },
+    {
+      "path": "mac-app/scripts/test-recorder-capture-state.swift",
+      "sha256": "f199bd086e7e5d0f37944d38b248f7bbe2c0f9545ebfda77eeb57dd6471d6327"
+    },
+    {
+      "path": "mac-app/scripts/render-rewrite-feedback.sh",
+      "sha256": "2ee1be57700e755dc0766417e34dcddce6662b222b2717600f6399fe4df9809c"
+    },
+    {
+      "path": "mac-app/scripts/test-function-key.sh",
+      "sha256": "990282189ce692cf9bd84f880eacc9cca47b9cd7e9e3c68bbea7682345c3f7e5"
+    },
+    {
+      "path": "mac-app/scripts/test-microphone-routing.sh",
+      "sha256": "2be963fbad35489ceb0c066a4d6b3680e309270bbfc990a7ca7109eb41b76e1f"
+    }
+  ]
+}

@@ -27,6 +27,8 @@ struct FluidRecorderCard: View {
     let reduceMotion: Bool
     var currentLevel: Double = 0.03
     var processingTitle: String = "正在处理"
+    var usesRewriteAnimation = false
+    var onCancelRewrite: () -> Void = {}
     var feedbackStartedAt: ContinuousClock.Instant?
     var onFeedbackPresented: (RecorderUIState) -> Void = { _ in }
     @State private var expanded = true
@@ -46,15 +48,17 @@ struct FluidRecorderCard: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isTerminal || reduceMotion || feedbackStartedAt == nil)) { _ in
+            let elapsed = feedbackElapsedSeconds
             let frame = RecorderFeedbackTiming.frame(
-                elapsedSeconds: feedbackElapsedSeconds,
+                elapsedSeconds: elapsed,
                 cancelled: state == .cancelled,
                 reduceMotion: reduceMotion
             )
-            card(frame: frame)
-                .opacity(isTerminal ? frame.opacity : 1)
+            let rewriteFrame = RewriteFeedbackMotion.completion(elapsedSeconds: elapsed, reduceMotion: reduceMotion)
+            card(frame: frame, rewriteFrame: rewriteFrame)
+                .opacity(state == .completed && usesRewriteAnimation ? rewriteFrame.opacity : isTerminal ? frame.opacity : 1)
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .onAppear { captureRecording() }
         .onChange(of: transcript) { _, _ in captureRecording() }
         .onChange(of: time) { _, _ in captureRecording() }
@@ -69,28 +73,17 @@ struct FluidRecorderCard: View {
         return Double(duration.seconds) + Double(duration.attoseconds) / 1e18
     }
 
-    private func card(frame: RecorderFeedbackFrame) -> some View {
+    private func card(frame: RecorderFeedbackFrame, rewriteFrame: RewriteCompletionFrame) -> some View {
         ZStack(alignment: .top) {
             recordingContent.frame(width: RecorderOverlayLayout.width - 16).padding(.top, 8)
                 .opacity(isTerminal ? 0 : recordingOpacity)
                 .allowsHitTesting(state == .starting || state == .recording)
-            HStack(spacing: 7) {
-                if state == .processing || state == .completed {
-                    ProcessingCompletionIcon(
-                        completed: state == .completed,
-                        reduceMotion: reduceMotion,
-                        frame: frame,
-                        feedbackStartedAt: feedbackStartedAt
-                    )
-                } else if state == .cancelled {
-                    CancellationMark(frame: frame)
-                }
-                Text(state == .cancelled ? "已取消" : state == .completed ? "输入完成" : processingTitle)
-                    .font(.system(size: 13, weight: .medium)).fixedSize()
-            }
+                .accessibilityHidden(true)
+            compactContent(frame: frame, rewriteFrame: rewriteFrame)
             .frame(height: RecorderOverlayLayout.compactHeight)
             .offset(y: expanded ? 6 : 0)
-            .opacity(isTerminal ? 1 : feedbackOpacity).allowsHitTesting(false)
+            .opacity(isTerminal ? 1 : feedbackOpacity)
+            .allowsHitTesting(state == .processing && usesRewriteAnimation)
         }
         .frame(
             width: expanded ? RecorderOverlayLayout.width : RecorderOverlayLayout.compactWidth,
@@ -107,6 +100,27 @@ struct FluidRecorderCard: View {
         // Keep the icon center fixed while the transcript region contracts upward.
         .offset(y: expanded ? 0 : 6)
         .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height, alignment: .top)
+    }
+
+    @ViewBuilder
+    private func compactContent(frame: RecorderFeedbackFrame, rewriteFrame: RewriteCompletionFrame) -> some View {
+        if state == .processing && usesRewriteAnimation {
+            RewriteLoadingContent(reduceMotion: reduceMotion, onCancel: onCancelRewrite)
+        } else if state == .completed && usesRewriteAnimation {
+            RewriteCompletionContent(frame: rewriteFrame)
+        } else {
+            HStack(spacing: 7) {
+                if state == .processing || state == .completed {
+                    ProcessingCompletionIcon(completed: state == .completed, reduceMotion: reduceMotion,
+                                             frame: frame, feedbackStartedAt: feedbackStartedAt)
+                } else if state == .cancelled {
+                    CancellationMark(frame: frame)
+                }
+                Text(state == .cancelled ? "已取消" : state == .completed ? "输入完成" : processingTitle)
+                    .font(.system(size: 13, weight: .medium)).fixedSize()
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private var recordingContent: some View {

@@ -120,7 +120,8 @@ public enum ProcessingFeedback: Equatable, Sendable {
         switch self {
         case .finalizingRecognition: "正在处理"
         case .rewriting: "正在改写"
-        case .completedRewrite, .completedVerbatim: "输入完成"
+        case .completedRewrite: "已完成"
+        case .completedVerbatim: "输入完成"
         case .completedWithOriginal: "已输入原声"
         case .manualPaste: "结果已复制"
         }
@@ -147,7 +148,8 @@ public enum ProcessingFeedback: Equatable, Sendable {
         switch self {
         case .finalizingRecognition: "正在处理"
         case .rewriting: "正在改写"
-        case .completedRewrite, .completedVerbatim: "输入完成"
+        case .completedRewrite: "已完成"
+        case .completedVerbatim: "输入完成"
         case .completedWithOriginal: "改写不可用，已输入原声"
         case .manualPaste: "结果已复制，请手动粘贴"
         }
@@ -157,6 +159,14 @@ public enum ProcessingFeedback: Equatable, Sendable {
         switch self {
         case .completedRewrite, .completedVerbatim, .completedWithOriginal: true
         case .finalizingRecognition, .rewriting, .manualPaste: false
+        }
+    }
+
+    public func usesRewriteAnimation(writingMode: WritingMode) -> Bool {
+        switch self {
+        case .finalizingRecognition: writingMode == .rewrite
+        case .rewriting, .completedRewrite: true
+        case .completedVerbatim, .completedWithOriginal, .manualPaste: false
         }
     }
 }

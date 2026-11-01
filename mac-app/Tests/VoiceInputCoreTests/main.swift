@@ -299,7 +299,7 @@ tests.check(
     ProcessingFeedback.finalizingRecognition.title == "正在处理"
         && ProcessingFeedback.rewriting.title == "正在改写"
         && ProcessingFeedback.finalizingRecognition.detail.isEmpty
-        && ProcessingFeedback.completedRewrite.title == "输入完成"
+        && ProcessingFeedback.completedRewrite.title == "已完成"
         && ProcessingFeedback.completedVerbatim.title == "输入完成"
         && ProcessingFeedback.completedWithOriginal.title == "已输入原声"
         && ProcessingFeedback.completedRewrite.detail.isEmpty
@@ -320,14 +320,14 @@ tests.check(
 tests.check(
     ProcessingFeedback.completedRewrite.overlayStyle == .compactSuccess
         && ProcessingFeedback.completedVerbatim.overlayStyle == .compactSuccess
-        && ProcessingFeedback.completedRewrite.accessibilityLabel == "输入完成"
+        && ProcessingFeedback.completedRewrite.accessibilityLabel == "已完成"
         && ProcessingFeedback.completedVerbatim.accessibilityLabel == "输入完成",
     "UT-079 普通改写与原声模式成功统一使用同壳可见确认"
 )
 tests.check(
     ProcessingFeedback.finalizingRecognition.title == "正在处理"
         && ProcessingFeedback.rewriting.title == "正在改写"
-        && ProcessingFeedback.completedRewrite.title == "输入完成"
+        && ProcessingFeedback.completedRewrite.title == "已完成"
         && ProcessingFeedback.completedVerbatim.title == "输入完成"
         && ProcessingFeedback.finalizingRecognition.detail.isEmpty
         && ProcessingFeedback.rewriting.detail.isEmpty

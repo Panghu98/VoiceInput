@@ -20,11 +20,15 @@ completion = method('completeRecording')
 presentation = method('recorderFeedbackDidAppear')
 dismissal = method('scheduleFeedbackDismissal')
 write = completion.index('textInputClient.insert(')
-feedback = completion.index('recorderState = .completed')
+written_guard = completion.index('guard insertionOutcome.didWriteIntoTarget')
+# Manual paste has its own earlier .completed state. Check actual input success.
+feedback = completion.index('recorderState = .completed', written_guard)
 assert write < feedback, 'Text must be delivered before successful feedback is published'
-assert 'guard insertionOutcome.didWriteIntoTarget' in completion[write:feedback]
+assert write < written_guard < feedback
+manual = completion[completion.index('if recordingUsesManualPaste && insertionOutcome == .copiedToClipboard'):written_guard]
+assert 'processingFeedback = .manualPaste' in manual and 'return' in manual
 assert not re.search(r'\bawait\b|Task\.sleep|Thread\.sleep|asyncAfter', completion), 'Input completion must not wait for presentation'
-assert completion.index('recorderFeedbackStartedAt = .now') < feedback < completion.index('scheduleFeedbackDismissal'), 'The model starts the deadline when successful feedback is published'
+assert completion.index('recorderFeedbackStartedAt = .now', written_guard) < feedback < completion.index('scheduleFeedbackDismissal', written_guard), 'The model starts the deadline when successful feedback is published'
 assert 'textInputClient.insert(' not in presentation + dismissal, 'UI callbacks must not own delivery'
 assert 'scheduleFeedbackDismissal' not in presentation, 'Repeated presentation must not restart the timer'
 assert 'Task.sleep(until: startedAt.advanced(by: RecorderFeedbackTiming.totalDuration)' in dismissal

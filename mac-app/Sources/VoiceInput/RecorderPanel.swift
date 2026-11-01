@@ -5,6 +5,7 @@ struct RecorderPanel: View {
     @EnvironmentObject private var model: ApplicationModel
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @State private var lastCapsuleState: RecorderUIState?
+    @State private var lastUsesRewriteAnimation = false
 
     private var title: String {
         switch model.recorderState {
@@ -75,8 +76,13 @@ struct RecorderPanel: View {
         }
     }
 
-    private var isReadOnlyStateCapsule: Bool {
-        usesStateCapsule && model.recorderState != .starting && model.recorderState != .recording
+    private var usesRewriteAnimation: Bool {
+        if model.recorderState == .idle { return lastUsesRewriteAnimation }
+        return model.processingFeedback.usesRewriteAnimation(writingMode: model.productPreferences.writingMode)
+    }
+
+    private var isRecordingActionAvailable: Bool {
+        model.recorderState == .starting || model.recorderState == .recording
     }
 
     var body: some View {
@@ -87,50 +93,67 @@ struct RecorderPanel: View {
                     retryHint: model.microphoneConnectionHint,
                     onRetry: { model.retryMicrophoneConnection() }
                 )
+            } else if usesStateCapsule {
+                stateCapsule
             } else {
                 recorderActionButton
             }
         }
         .onExitCommand { model.handleEscape() }
         .onChange(of: model.recorderState) { _, state in
-            if state != .idle { lastCapsuleState = capsuleState }
+            if state != .idle {
+                lastCapsuleState = capsuleState
+                lastUsesRewriteAnimation = usesRewriteAnimation
+            }
             if state == .completed && !usesStateCapsule { model.recorderFeedbackDidAppear(.completed) }
         }
     }
 
+    private var stateCapsule: some View {
+        ZStack(alignment: .top) {
+            FluidRecorderCard(state: capsuleState ?? model.recorderState, transcript: model.liveTranscript,
+                              levels: model.audioLevels, time: formattedTime,
+                              reduceMotion: accessibilityReduceMotion,
+                              currentLevel: model.audioLevel,
+                              processingTitle: model.processingFeedback.title,
+                              usesRewriteAnimation: usesRewriteAnimation,
+                              onCancelRewrite: { model.cancelRecording() },
+                              feedbackStartedAt: model.recorderFeedbackStartedAt,
+                              onFeedbackPresented: { model.recorderFeedbackDidAppear($0) })
+            // Keep the card's identity stable as recording becomes interactive loading.
+            Button(action: primaryAction) {
+                Color.clear
+                    .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height)
+                    .contentShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius))
+            }
+            .buttonStyle(.plain)
+            .disabled(!isRecordingActionAvailable)
+            .allowsHitTesting(isRecordingActionAvailable)
+            .accessibilityHidden(!isRecordingActionAvailable)
+            .accessibilityLabel(model.recorderState == .starting ? "取消准备" : "结束录音并输入")
+            .accessibilityHint(actionHint)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("recorder-state-capsule")
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(accessibilityValue)
+    }
+
     private var recorderActionButton: some View {
         Button(action: primaryAction) {
-            Group {
-                if usesStateCapsule {
-                    FluidRecorderCard(state: capsuleState ?? model.recorderState, transcript: model.liveTranscript,
-                                      levels: model.audioLevels, time: formattedTime,
-                                      reduceMotion: accessibilityReduceMotion,
-                                      currentLevel: model.audioLevel,
-                                      processingTitle: model.processingFeedback.title,
-                                      feedbackStartedAt: model.recorderFeedbackStartedAt,
-                                      onFeedbackPresented: { model.recorderFeedbackDidAppear($0) })
-                } else {
-                    detailedOverlay
-                }
-            }
+            detailedOverlay
         }
         .buttonStyle(.plain)
         .disabled(
-            !usesStateCapsule
-                && (
-                    model.recorderState == .processing
-                        || model.recorderState == .completed
-                        || (model.recorderState != .recording && model.microphoneState != .authorized)
-                )
+            model.recorderState == .processing
+                || model.recorderState == .completed
+                || (model.recorderState != .recording && model.microphoneState != .authorized)
         )
-        .allowsHitTesting(!isReadOnlyStateCapsule)
-        .accessibilityRespondsToUserInteraction(!isReadOnlyStateCapsule)
-        .accessibilityIdentifier(usesStateCapsule ? "recorder-state-capsule" : "recorder-detailed-overlay")
+        .accessibilityIdentifier("recorder-detailed-overlay")
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(accessibilityValue)
         .accessibilityHint(actionHint)
     }
-
 
     private var detailedOverlay: some View {
         HStack(spacing: 9) {
@@ -164,7 +187,9 @@ struct RecorderPanel: View {
 
     private var accessibilityLabel: String {
         switch model.recorderState {
-        case .processing, .completed:
+        case .processing:
+            usesRewriteAnimation ? "正在改写" : model.processingFeedback.accessibilityLabel
+        case .completed:
             model.processingFeedback.accessibilityLabel
         case .idle, .starting, .recording, .cancelled, .blocked, .microphoneUnavailable:
             title
