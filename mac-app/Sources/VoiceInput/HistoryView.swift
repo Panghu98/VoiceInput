@@ -7,6 +7,7 @@ struct HistoryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("历史").font(AppTypography.pageTitle)
+                historyStoragePreference
                 if let result = model.lastInput {
                     resultContent(result)
                 } else {
@@ -25,6 +26,28 @@ struct HistoryView: View {
         } message: {
             Text("最近一次结果会从当前窗口移除。不会修改系统中已经存在的文本。")
         }
+    }
+
+    private var historyStoragePreference: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 20) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("完整本地历史").font(AppTypography.primary)
+                Text("默认关闭；最近结果仅本次会话可见")
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            Toggle("完整本地历史", isOn: Binding(
+                get: { model.productPreferences.historyEnabled },
+                set: { model.setHistoryEnabled($0) }
+            ))
+            .labelsHidden()
+            .accessibilityLabel("完整本地历史")
+        }
+        .padding(16)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
     }
 
     private func resultContent(_ result: LastInputResult) -> some View {

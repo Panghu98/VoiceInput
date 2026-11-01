@@ -594,7 +594,7 @@ final class RewriteClient {
             writingMode: preferences.writingMode,
             grammarValidationEnabled: preferences.grammarValidationEnabled,
             dictionaryWords: preferences.dictionaryWords,
-            systemPrompt: preferences.rewriteSystemPrompt
+            systemPrompt: configuration.systemPrompt
         )
         diagnosticLog.write(
             .info,

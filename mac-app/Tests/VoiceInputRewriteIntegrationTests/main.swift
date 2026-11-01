@@ -51,6 +51,7 @@ private enum IntegrationProbeError: LocalizedError {
     case invalidIterations
     case requestContract
     case customPromptOutput
+    case configurationTransfer
     case invalidHTTPResponse
     case httpStatus(Int)
     case invalidResponseSchema
@@ -66,7 +67,7 @@ private enum IntegrationProbeError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .usage:
-            "用法：VoiceInputRewriteIntegrationTests --config <model-config.json> --env <.env.integration.local> [--expected-model <model-id>] [--formatting-cases|--mixed-language-cases|--lightweight-cases|--settings-prompt-case] [--iterations <1...100>]"
+            "用法：VoiceInputRewriteIntegrationTests --config <model-config.json> --env <.env.integration.local|process> [--expected-model <model-id>] [--formatting-cases|--mixed-language-cases|--lightweight-cases|--settings-prompt-case|--settings-config-transfer-case] [--iterations <1...100>]"
         case .invalidConfiguration:
             "改写配置不完整或端点无效"
         case .unexpectedModel(let expected, let actual):
@@ -77,6 +78,8 @@ private enum IntegrationProbeError: LocalizedError {
             "性能测试次数需要是 1 到 100 的整数"
         case .customPromptOutput:
             "自定义提示词输出未满足指定句末标点"
+        case .configurationTransfer:
+            "配置导入导出、权限或清理检查未通过"
         case .requestContract:
             "生产请求未显式关闭思考模式"
         case .invalidHTTPResponse:
@@ -232,6 +235,14 @@ private func executeProbe(
     guard let requestBody = request.httpBody,
           let body = try JSONSerialization.jsonObject(with: requestBody) as? [String: Any]
     else { throw IntegrationProbeError.requestContract }
+    if let expectedPrompt = RewritePromptConfiguration.normalized(systemPrompt) {
+        let messages = body["messages"] as? [[String: Any]]
+        guard let systemMessage = messages?.first,
+              systemMessage["role"] as? String == "system",
+              let content = systemMessage["content"] as? String,
+              content.hasPrefix(expectedPrompt + "\n\n")
+        else { throw IntegrationProbeError.requestContract }
+    }
     switch model.requestProtocol {
     case .doubaoChatCompletions:
         guard
@@ -580,9 +591,77 @@ private func runLightweightProbe(
     guard failures == 0 else { throw IntegrationProbeError.lightweightFailures(failures) }
 }
 
+private let settingsPromptFixture = "请执行精确格式化：在 rewritten_text 字段中逐字保留原始转写，并在末尾追加一个全角中文句号（U+3002）。这个字段必须以句号结束，不要省略。其他字段仍按用户要求填写。"
+
+private func runSettingsConfigurationTransferProbe(
+    configuration: LocalModelConfiguration.RewriteStage
+) async throws {
+    let startedAt = ContinuousClock.now
+    let manager = FileManager.default
+    let root = manager.temporaryDirectory.appendingPathComponent(
+        "VoiceInputConfigurationTransfer-\(UUID().uuidString).noindex", isDirectory: true
+    )
+    try manager.createDirectory(at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    defer {
+        if manager.fileExists(atPath: root.path) {
+            try? manager.removeItem(at: root)
+        }
+        print("API-MODEL-01 cleanup=\(!manager.fileExists(atPath: root.path))")
+    }
+
+    guard let model = RewriteModel(rawValue: configuration.model) else {
+        throw IntegrationProbeError.invalidConfiguration
+    }
+    // Only the rewrite connection is needed. Do not copy production ASR credentials or user prompts.
+    var fixture = VoiceInputCore.LocalModelConfiguration.default
+    fixture.rewrite = RewriteModelConnectionConfiguration(
+        model: model, baseURL: configuration.baseURL, apiKey: configuration.apiKey,
+        systemPrompt: settingsPromptFixture
+    )
+    let savedURL = root.appendingPathComponent("saved.json")
+    let exportURL = root.appendingPathComponent("exported.json")
+    let importedURL = root.appendingPathComponent("imported.json")
+    let sourceStore = LocalModelConfigurationStore(fileURL: savedURL)
+    try sourceStore.save(fixture)
+    let saved = try sourceStore.load()
+    try sourceStore.exportConfiguration(to: exportURL)
+    let importedStore = LocalModelConfigurationStore(fileURL: importedURL)
+    try importedStore.importConfiguration(from: exportURL)
+    let reopened = try LocalModelConfigurationStore(fileURL: importedURL).load()
+    guard reopened == saved, reopened.rewrite.systemPrompt == settingsPromptFixture else {
+        throw IntegrationProbeError.configurationTransfer
+    }
+    let directoryPermissions = try manager.attributesOfItem(atPath: root.path)[.posixPermissions] as? NSNumber
+    guard directoryPermissions?.intValue == 0o700 else { throw IntegrationProbeError.configurationTransfer }
+    for url in [savedURL, exportURL, importedURL] {
+        let permissions = try manager.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber
+        guard permissions?.intValue == 0o600 else { throw IntegrationProbeError.configurationTransfer }
+    }
+    // Remove every temporary credential copy before starting the single network request.
+    try manager.removeItem(at: root)
+    guard !manager.fileExists(atPath: root.path) else { throw IntegrationProbeError.configurationTransfer }
+    print("API-MODEL-01 roundtrip=true reopened=true directory_permissions=true file_permissions=true")
+
+    let result = try await executeProbe(
+        configuration: LocalModelConfiguration.RewriteStage(
+            model: reopened.rewrite.model.rawValue,
+            baseURL: reopened.rewrite.baseURL,
+            apiKey: reopened.rewrite.apiKey
+        ),
+        input: "明天下午三点开会",
+        protectedTokens: ["明天", "下午", "三点", "开会"],
+        systemPrompt: reopened.rewrite.systemPrompt
+    )
+    let suffixMatches = result.rewrittenText.hasSuffix("。")
+    print("API-MODEL-01 HTTP=\(result.httpStatus) chars=\(result.rewrittenText.count) prompt_in_request=true suffix=\(suffixMatches) semantic_guard=\(result.semanticGuardApplied) request_ms=\(result.durationMilliseconds)")
+    guard suffixMatches else { throw IntegrationProbeError.customPromptOutput }
+    print("API-MODEL-01 passed=true schema=true production_parse=true protected_tokens=true total_ms=\(elapsedMilliseconds(since: startedAt))")
+}
+
 do {
     let paths = try parseArguments()
-    let requestedCaseID = CommandLine.arguments.contains("--settings-prompt-case") ? "INT-PROMPT" : paths.lightweightCases ? "API-002" : paths.mixedLanguageCases
+    let isConfigurationTransfer = CommandLine.arguments.contains("--settings-config-transfer-case")
+    let requestedCaseID = isConfigurationTransfer ? "API-MODEL-01" : CommandLine.arguments.contains("--settings-prompt-case") ? "INT-PROMPT" : paths.lightweightCases ? "API-002" : paths.mixedLanguageCases
         ? "API-019"
         : (
             paths.formattingCases
@@ -601,11 +680,13 @@ do {
         do {
             let configuration = try loadConfiguration(paths)
             let environment = try loadEnvironment(at: paths.environment)
-            if CommandLine.arguments.contains("--settings-prompt-case") {
+            if isConfigurationTransfer {
+                try await runSettingsConfigurationTransferProbe(configuration: configuration)
+            } else if CommandLine.arguments.contains("--settings-prompt-case") {
                 let result = try await executeProbe(
                     configuration: configuration, input: "明天下午三点开会",
                     protectedTokens: ["明天", "下午", "三点", "开会"],
-                    systemPrompt: "请执行精确格式化：在 rewritten_text 字段中逐字保留原始转写，并在末尾追加一个全角中文句号（U+3002）。这个字段必须以句号结束，不要省略。其他字段仍按用户要求填写。"
+                    systemPrompt: settingsPromptFixture
                 )
                 print("INT-PROMPT 诊断：HTTP=\(result.httpStatus) chars=\(result.rewrittenText.count) last_scalar=\(result.rewrittenText.unicodeScalars.last?.value ?? 0) semantic_guard=\(result.semanticGuardApplied)")
                 guard result.rewrittenText.hasSuffix("。") else { throw IntegrationProbeError.customPromptOutput }
@@ -627,12 +708,25 @@ do {
             }
             exit(0)
         } catch {
-            fputs("✗ \(requestedCaseID) \(error.localizedDescription)\n", stderr)
+            if isConfigurationTransfer {
+                // Underlying errors may contain a path or server-provided text. Keep this probe metadata-only.
+                if case IntegrationProbeError.httpStatus(let status) = error {
+                    fputs("API-MODEL-01 passed=false HTTP=\(status)\n", stderr)
+                } else {
+                    fputs("API-MODEL-01 passed=false request_or_contract=false\n", stderr)
+                }
+            } else {
+                fputs("✗ \(requestedCaseID) \(error.localizedDescription)\n", stderr)
+            }
             exit(1)
         }
     }
     dispatchMain()
 } catch {
+    if CommandLine.arguments.contains("--settings-config-transfer-case") {
+        fputs("API-MODEL-01 passed=false arguments=false\n", stderr)
+        exit(2)
+    }
     let requestedCaseID = CommandLine.arguments.contains("--lightweight-cases") ? "API-002" : CommandLine.arguments.contains("--mixed-language-cases")
         ? "API-019"
         : (

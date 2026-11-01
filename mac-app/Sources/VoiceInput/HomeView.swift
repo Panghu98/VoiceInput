@@ -3,6 +3,9 @@ import VoiceInputCore
 
 struct HomeView: View {
     @EnvironmentObject private var model: ApplicationModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var practiceExpanded = false
+    @FocusState private var practiceButtonFocused: Bool
     @State private var usingRawResult = false
     @State private var resultExpanded = false
     @State private var copied = false
@@ -27,9 +30,16 @@ struct HomeView: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .onKeyPress(.escape) {
-            guard model.homeStatisticsExplanationOpen else { return .ignored }
-            model.homeStatisticsExplanationOpen = false
-            return .handled
+            if model.homeStatisticsExplanationOpen {
+                model.homeStatisticsExplanationOpen = false
+                return .handled
+            }
+            if practiceExpanded && !model.isInputBusy {
+                practiceExpanded = false
+                practiceButtonFocused = true
+                return .handled
+            }
+            return .ignored
         }
         .onChange(of: model.homeStatisticsExplanationOpen) { _, open in
             if !open && model.selectedPage == .home { statisticsInfoFocused = true }
@@ -45,6 +55,7 @@ struct HomeView: View {
         }
         .onDisappear {
             model.homeStatisticsExplanationOpen = false
+            practiceExpanded = false
             resetCopyFeedback()
         }
     }
@@ -154,6 +165,18 @@ struct HomeView: View {
             .disabled(model.isInputBusy)
             .accessibilityLabel("输出模式")
             .help(model.productPreferences.writingMode.detail)
+            if model.productPreferences.writingMode == .rewrite && !model.hasRewriteAPIKey {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("轻量改写尚未配置，可先使用原声转写。")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button("配置轻量改写") { model.selectedPage = .models }
+                        .disabled(model.isInputBusy)
+                    Button("使用原声转写") { model.selectWritingMode(.verbatim) }
+                        .disabled(model.isInputBusy)
+                }
+            }
         }
     }
 
@@ -213,37 +236,106 @@ struct HomeView: View {
     }
 
     private var permissionCard: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(model.microphoneState == .authorized ? "语音输入" : model.microphoneState.title)
-                    .font(AppTypography.sectionTitle)
-                Text(permissionDescription)
-                    .font(AppTypography.primary)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 12)
-            Button(model.homePrimaryActionTitle) { model.performHomePrimaryAction() }
-                .buttonStyle(.borderedProminent)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("语音输入").font(AppTypography.sectionTitle)
+                    Text(permissionDescription)
+                        .font(AppTypography.primary)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { recordingActions }
+                    VStack(alignment: .trailing, spacing: 8) { recordingActions }
+                }
                 .fixedSize()
-                .disabled(model.homePrimaryActionDisabled)
-                .accessibilityLabel(model.homePrimaryActionTitle)
+            }
+            HomeMicrophoneStatusView(microphone: model.microphoneSettings)
+            if model.setupStatus.tone == .error && !model.isInputBusy {
+                Label(model.setupStatusTitle + "，请先检查设置。", systemImage: "exclamationmark.circle")
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if model.usesManualPaste && !model.isInputBusy {
+                Text("已选择手动粘贴，生成后按 ⌘V 粘贴。")
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(.secondary)
+            }
+            if practiceExpanded {
+                Divider()
+                shortcutPractice
+            }
         }
         .padding(16)
         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: practiceExpanded)
+    }
+
+    @ViewBuilder
+    private var recordingActions: some View {
+        Button("练习快捷键") { practiceExpanded.toggle() }
+            .disabled(model.isInputBusy)
+            .focused($practiceButtonFocused)
+            .accessibilityValue(practiceExpanded ? "已展开" : "已收起")
+            .accessibilityIdentifier("home-practice-shortcut")
+        Button(model.homePrimaryActionTitle) { model.performHomePrimaryAction() }
+            .buttonStyle(.borderedProminent)
+            .disabled(model.homePrimaryActionDisabled)
+            .accessibilityLabel(model.homePrimaryActionTitle)
+    }
+
+    private var shortcutPractice: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("试一次语音输入").font(AppTypography.primary.weight(.medium))
+                Spacer()
+                Button("收起") {
+                    practiceExpanded = false
+                    practiceButtonFocused = true
+                }
+                .buttonStyle(.plain)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("1. 把光标放到常用 App 的普通输入框。")
+                Text(model.effectiveShortcutMode == .hold
+                     ? "2. 按住 \(model.shortcutConfiguration.displayName)，看到“正在听”后说话。"
+                     : "2. 按 \(model.shortcutConfiguration.displayName) 开始，看到“正在听”后说话。")
+                Text(model.effectiveShortcutMode == .hold
+                     ? "3. 松开完成。" + practiceDeliveryNote
+                     : "3. 再按一次完成。" + practiceDeliveryNote)
+            }
+            .font(AppTypography.primary)
+            .fixedSize(horizontal: false, vertical: true)
+            Text("可以试着说：“请把明天下午的会议改到三点。”")
+                .font(AppTypography.secondary)
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("快捷键没反应") { model.selectedPage = .input }
+                    .disabled(model.isInputBusy)
+                Spacer()
+                Text("Esc 取消录音").font(AppTypography.secondary).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityIdentifier("home-shortcut-guide")
+    }
+
+    private var practiceDeliveryNote: String {
+        model.usesManualPaste ? "生成后按 ⌘V 手动粘贴。" : "文字会尝试输入到刚才的位置。"
     }
 
     private var permissionDescription: String {
-        switch model.microphoneState {
-        case .authorized:
-            model.effectiveShortcutMode == .hold
+        switch model.recorderState {
+        case .starting: return "正在准备录音，可以取消。"
+        case .recording:
+            return model.effectiveShortcutMode == .hold ? "正在听，松开快捷键完成。" : "正在听，再按一次结束。"
+        case .processing: return "正在处理，可以按 Esc 取消。"
+        default:
+            return model.effectiveShortcutMode == .hold
                 ? "按住 \(model.shortcutConfiguration.displayName) 说话，松开完成。"
                 : "按 \(model.shortcutConfiguration.displayName) 开始，再按一次完成。"
-        case .notDetermined: "允许访问麦克风后，即可开始语音输入。"
-        case .denied: "请在“隐私与安全性 → 麦克风”中允许声流。"
-        case .restricted: "系统限制了麦克风访问，请联系设备管理员。"
-        case .unknown: "无法读取麦克风状态，请打开系统设置检查。"
         }
     }
 
@@ -263,6 +355,17 @@ struct HomeView: View {
         copyFeedbackTask?.cancel()
         copyFeedbackTask = nil
         copied = false
+    }
+}
+
+private struct HomeMicrophoneStatusView: View {
+    @ObservedObject var microphone: MicrophoneSettingsModel
+
+    var body: some View {
+        Label(microphone.currentDeviceDescription, systemImage: "waveform")
+            .font(AppTypography.secondary)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

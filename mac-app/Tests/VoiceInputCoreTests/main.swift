@@ -413,7 +413,8 @@ let localConfiguration = LocalModelConfiguration(
     rewrite: RewriteModelConnectionConfiguration(
         model: .qwenPlus,
         baseURL: "https://example.com/compatible-mode/v1",
-        apiKey: "rewrite-local-test-key"
+        apiKey: "rewrite-local-test-key",
+        systemPrompt: RewritePromptConfiguration.defaultText
     )
 )
 try localConfigurationStore.save(localConfiguration)
@@ -445,7 +446,8 @@ tests.check(
 let stageOnlyRewrite = RewriteModelConnectionConfiguration(
     model: .qwenPlus,
     baseURL: "https://stage-only.example.com/compatible-mode/v1",
-    apiKey: "stage-only-rewrite-key"
+    apiKey: "stage-only-rewrite-key",
+    systemPrompt: RewritePromptConfiguration.defaultText
 )
 try localConfigurationStore.save(rewrite: stageOnlyRewrite)
 let afterRewriteStageSave = try LocalModelConfigurationStore(fileURL: localConfigurationURL).load()
@@ -719,7 +721,8 @@ let qwenRewriteBaseline = LocalModelConfiguration(
     rewrite: RewriteModelConnectionConfiguration(
         model: .qwenFlash,
         baseURL: RewriteModel.qwenFlash.defaultBaseURL,
-        apiKey: "qwen-rewrite-placeholder-key"
+        apiKey: "qwen-rewrite-placeholder-key",
+        systemPrompt: RewritePromptConfiguration.defaultText
     )
 )
 try doubaoConfigurationStore.save(qwenRewriteBaseline)
@@ -1510,11 +1513,11 @@ tests.check(
 
 let settingsPages = SettingsPage.allCases
 tests.check(
-    settingsPages.map(\.rawValue) == ["models", "input", "privacy", "system"],
+    settingsPages.map(\.rawValue) == ["models", "input", "system"],
     "UT-049 一级设置页面稳定标识与顺序"
 )
 tests.check(
-    settingsPages.map(\.title) == ["模型", "录音与输入", "数据与隐私", "系统"],
+    settingsPages.map(\.title) == ["模型", "录音与输入", "系统"],
     "UT-049 一级设置页面标题完整"
 )
 tests.check(
@@ -2044,6 +2047,294 @@ micMeasurement.receive(rms: .nan)
 tests.check(micMeasurement.level.isFinite && micMeasurement.level == 0, "UT-MIC-03 无效音量不污染显示")
 micMeasurement.receive(rms: 10)
 tests.check(micMeasurement.level == 1, "UT-MIC-03 音量上限为一")
+
+
+// Configuration transfer uses real temporary files and an isolated legacy preference domain.
+func testModelConfigurationTransfer(_ tests: inout TestHarness) throws {
+    let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("VoiceInputCoreTests.config-transfer.\(UUID().uuidString)", isDirectory: true)
+    let suite = "VoiceInputQA.ConfigTransfer.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer {
+        try? FileManager.default.removeItem(at: root)
+        defaults.removePersistentDomain(forName: suite)
+    }
+    let sourceURL = root.appendingPathComponent("source/model-config.json")
+    let source = LocalModelConfigurationStore(fileURL: sourceURL)
+    let destination = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("destination/model-config.json"))
+    let prompt = "保留中文与 English。\n逐项保留数字：1、2、3。"
+    var fixture = LocalModelConfiguration(
+        asr: ASRModelConnectionConfiguration(model: .doubaoSeedASRRealtime, baseURL: "wss://asr.example.com/ws", apiKey: "synthetic-asr-key"),
+        rewrite: RewriteModelConnectionConfiguration(model: .qwenPlus, baseURL: "https://rewrite.example.com/v1", apiKey: "synthetic-rewrite-key", systemPrompt: prompt)
+    )
+    try source.save(fixture)
+    let exportDirectory = root.appendingPathComponent("exports", isDirectory: true)
+    try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: exportDirectory.path)
+    let exportURL = exportDirectory.appendingPathComponent("model-config.json")
+    try source.exportConfiguration(to: exportURL)
+    let savedData = try Data(contentsOf: sourceURL)
+    let exportedData = try Data(contentsOf: exportURL)
+    tests.check(savedData == exportedData, "UT-ROUNDTRIP 导出与本地存储使用相同JSON编码")
+    let exportedObject = try JSONSerialization.jsonObject(with: exportedData) as! [String: Any]
+    let rewriteObject = exportedObject["rewrite"] as! [String: Any]
+    tests.check(rewriteObject["systemPrompt"] as? String == prompt, "UT-ROUNDTRIP 多行中英文提示词完整进入JSON")
+    let imported = try destination.importConfiguration(from: exportURL)
+    let reopened = try LocalModelConfigurationStore(fileURL: destination.fileURL).load()
+    tests.check(imported == fixture && reopened == fixture, "API-FS-01 导入重开恢复模型地址密钥和提示词")
+    let exportAttributes = try FileManager.default.attributesOfItem(atPath: exportURL.path)
+    let directoryAttributes = try FileManager.default.attributesOfItem(atPath: exportDirectory.path)
+    tests.check((exportAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o600, "API-FS-04 导出文件权限为0600")
+    tests.check((directoryAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o755, "API-FS-04 导出不改变用户目录权限")
+
+    var legacyObject = exportedObject
+    var legacyRewrite = rewriteObject
+    legacyRewrite.removeValue(forKey: "systemPrompt")
+    legacyObject["rewrite"] = legacyRewrite
+    let legacyData = try JSONSerialization.data(withJSONObject: legacyObject, options: [.sortedKeys])
+    try legacyData.write(to: sourceURL)
+    let legacyLoaded = try source.load()
+    tests.check(legacyLoaded.rewrite.systemPrompt == nil && (try? Data(contentsOf: sourceURL)) == legacyData, "UT-MIGRATE load保留缺字段状态且不擅自写盘")
+    defaults.set(prompt, forKey: ProductPreferencesStore.rewriteSystemPromptKey)
+    let preferences = ProductPreferencesStore(defaults: defaults)
+    let migrated = try source.migrateLegacySystemPrompt(preferences.load().rewriteSystemPrompt)
+    tests.check(migrated.rewrite.systemPrompt == prompt && (try? source.load()) == migrated, "API-FS-02 旧JSON从独立UserDefaults迁入自定义提示词")
+    let migratedData = try Data(contentsOf: sourceURL)
+    let repeated = try source.migrateLegacySystemPrompt("另一个旧偏好")
+    tests.check(repeated == migrated && (try? Data(contentsOf: sourceURL)) == migratedData, "UT-MIGRATE 已迁移JSON优先且不重复改写")
+    fixture.rewrite.systemPrompt = RewritePromptConfiguration.defaultText
+    try source.save(fixture)
+    let explicitDefault = try source.migrateLegacySystemPrompt(prompt)
+    tests.check(explicitDefault.rewrite.systemPrompt == RewritePromptConfiguration.defaultText, "UT-MIGRATE 显式默认词不会被遗留自定义词覆盖")
+    let missing = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("missing/model-config.json"))
+    let firstRun = try missing.migrateLegacySystemPrompt(nil)
+    tests.check(firstRun.rewrite.systemPrompt == RewritePromptConfiguration.defaultText, "UT-MIGRATE 无旧偏好使用完整默认词")
+    let decodedLegacy = try source.decodeImport(data: legacyData)
+    tests.check(decodedLegacy.rewrite.systemPrompt == RewritePromptConfiguration.defaultText, "UT-MIGRATE 导入旧JSON补默认词而不复用现有偏好")
+    _ = try destination.importConfiguration(decodedLegacy)
+    tests.check((try? destination.load().rewrite.systemPrompt) == RewritePromptConfiguration.defaultText, "API-FS-02 导入旧文件的默认词持久化")
+
+    fixture.rewrite.systemPrompt = prompt
+    _ = try destination.importConfiguration(fixture)
+    let protectedData = try Data(contentsOf: destination.fileURL)
+    var invalidObjects: [(String, [String: Any])] = []
+    var invalid = exportedObject
+    invalid["version"] = 999
+    invalidObjects.append(("未知版本", invalid))
+    invalid = exportedObject
+    var invalidRewrite = rewriteObject
+    invalidRewrite["model"] = "unknown-synthetic-model"
+    invalid["rewrite"] = invalidRewrite
+    invalidObjects.append(("未知模型", invalid))
+    invalidRewrite = rewriteObject
+    invalidRewrite["systemPrompt"] = " \n "
+    invalid["rewrite"] = invalidRewrite
+    invalidObjects.append(("空提示词", invalid))
+    invalidRewrite = rewriteObject
+    invalidRewrite["systemPrompt"] = 42
+    invalid["rewrite"] = invalidRewrite
+    invalidObjects.append(("提示词类型错误", invalid))
+    invalidRewrite = rewriteObject
+    invalidRewrite["baseURL"] = "wss://rewrite.example.com/v1"
+    invalid["rewrite"] = invalidRewrite
+    invalidObjects.append(("改写协议错误", invalid))
+    invalid = exportedObject
+    var invalidASR = exportedObject["asr"] as! [String: Any]
+    invalidASR["baseURL"] = "https://asr.example.com/ws"
+    invalid["asr"] = invalidASR
+    invalidObjects.append(("ASR协议错误", invalid))
+    for (label, object) in invalidObjects {
+        let data = try JSONSerialization.data(withJSONObject: object)
+        do {
+            _ = try destination.importConfiguration(destination.decodeImport(data: data))
+            tests.check(false, "UT-INVALID \(label)必须拒绝")
+        } catch {
+            tests.check((try? Data(contentsOf: destination.fileURL)) == protectedData, "API-FS-03 \(label)拒绝且不覆盖现有文件")
+            tests.check(!error.localizedDescription.contains("synthetic") && !error.localizedDescription.contains(prompt), "UT-INVALID \(label)错误不泄露文件正文")
+        }
+    }
+    do {
+        _ = try destination.decodeImport(data: Data("not-json synthetic-secret".utf8))
+        tests.check(false, "UT-INVALID 非法JSON必须拒绝")
+    } catch {
+        tests.check((try? Data(contentsOf: destination.fileURL)) == protectedData && !error.localizedDescription.contains("synthetic-secret"), "API-FS-03 非法JSON保留文件且错误不含正文")
+    }
+    var invalidTyped = fixture
+    invalidTyped.asr.baseURL = "https://asr.example.com/ws"
+    do {
+        _ = try destination.importConfiguration(invalidTyped)
+        tests.check(false, "UT-INVALID 已解析配置仍需验证")
+    } catch {
+        tests.check((try? Data(contentsOf: destination.fileURL)) == protectedData, "UT-INVALID 确认导入时重新验证且拒绝非法配置")
+    }
+    do {
+        try destination.exportConfiguration(to: exportDirectory)
+        tests.check(false, "API-FS-04 导出写入目录应失败")
+    } catch {
+        tests.check((try? Data(contentsOf: destination.fileURL)) == protectedData, "API-FS-04 导出失败不污染当前配置")
+    }
+    let failedDestination = root.appendingPathComponent("blocked/model-config.json", isDirectory: true)
+    try FileManager.default.createDirectory(at: failedDestination, withIntermediateDirectories: true)
+    let sentinelURL = failedDestination.appendingPathComponent("existing-data")
+    let sentinel = Data("existing synthetic data".utf8)
+    try sentinel.write(to: sentinelURL)
+    let blocked = LocalModelConfigurationStore(fileURL: failedDestination)
+    do {
+        _ = try blocked.importConfiguration(fixture)
+        tests.check(false, "API-FS-03 无法替换目标时导入应失败")
+    } catch {
+        let remaining = try FileManager.default.contentsOfDirectory(atPath: failedDestination.deletingLastPathComponent().path)
+        tests.check((try? Data(contentsOf: sentinelURL)) == sentinel && remaining == ["model-config.json"], "API-FS-03 真实写失败保留目标并清理私有临时文件")
+    }
+    let exportRemainder = try FileManager.default.contentsOfDirectory(atPath: root.path)
+    tests.check(!exportRemainder.contains(where: { $0.hasPrefix(".voiceinput-config-") }), "API-FS-04 导出失败清理同目录临时文件")
+    let malformedData = Data("{invalid-json}".utf8)
+    try malformedData.write(to: sourceURL)
+    do {
+        _ = try source.migrateLegacySystemPrompt(preferences.load().rewriteSystemPrompt)
+        tests.check(false, "UT-MIGRATE 损坏JSON不得迁移覆盖")
+    } catch {
+        tests.check((try? Data(contentsOf: sourceURL)) == malformedData && preferences.load().rewriteSystemPrompt == prompt, "UT-MIGRATE 迁移失败保留原文件和旧偏好")
+    }
+
+    let stageSaved = try destination.save(asr: ASRModelConnectionConfiguration(model: .qwen3ASRFlashRealtime, baseURL: "wss://new-asr.example.com/ws", apiKey: "replacement-synthetic-key"))
+    tests.check(stageSaved.rewrite.systemPrompt == prompt, "UT-STAGE 保存ASR保留提示词")
+    let rewriteStageSaved = try destination.save(rewrite: RewriteModelConnectionConfiguration(model: .qwenFlash, baseURL: "https://new-rewrite.example.com/v1", apiKey: "replacement-synthetic-key"))
+    tests.check(rewriteStageSaved.rewrite.systemPrompt == prompt, "UT-STAGE 单独保存改写连接时保留已有提示词")
+    let removed = try destination.removeAPIKey(for: .asr)
+    tests.check(removed.rewrite.systemPrompt == prompt && removed.asr.apiKey.isEmpty, "UT-STAGE 移除key保留提示词")
+    let switched = RewriteModelSwitchPolicy.configuration(selecting: .doubaoSeed20Mini, saved: fixture.rewrite)
+    let switchedWithin = RewriteModelSwitchPolicy.configuration(selecting: .qwenFlash, saved: fixture.rewrite)
+    tests.check(switched.systemPrompt == prompt && switchedWithin.systemPrompt == prompt, "UT-STAGE 跨提供方和同提供方模型切换保留提示词")
+    let request = try RewriteRequestBuilder.request(
+        baseURL: imported.rewrite.baseURL, model: imported.rewrite.model, apiKey: imported.rewrite.apiKey,
+        rawText: "测试输入", writingMode: .rewrite, grammarValidationEnabled: false, dictionaryWords: [],
+        systemPrompt: imported.rewrite.systemPrompt
+    )
+    let requestObject = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
+    let messages = requestObject["messages"] as! [[String: String]]
+    tests.check(messages[0]["role"] == "system" && messages[0]["content"]!.hasPrefix(prompt + "\n\n"), "UT-REQUEST 导入JSON提示词进入实际请求构造")
+}
+try testModelConfigurationTransfer(&tests)
+
+// Welcome completion is a persisted decision, separate from current permission readiness.
+func testSetupReadiness(_ tests: inout TestHarness) throws {
+    let suite = "VoiceInputQA.Onboarding.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = OnboardingPreferencesStore(defaults: defaults)
+    tests.check(!store.resolveInitialCompletion(hasSavedASR: false), "UT-WELCOME-01 全新用户进入欢迎并持久化未完成")
+    tests.check(!store.resolveInitialCompletion(hasSavedASR: true), "UT-WELCOME-02 保存或导入ASR后重开仍等待明确完成")
+    store.complete(manualPaste: true)
+    tests.check(store.resolveInitialCompletion(hasSavedASR: false), "UT-WELCOME-03 完成后配置删除仍保持初始化完成")
+    tests.check(store.manualPasteSelected && store.resolveManualPaste(accessibilityAuthorized: false), "UT-WELCOME-04 主动手动粘贴在重开后保留")
+    tests.check(!store.resolveManualPaste(accessibilityAuthorized: true) && !store.manualPasteSelected,
+                "UT-WELCOME-05 补齐辅助功能授权后恢复自动输入并持久化")
+    tests.check(!store.resolveManualPaste(accessibilityAuthorized: false), "UT-WELCOME-06 再次撤销授权不能隐式选择手动粘贴")
+    defaults.removePersistentDomain(forName: suite)
+    tests.check(store.resolveInitialCompletion(hasSavedASR: true), "UT-WELCOME-07 升级已有ASR配置的用户不重复欢迎")
+    tests.check(store.resolveInitialCompletion(hasSavedASR: false), "UT-WELCOME-08 升级标记后删除配置也不重走欢迎")
+    var onboardingShortcut = ShortcutStateMachine()
+    _ = onboardingShortcut.handle(.pressed, mode: .toggle)
+    _ = onboardingShortcut.cancel()
+    tests.check(onboardingShortcut.handle(.pressed, mode: .toggle) == .start,
+                "UT-WELCOME-09 未完成欢迎拒绝录音并取消后下一次按键仍开始")
+    var ready = SetupReadiness(hasSavedASR: true, microphoneAuthorized: true, deviceAvailable: true,
+                               accessibilityAuthorized: true, manualPasteSelected: false)
+    tests.check(ready.status == .ready && ready.status.tone == .normal && ready.canCompleteAutomatically,
+                "UT-READY-01 已保存ASR和权限齐全为灰灯且可初始化")
+    ready.deviceAvailable = false
+    tests.check(ready.status == .deviceUnavailable && ready.canCompleteAutomatically,
+                "UT-READY-02 缺设备阻止实际使用但不阻止初始化")
+    ready.accessibilityAuthorized = false
+    tests.check(!ready.canCompleteAutomatically && ready.canCompleteManually,
+                "UT-READY-03 未授权辅助功能需主动选择手动粘贴")
+    ready.deviceAvailable = true
+    tests.check(ready.status == .accessibilityMissing && ready.status.tone == .error,
+                "UT-READY-04 未主动手动粘贴时辅助功能缺项红灯")
+    ready.manualPasteSelected = true
+    tests.check(ready.status == .manualPaste && ready.status.tone == .warning,
+                "UT-READY-05 主动手动粘贴为橙灯")
+    ready.microphoneAuthorized = false
+    tests.check(ready.status == .microphoneMissing && !ready.canCompleteManually,
+                "UT-READY-06 麦克风未知或拒绝不允许完成")
+    ready.hasSavedASR = false
+    ready.deviceAvailable = false
+    ready.manualPasteSelected = false
+    tests.check(ready.issues == [.modelMissing, .microphoneMissing, .deviceUnavailable, .accessibilityMissing],
+                "UT-READY-07 缺项按ASR麦克风设备辅助功能排序")
+    tests.check(ready.status == .modelMissing && !ready.canCompleteAutomatically && !ready.canCompleteManually,
+                "UT-READY-08 空ASR配置红灯且不能完成")
+    ready.hasSavedASR = true
+    ready.microphoneAuthorized = true
+    ready.isCheckingPermissions = true
+    tests.check(!ready.canCompleteAutomatically && !ready.canCompleteManually,
+                "UT-READY-09 权限检查期间不能完成初始化")
+    ready.isCheckingPermissions = false
+    ready.isBusy = true
+    tests.check(!ready.canCompleteAutomatically && !ready.canCompleteManually,
+                "UT-READY-10 输入忙碌期间不能完成初始化")
+
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("VoiceInputCoreTests.snapshot.\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let configurationStore = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("saved/model-config.json"))
+    do {
+        _ = try configurationStore.savedConfigurationJSON()
+        tests.check(false, "UT-SNAPSHOT-01 未保存文件不能伪造导出默认值")
+    } catch {
+        tests.check(!FileManager.default.fileExists(atPath: configurationStore.fileURL.path),
+                    "UT-SNAPSHOT-01 未保存文件读取失败且不创建文件")
+    }
+    var saved = LocalModelConfiguration.default
+    saved.asr.apiKey = "synthetic-asr-snapshot"
+    saved.rewrite.apiKey = "synthetic-rewrite-snapshot"
+    saved.rewrite.systemPrompt = "这是合成的已保存提示词。\n只用于快照测试。"
+    try configurationStore.save(saved)
+    let snapshot = try configurationStore.savedConfigurationJSON()
+    var later = saved
+    later.rewrite.systemPrompt = "后来保存的合成提示词"
+    try configurationStore.save(later)
+    let destination = root.appendingPathComponent("snapshot.json")
+    try configurationStore.exportJSON(snapshot, to: destination)
+    let bytes = try Data(contentsOf: destination)
+    tests.check(bytes == Data(snapshot.utf8), "UT-SNAPSHOT-02 文件输出与显示和复制的固定快照字节一致")
+    let decodedSnapshot = try configurationStore.decodeImport(data: bytes)
+    tests.check(decodedSnapshot.rewrite.systemPrompt == saved.rewrite.systemPrompt,
+                "UT-SNAPSHOT-03 导出窗口打开后再次保存不改变该窗口快照")
+    let latestSaved = try configurationStore.load()
+    tests.check(latestSaved.rewrite.systemPrompt == later.rewrite.systemPrompt,
+                "UT-SNAPSHOT-04 导出快照不回写当前生产配置")
+    let permissions = try FileManager.default.attributesOfItem(atPath: destination.path)[.posixPermissions] as? NSNumber
+    tests.check(permissions?.intValue == 0o600, "UT-SNAPSHOT-05 固定快照文件保持0600权限")
+    for legacyModel in [ASRModel.paraformerRealtimeV2, .funASRRealtime] {
+        var unsupported = saved
+        unsupported.asr.model = legacyModel
+        let candidate = try JSONEncoder().encode(unsupported)
+        do {
+            _ = try configurationStore.importConfiguration(configurationStore.decodeImport(data: candidate))
+            tests.check(false, "UT-SNAPSHOT-08 不支持的旧ASR模型必须拒绝")
+        } catch {
+            let retained = try configurationStore.load()
+            tests.check(error as? LocalModelConfigurationError == .unsupportedASRModel && retained == latestSaved,
+                        "UT-SNAPSHOT-08 \(legacyModel.rawValue)导入拒绝且原配置保留")
+        }
+        let legacyStore = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("legacy-\(legacyModel.rawValue).json"))
+        try candidate.write(to: legacyStore.fileURL)
+        let legacyLoaded = try legacyStore.load()
+        tests.check(legacyLoaded.asr.model == legacyModel, "UT-SNAPSHOT-09 \(legacyModel.rawValue)旧本地文件仍可读取迁移")
+    }
+    let edited = snapshot.replacingOccurrences(of: "synthetic-asr-snapshot", with: "synthetic-edited-key")
+    let validated = try configurationStore.decodeImport(data: Data(edited.utf8))
+    tests.check(validated.asr.apiKey == "synthetic-edited-key", "UT-SNAPSHOT-06 文件载入后以最新编辑文本解码")
+    do {
+        try configurationStore.exportJSON("{invalid synthetic-secret}", to: destination)
+        tests.check(false, "UT-SNAPSHOT-07 非法快照不可写入")
+    } catch {
+        tests.check((try? Data(contentsOf: destination)) == bytes && !error.localizedDescription.contains("synthetic-secret"),
+                    "UT-SNAPSHOT-07 非法快照保留原文件且错误不泄露正文")
+    }
+}
+try testSetupReadiness(&tests)
 
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

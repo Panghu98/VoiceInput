@@ -9,13 +9,12 @@ enum AppPage: String, CaseIterable, Identifiable {
     case history
     case models
     case input
-    case privacy
     case system
 
     var id: String { rawValue }
     var isSettingsPage: Bool {
         switch self {
-        case .models, .input, .privacy, .system: true
+        case .models, .input, .system: true
         case .home, .dictionary, .history: false
         }
     }
@@ -26,7 +25,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .history: "历史"
         case .models: "模型"
         case .input: "录音与输入"
-        case .privacy: "数据与隐私"
         case .system: "系统"
         }
     }
@@ -38,7 +36,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .history: "clock.arrow.circlepath"
         case .models: "cpu"
         case .input: "waveform"
-        case .privacy: "hand.raised"
         case .system: "gearshape.2"
         }
     }
@@ -85,6 +82,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         didSet {
             if let selectedPage, selectedPage.isSettingsPage {
                 lastSettingsPage = selectedPage
+                if selectedPage == .system { refreshSetupPermissions() }
             }
         }
     }
@@ -92,8 +90,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func showSettings() {
         guard !isShortcutSheetPresented else { return }
-        selectedPage = lastSettingsPage
+        if isWelcomePresented { showOnboardingSettings(lastSettingsPage) }
+        else { selectedPage = lastSettingsPage }
     }
+    @Published private(set) var hasCompletedOnboarding: Bool
+    @Published private(set) var usesManualPaste: Bool
+    @Published private(set) var onboardingSettingsPage: AppPage?
+    private var microphoneObservation: AnyCancellable?
+    private var recordingUsesManualPaste = false
+
+    var isWelcomePresented: Bool { !hasCompletedOnboarding }
+
     @Published var draftASR: ASRModel
     @Published var draftRewrite: RewriteModel
     @Published var draftEndpoints: ModelEndpointConfiguration
@@ -177,10 +184,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         case .recording: "结束录音"
         case .processing: processingFeedback.title
         default:
-            switch microphoneState {
-            case .authorized: "开始录音"
-            case .notDetermined: "授权麦克风"
-            case .denied, .restricted, .unknown: "打开系统设置"
+            switch setupStatus {
+            case .modelMissing: "配置语音识别"
+            case .microphoneMissing: "检查麦克风权限"
+            case .deviceUnavailable: "选择麦克风"
+            case .accessibilityMissing: "检查输入权限"
+            case .manualPaste, .ready: "开始录音"
             }
         }
     }
@@ -194,7 +203,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         switch recorderState {
         case .starting: cancelRecording()
         case .recording: finishRecording()
-        default: performMicrophoneAction()
+        default:
+            refreshSetupPermissions()
+            if setupStatus.tone == .error { showSetupDestination() }
+            else { startRecording() }
         }
     }
 
@@ -207,6 +219,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private let statisticsStore: LocalDailyCharacterStatisticsStore
     private let connectionValidator: ModelConnectionValidating
     private let preferenceStore: ProductPreferencesStore
+    private let onboardingStore: OnboardingPreferencesStore
     private let shortcutStore: ShortcutConfigurationStore
     private let microphoneClient: MicrophonePermissionClient
     private let launchClient: LaunchAtLoginClient
@@ -295,6 +308,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         statisticsStore: LocalDailyCharacterStatisticsStore = LocalDailyCharacterStatisticsStore.forCurrentProcess(),
         connectionValidator: ModelConnectionValidating = ModelConnectionValidator(),
         preferenceStore: ProductPreferencesStore = ProductPreferencesStore.forCurrentProcess(),
+        onboardingStore: OnboardingPreferencesStore = OnboardingPreferencesStore.forCurrentProcess(),
         shortcutStore: ShortcutConfigurationStore = ShortcutConfigurationStore.forCurrentProcess(),
         microphoneClient: MicrophonePermissionClient = MicrophonePermissionClient(),
         launchClient: LaunchAtLoginClient = LaunchAtLoginClient(),
@@ -310,6 +324,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         self.statisticsStore = statisticsStore
         self.connectionValidator = connectionValidator
         self.preferenceStore = preferenceStore
+        self.onboardingStore = onboardingStore
         self.shortcutStore = shortcutStore
         self.microphoneClient = microphoneClient
         self.launchClient = launchClient
@@ -321,9 +336,27 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         self.diagnosticLog = diagnosticLog
         self.rewriteClient = RewriteClient(diagnosticLog: diagnosticLog)
 
+        var loadedPreferences = preferenceStore.load()
         var localConfiguration: LocalModelConfiguration
         do {
             localConfiguration = try localModelStore.load()
+            if localConfiguration.rewrite.systemPrompt == nil {
+                // Keep the legacy value in memory if the migration cannot be written yet.
+                localConfiguration.rewrite.systemPrompt = loadedPreferences.rewriteSystemPrompt
+                    ?? RewritePromptConfiguration.defaultText
+                do {
+                    localConfiguration = try localModelStore.migrateLegacySystemPrompt(
+                        loadedPreferences.rewriteSystemPrompt
+                    )
+                } catch {
+                    diagnosticLog.write(
+                        .warning,
+                        component: "configuration",
+                        event: "prompt_migration.failed",
+                        metadata: ["error_category": Self.errorCategory(error)]
+                    )
+                }
+            }
             if let normalizedBaseURL = try? ModelValidationRequestBuilder.normalizedASRBaseURL(
                 baseURL: localConfiguration.asr.baseURL,
                 modelID: localConfiguration.asr.model.rawValue
@@ -376,7 +409,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         savedRewriteAPIKey = localConfiguration.rewrite.apiKey
         hasASRAPIKey = !localConfiguration.asr.apiKey.isEmpty
         hasRewriteAPIKey = !localConfiguration.rewrite.apiKey.isEmpty
-        let loadedPreferences = preferenceStore.load()
+        hasCompletedOnboarding = onboardingStore.resolveInitialCompletion(
+            hasSavedASR: !localConfiguration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && ASRModel.supportedLiveInputCases.contains(localConfiguration.asr.model)
+                && URLComponents(string: localConfiguration.asr.baseURL)?.scheme?.lowercased() == "wss"
+                && ModelEndpointConfiguration.isValidBaseURL(localConfiguration.asr.baseURL)
+        )
+        usesManualPaste = onboardingStore.manualPasteSelected
+        onboardingSettingsPage = nil
+        loadedPreferences.rewriteSystemPrompt = RewritePromptConfiguration.normalized(
+            localConfiguration.rewrite.systemPrompt
+        )
         productPreferences = loadedPreferences
         microphoneSettings = MicrophoneSettingsModel(
             selectedUID: loadedPreferences.microphoneDeviceUID,
@@ -415,6 +458,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         launchAtLoginState = launchClient.currentState()
         let initialAccessibilityAuthorization = textInputClient.isAccessibilityAuthorized
         isAccessibilityAuthorized = initialAccessibilityAuthorization
+        usesManualPaste = onboardingStore.resolveManualPaste(accessibilityAuthorized: initialAccessibilityAuthorization)
         accessibilityRestartCoordinator = AccessibilityPermissionRestartCoordinator(
             isAuthorized: initialAccessibilityAuthorization
         )
@@ -443,6 +487,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ]
         )
 
+        microphoneObservation = microphoneSettings.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+        microphoneSettings.beginMonitoring()
         microphoneSettings.onSelectionChanged = { [weak self] uid, name in
             guard let self else { return }
             self.productPreferences.microphoneDeviceUID = uid
@@ -532,6 +580,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         guard !hasPreparedForTermination else { return }
         hasPreparedForTermination = true
         microphoneSettings.endMonitoring()
+        microphoneObservation = nil
         recordingSessionID = nil
         recordingAudioDeliveryGate?.cancel()
         recordingAudioDeliveryGate = nil
@@ -627,6 +676,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ]
         )
         refreshAccessibilityStateAndShortcut(trigger: trigger, forceRegistration: true)
+        usesManualPaste = onboardingStore.resolveManualPaste(accessibilityAuthorized: isAccessibilityAuthorized)
         if isAccessibilityAuthorized != previousAccessibilityState
             || accessibilityPermissionFeedback != .idle {
             finishAccessibilityPermissionCheck(
@@ -728,6 +778,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         do {
             let persistedConfiguration: LocalModelConfiguration
             if stage == .asr {
+                _ = try localModelStore.migrateLegacySystemPrompt(productPreferences.rewriteSystemPrompt)
                 persistedConfiguration = try localModelStore.save(asr: ASRModelConnectionConfiguration(
                     model: draftASR,
                     baseURL: normalizedBaseURL,
@@ -737,13 +788,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                 persistedConfiguration = try localModelStore.save(rewrite: RewriteModelConnectionConfiguration(
                     model: draftRewrite,
                     baseURL: normalizedBaseURL,
-                    apiKey: apiKey
+                    apiKey: apiKey,
+                    systemPrompt: draftRewritePrompt
                 ))
-            }
-            if stage == .rewrite {
-                productPreferences.rewriteSystemPrompt = RewritePromptConfiguration.normalized(draftRewritePrompt)
-                preferenceStore.save(productPreferences)
-                draftRewritePrompt = productPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText
             }
             applyPersistedModelConfiguration(persistedConfiguration, for: stage, resetDraft: true)
             invalidateValidation(stage)
@@ -793,8 +840,92 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.rewriteBaseURL)
     }
 
+    var isASRConfigurationReady: Bool {
+        !savedASRAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && ASRModel.supportedLiveInputCases.contains(savedConfiguration.asr)
+            && URLComponents(string: savedEndpoints.asrBaseURL)?.scheme?.lowercased() == "wss"
+            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.asrBaseURL)
+    }
+
+    private var setupReadiness: SetupReadiness {
+        SetupReadiness(
+            hasSavedASR: isASRConfigurationReady,
+            microphoneAuthorized: microphoneState == .authorized,
+            deviceAvailable: !microphoneSettings.hasLoadedDevices
+                || (microphoneSettings.currentDevice != nil && microphoneSettings.deviceError == nil),
+            accessibilityAuthorized: isAccessibilityAuthorized,
+            manualPasteSelected: usesManualPaste,
+            isCheckingPermissions: microphonePermissionFeedback.isChecking || accessibilityPermissionFeedback.isChecking,
+            isBusy: isInputBusy || hasPreparedForTermination
+        )
+    }
+
+    var setupStatus: SetupReadinessStatus { setupReadiness.status }
+    var setupStatusTitle: String {
+        setupStatus == .microphoneMissing && microphoneState == .unknown ? "麦克风待检查" : setupStatus.title
+    }
+    var setupStatusDetail: String {
+        let issues = setupReadiness.issues
+        if !issues.isEmpty { return issues.map(\.title).joined(separator: "；") + "。点击处理当前问题。" }
+        if setupStatus == .manualPaste { return "你已选择手动粘贴，结果会复制到剪贴板。辅助功能尚未授权。" }
+        return "本机权限和已保存配置齐全，不代表云端连接已验证。"
+    }
+    var canCompleteOnboarding: Bool { setupReadiness.canCompleteAutomatically }
+    var canCompleteOnboardingManually: Bool { setupReadiness.canCompleteManually }
+
+    func showOnboardingSettings(_ page: AppPage = .models) {
+        guard !isInputBusy, !hasPreparedForTermination else { return }
+        if hasCompletedOnboarding { selectedPage = page }
+        else { onboardingSettingsPage = page }
+        if page == .system { refreshSetupPermissions() }
+    }
+
+    func returnToWelcome() {
+        guard !hasCompletedOnboarding, !isInputBusy else { return }
+        refreshSetupPermissions()
+        onboardingSettingsPage = nil
+    }
+
+    func refreshSetupPermissions() {
+        guard !hasPreparedForTermination else { return }
+        refreshSystemStates()
+        microphoneSettings.beginMonitoring()
+    }
+
+    func completeOnboarding(manualPaste: Bool) {
+        guard !hasCompletedOnboarding, !microphonePermissionFeedback.isChecking,
+              !accessibilityPermissionFeedback.isChecking else { return }
+        // Re-read at the action boundary; stale permission badges cannot complete setup.
+        refreshSetupPermissions()
+        guard manualPaste ? canCompleteOnboardingManually : canCompleteOnboarding else { return }
+        onboardingStore.complete(manualPaste: manualPaste)
+        usesManualPaste = manualPaste
+        hasCompletedOnboarding = true
+        onboardingSettingsPage = nil
+        selectedPage = .home
+    }
+
+    func setManualPasteEnabled(_ enabled: Bool) {
+        guard !isInputBusy, !hasPreparedForTermination else { return }
+        let selected = enabled && !isAccessibilityAuthorized
+        usesManualPaste = selected
+        onboardingStore.setManualPaste(selected)
+    }
+
+    func showSetupDestination() {
+        guard !isInputBusy, !hasPreparedForTermination else { return }
+        let page: AppPage = switch setupStatus {
+        case .modelMissing, .ready: .models
+        case .microphoneMissing, .accessibilityMissing, .manualPaste: .system
+        case .deviceUnavailable: .input
+        }
+        if hasCompletedOnboarding { selectedPage = page }
+        else { showOnboardingSettings(page) }
+    }
+
     func removeCredential(_ stage: ModelStage) {
         do {
+            _ = try localModelStore.migrateLegacySystemPrompt(productPreferences.rewriteSystemPrompt)
             applyPersistedModelConfiguration(
                 try localModelStore.removeAPIKey(for: stage),
                 for: stage,
@@ -811,6 +942,69 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     var modelConfigurationFilePath: String {
         localModelStore.fileURL.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+    }
+
+    var canImportModelConfiguration: Bool {
+        !isInputBusy && !hasPreparedForTermination
+    }
+
+    func readModelConfigurationImport(from url: URL) throws -> LocalModelConfiguration {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try localModelStore.decodeImport(data: Data(contentsOf: url))
+    }
+
+    @discardableResult
+    func importModelConfiguration(_ configuration: LocalModelConfiguration) -> Bool {
+        guard canImportModelConfiguration else {
+            showFeedback("请等待当前输入结束后再导入")
+            return false
+        }
+        do {
+            let persisted = try localModelStore.importConfiguration(configuration)
+            for stage in [ModelStage.asr, .rewrite] {
+                applyPersistedModelConfiguration(persisted, for: stage, resetDraft: true)
+                modelConfigurationErrors.removeValue(forKey: stage)
+                invalidateValidation(stage)
+            }
+            showFeedback("模型配置和系统提示词已导入，下一次输入生效")
+            return true
+        } catch {
+            showFeedback(Self.configurationTransferError(error, action: "导入"))
+            return false
+        }
+    }
+
+    func exportModelConfiguration(to url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            // Retry a previously blocked migration before exporting the saved configuration.
+            _ = try localModelStore.migrateLegacySystemPrompt(productPreferences.rewriteSystemPrompt)
+            try localModelStore.exportConfiguration(to: url)
+            showFeedback("已导出保存的模型配置和系统提示词")
+        } catch {
+            showFeedback(Self.configurationTransferError(error, action: "导出"))
+        }
+    }
+
+    func savedModelConfigurationJSON() throws -> String {
+        guard FileManager.default.fileExists(atPath: localModelStore.fileURL.path) else { throw CocoaError(.fileReadNoSuchFile) }
+        _ = try localModelStore.migrateLegacySystemPrompt(productPreferences.rewriteSystemPrompt)
+        return try localModelStore.savedConfigurationJSON()
+    }
+
+    func exportModelConfigurationJSON(_ json: String, to url: URL) throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        try localModelStore.exportJSON(json, to: url)
+    }
+
+    private static func configurationTransferError(_ error: Error, action: String) -> String {
+        if let configurationError = error as? LocalModelConfigurationError {
+            return "\(action)失败：\(configurationError.localizedDescription)"
+        }
+        return "\(action)失败，请检查文件格式和读写权限。"
     }
 
     func openModelConfigurationInFinder() {
@@ -1156,7 +1350,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         guard qaRecorderPreviewState == nil,
               recorderState != .starting, recorderState != .recording, recorderState != .processing,
               !hasPreparedForTermination else { return }
+        guard hasCompletedOnboarding || qaSimulatedInputConfiguration != nil else {
+            _ = shortcutMachine.cancel()
+            showFeedback("请先完成欢迎页中的设置")
+            return
+        }
         _ = shortcutMachine.beginRecording()
+        recordingUsesManualPaste = usesManualPaste
         recorderErrorID = nil
         isMouseRetryRecording = isMouseRetry
         resetProcessingFeedback()
@@ -1200,15 +1400,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         let configuration = ASRModelConnectionConfiguration(
             model: savedConfiguration.asr, baseURL: savedEndpoints.asrBaseURL, apiKey: savedASRAPIKey
         )
-        guard !configuration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard isASRConfigurationReady else {
             showRecorderError("请先在设置中配置 ASR 模型和 API Key")
             return
         }
 
         // Resolve the key-down target in parallel with hardware/network startup.
         // Audio stays local until this check permits delivery.
+        let manualPaste = recordingUsesManualPaste
         let preparation = DispatchWorkItem { [weak self, textInputClient] in
-            let target = targetPID.map { textInputClient.captureTarget(processIdentifier: $0) } ?? .unavailable
+            let target: TextInputTargetCapture = manualPaste
+                ? .unavailable : targetPID.map { textInputClient.captureTarget(processIdentifier: $0) } ?? .unavailable
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.recordingSessionID == sessionID,
                       self.recorderState == .starting else { return }
@@ -1396,7 +1598,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         let audioDurationSeconds: Double? = pcmByteCount > 0 && pcmByteCount < Int.max
             ? Double(pcmByteCount) / 32_000 : nil
         let preferences = productPreferences
-        let localConfiguration = try? localModelStore.load()
+        var localConfiguration = try? localModelStore.load()
+        if localConfiguration?.rewrite.systemPrompt == nil {
+            // Preserve the legacy prompt when its first migration was blocked by a write error.
+            localConfiguration?.rewrite.systemPrompt = preferences.rewriteSystemPrompt
+                ?? RewritePromptConfiguration.defaultText
+        }
         processingTask?.cancel()
         processingTask = Task { [weak self] in
             guard let self else { return }
@@ -1977,7 +2184,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             savedEndpoints.rewriteBaseURL = localConfiguration.rewrite.baseURL
             savedRewriteAPIKey = localConfiguration.rewrite.apiKey
             hasRewriteAPIKey = !localConfiguration.rewrite.apiKey.isEmpty
+            productPreferences.rewriteSystemPrompt = RewritePromptConfiguration.normalized(
+                localConfiguration.rewrite.systemPrompt
+            )
             if resetDraft {
+                draftRewritePrompt = localConfiguration.rewrite.systemPrompt
+                    ?? RewritePromptConfiguration.defaultText
                 draftRewrite = localConfiguration.rewrite.model
                 draftEndpoints.rewriteBaseURL = localConfiguration.rewrite.baseURL
                 pendingRewriteAPIKey = localConfiguration.rewrite.apiKey
@@ -2095,7 +2307,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ? result.rawText
             : result.rewrittenText
         let capturedTarget = capturedTextInputTarget
-        let currentCapture = textInputClient.captureTarget()
+        let currentCapture: TextInputTargetCapture = recordingUsesManualPaste ? .unavailable : textInputClient.captureTarget()
         let currentAvailability: CompletionTextInputTargetAvailability
         let currentTarget: CapturedTextInputTarget?
         switch currentCapture {
@@ -2125,9 +2337,16 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         capturedTextInputTarget = nil
         // Never wait for the success animation: write first, then publish feedback.
-        let insertionOutcome = textInputClient.insert(finalText, into: target, isStillValid: { [weak self] in
-            self?.recordingSessionID == sessionID && self?.recorderState == .processing
-        })
+        let insertionOutcome: CrossApplicationTextInsertionOutcome
+        if recordingUsesManualPaste {
+            // Manual delivery never activates another app or posts a paste event.
+            NSPasteboard.general.clearContents()
+            insertionOutcome = NSPasteboard.general.setString(finalText, forType: .string) ? .copiedToClipboard : .notInserted
+        } else {
+            insertionOutcome = textInputClient.insert(finalText, into: target, isStillValid: { [weak self] in
+                self?.recordingSessionID == sessionID && self?.recorderState == .processing
+            })
+        }
         // Target activation pumps the run loop; cancellation can arrive inside insert.
         guard recordingSessionID == sessionID, recorderState == .processing else { return }
         recordDailyCharacterStatistics(
@@ -2160,6 +2379,17 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ]
         )
         historyUsingRaw = productPreferences.writingMode == .verbatim
+        if recordingUsesManualPaste && insertionOutcome == .copiedToClipboard {
+            processingFeedback = .manualPaste
+            recorderStatusMessage = processingFeedback.title
+            recorderFeedbackStartedAt = .now
+            recorderState = .completed
+            scheduleFeedbackDismissal(for: .completed)
+            if productPreferences.historyEnabled && !persisted {
+                showFeedback("历史保存失败，本次会话仍可查看")
+            }
+            return
+        }
         guard insertionOutcome.didWriteIntoTarget else {
             if insertionOutcome.requiresManualPaste {
                 showRecorderError("未找到可输入的文本框，结果已复制，请手动粘贴")
@@ -2474,6 +2704,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         source: String,
         previousState: Bool? = nil
     ) {
+        usesManualPaste = onboardingStore.resolveManualPaste(accessibilityAuthorized: isAccessibilityAuthorized)
         let now = Date()
         if !isAccessibilityAuthorized {
             accessibilityPermissionFeedback = .denied(checkedAt: now, detail: "系统未授权")

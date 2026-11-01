@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import VoiceInputCore
 
@@ -6,12 +7,19 @@ struct SettingsView: View {
     let page: SettingsPage
     @State private var promptBeforeReset: String?
     @State private var credentialRemovalStage: ModelStage?
+    @State private var configurationSheet: ModelConfigurationTransferSheet?
+    @State private var lastTransferSheet: ModelConfigurationTransferSheet?
+    @FocusState private var transferButtonFocused: ModelConfigurationTransferSheet?
     @FocusState private var promptFocused: Bool
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text(page.title).font(AppTypography.pageTitle)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(page.title).font(AppTypography.pageTitle)
+                    Spacer()
+                    if page == .models { configurationTransferButtons }
+                }
                 pageContent
             }
             .padding(28)
@@ -36,6 +44,20 @@ struct SettingsView: View {
         } message: { stage in
             Text("将移除\(stage == .asr ? "语音识别" : "轻量改写")的 API Key。移除后，需要重新填写该阶段的密钥才能继续使用。")
         }
+        .sheet(item: $configurationSheet, onDismiss: {
+            transferButtonFocused = lastTransferSheet
+        }) { sheet in
+            switch sheet {
+            case .importConfiguration:
+                ModelConfigurationImportSheet {
+                    promptBeforeReset = nil
+                    promptFocused = false
+                }
+                .environmentObject(model)
+            case .exportConfiguration:
+                ModelConfigurationExportSheet().environmentObject(model)
+            }
+        }
     }
 
     @ViewBuilder
@@ -51,9 +73,6 @@ struct SettingsView: View {
             }
             shortcutSettings
             inputPreferenceSettings
-        case .privacy:
-            historySettings
-            cloudProcessingSettings
         case .system:
             appearanceSettings
             systemSettings
@@ -67,15 +86,36 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 20) {
             modelStageCard(.asr)
             modelStageCard(.rewrite)
-            HStack {
-                Text("两阶段独立保存；验证不自动保存。")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("配置文件") { model.openModelConfigurationInFinder() }
-                    .help(model.modelConfigurationFilePath)
-            }
-            .font(AppTypography.primary)
+            modelConfigurationTransferControls
         }
+    }
+
+    private var configurationTransferButtons: some View {
+        HStack(spacing: 8) {
+            Button("导入配置…") { presentTransfer(.importConfiguration) }
+                .disabled(!model.canImportModelConfiguration)
+                .focused($transferButtonFocused, equals: .importConfiguration)
+                .help("选择文件或粘贴 JSON 导入模型配置")
+            Button("导出配置…") { presentTransfer(.exportConfiguration) }
+                .focused($transferButtonFocused, equals: .exportConfiguration)
+                .help("复制已保存的 JSON 或导出配置文件")
+        }
+    }
+
+    private func presentTransfer(_ sheet: ModelConfigurationTransferSheet) {
+        lastTransferSheet = sheet
+        configurationSheet = sheet
+    }
+
+    private var modelConfigurationTransferControls: some View {
+        HStack(spacing: 10) {
+            Text("两阶段独立保存；验证不自动保存。")
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("配置文件") { model.openModelConfigurationInFinder() }
+                .help(model.modelConfigurationFilePath)
+        }
+        .font(AppTypography.secondary)
     }
 
     private func modelStageCard(_ stage: ModelStage) -> some View {
@@ -342,27 +382,6 @@ struct SettingsView: View {
         }
     }
 
-    private var historySettings: some View {
-        settingsSection(title: "历史记录") {
-            settingsRow(title: "完整本地历史", detail: "默认关闭；最近结果仅本次会话可见") {
-                Toggle("完整本地历史", isOn: Binding(
-                    get: { model.productPreferences.historyEnabled },
-                    set: { model.setHistoryEnabled($0) }
-                ))
-                .labelsHidden().accessibilityLabel("完整本地历史")
-            }
-        }
-    }
-
-    private var cloudProcessingSettings: some View {
-        settingsSection(title: "云端处理") {
-            settingsRow(title: "录音完成后", detail: "音频 → 语音识别 → 轻量改写") {
-                Text("用后删除")
-                    .font(AppTypography.primary).foregroundStyle(.secondary)
-            }
-        }
-    }
-
     private var shortcutSettings: some View {
         settingsSection(title: "快捷键") {
             settingsRow(title: "录音快捷键") {
@@ -518,31 +537,51 @@ struct SettingsView: View {
     }
 
     private var permissionSettings: some View {
-        settingsSection(title: "权限") {
-            settingsRow(title: "麦克风", detail: model.microphonePermissionDetail) {
+        settingsSection(title: "权限", subtitle: "打开系统设置后，返回这里重新检查。") {
+            settingsRow(title: "麦克风", detail: "用于录制语音。\(model.microphonePermissionDetail)") {
                 HStack(spacing: 10) {
                     permissionFeedbackIcon(model.microphonePermissionFeedback)
-                    Button(model.microphonePermissionActionTitle) {
-                        model.performMicrophonePermissionAction()
+                    if model.microphoneState != .authorized {
+                        Button(model.microphonePermissionActionTitle) {
+                            model.performMicrophonePermissionAction()
+                        }
+                        .disabled(model.isMicrophonePermissionActionDisabled || model.isInputBusy)
                     }
-                    .disabled(model.isMicrophonePermissionActionDisabled)
+                    Button(model.microphonePermissionFeedback.isChecking ? "检查中…" : "重新检查") {
+                        model.checkMicrophonePermission()
+                    }
+                    .disabled(model.isMicrophonePermissionActionDisabled || model.isInputBusy)
+                    .accessibilityLabel("重新检查麦克风权限")
                 }
             }
             Divider()
-            settingsRow(
-                title: "辅助功能",
-                detail: model.accessibilityPermissionDetail
-            ) {
+            settingsRow(title: "辅助功能", detail: "用于快捷键与自动输入文字。\(model.accessibilityPermissionDetail)") {
                 HStack(spacing: 10) {
                     permissionFeedbackIcon(model.accessibilityPermissionFeedback)
-                    Button(model.accessibilityPermissionActionTitle) {
-                        model.performAccessibilityPermissionAction()
+                    if !model.isAccessibilityAuthorized || model.accessibilityRestartState.requiresRestart {
+                        Button(model.accessibilityPermissionActionTitle) {
+                            model.performAccessibilityPermissionAction()
+                        }
+                        .disabled(model.isAccessibilityPermissionActionDisabled || model.isInputBusy)
                     }
-                    .disabled(model.isAccessibilityPermissionActionDisabled)
-                    .accessibilityLabel(
-                        "辅助功能，\(model.accessibilityPermissionDetail)，\(model.accessibilityPermissionActionTitle)"
-                    )
+                    Button(model.accessibilityPermissionFeedback.isChecking ? "检查中…" : "重新检查") {
+                        model.checkAccessibilityPermission()
+                    }
+                    .disabled(model.isAccessibilityPermissionActionDisabled || model.isInputBusy)
+                    .accessibilityLabel("重新检查辅助功能权限")
                 }
+            }
+            Divider()
+            settingsRow(title: "手动粘贴", detail: model.isAccessibilityAuthorized
+                        ? "辅助功能已授权，可以自动输入文字。"
+                        : "生成的文字复制到剪贴板，由你粘贴到目标位置。") {
+                Toggle("手动粘贴", isOn: Binding(
+                    get: { model.usesManualPaste },
+                    set: { model.setManualPasteEnabled($0) }
+                ))
+                .labelsHidden()
+                .disabled(model.isAccessibilityAuthorized || model.isInputBusy)
+                .accessibilityLabel("手动粘贴")
             }
         }
     }

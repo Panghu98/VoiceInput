@@ -5,38 +5,11 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $model.selectedPage) {
-                Section("输入") {
-                    navigationRow(.home)
-                    navigationRow(.dictionary)
-                    navigationRow(.history)
-                }
-                Section("设置") {
-                    navigationRow(.models)
-                    navigationRow(.input)
-                    navigationRow(.privacy)
-                    navigationRow(.system)
-                }
-            }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 225, ideal: 225, max: 280)
-            .safeAreaInset(edge: .bottom) {
-                Text(model.isModelConfigurationComplete ? "模型已配置" : "模型待配置")
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-            }
-        } detail: {
-            switch model.selectedPage ?? .home {
-            case .home: HomeView()
-            case .dictionary: DictionaryView()
-            case .history: HistoryView()
-            case .models: SettingsView(page: .models)
-            case .input: SettingsView(page: .input)
-            case .privacy: SettingsView(page: .privacy)
-            case .system: SettingsView(page: .system)
+        Group {
+            if model.isWelcomePresented {
+                onboardingContent
+            } else {
+                applicationContent
             }
         }
         .font(AppTypography.primary)
@@ -56,6 +29,7 @@ struct ContentView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: model.feedbackMessage)
+        .onAppear { model.refreshSetupPermissions() }
         .onExitCommand {
             if model.accessibilityRestartAlert != nil {
                 model.deferAccessibilityRestart()
@@ -86,6 +60,107 @@ struct ContentView: View {
                     secondaryButton: .cancel(Text("稍后"))
                 )
             }
+        }
+    }
+
+    private var applicationContent: some View {
+        NavigationSplitView {
+            List(selection: $model.selectedPage) {
+                Section("输入") {
+                    navigationRow(.home)
+                    navigationRow(.dictionary)
+                    navigationRow(.history)
+                }
+                Section("设置") {
+                    navigationRow(.models)
+                    navigationRow(.input)
+                    navigationRow(.system)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 225, ideal: 225, max: 280)
+            .safeAreaInset(edge: .bottom) {
+                setupStatusButton
+            }
+        } detail: {
+            switch model.selectedPage ?? .home {
+            case .home: HomeView()
+            case .dictionary: DictionaryView()
+            case .history: HistoryView()
+            case .models: SettingsView(page: .models)
+            case .input: SettingsView(page: .input)
+            case .system: SettingsView(page: .system)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var onboardingContent: some View {
+        if let page = model.onboardingSettingsPage {
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    model.returnToWelcome()
+                } label: {
+                    Label("返回欢迎页", systemImage: "chevron.left")
+                }
+                .buttonStyle(.plain)
+                .font(AppTypography.primary)
+                .padding(.horizontal, 28)
+                .padding(.top, 20)
+                .disabled(model.isInputBusy)
+                .accessibilityIdentifier("welcome-back")
+
+                switch page {
+                case .system: SettingsView(page: .system)
+                case .input: SettingsView(page: .input)
+                default: SettingsView(page: .models)
+                }
+            }
+            .background(Color(nsColor: .windowBackgroundColor))
+        } else {
+            WelcomeView()
+        }
+    }
+
+    private var setupStatusButton: some View {
+        Button {
+            model.showSetupDestination()
+        } label: {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(setupStatusColor)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(model.setupStatusTitle)
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isInputBusy)
+        .help(model.setupStatusDetail)
+        .accessibilityLabel(model.setupStatusTitle)
+        .accessibilityHint(model.setupStatusDetail)
+        .accessibilityIdentifier("sidebar-setup-status")
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
+    }
+
+    private var setupStatusColor: Color {
+        switch model.setupStatus.tone {
+        case .error: .red
+        case .warning: .orange
+        case .normal: .secondary
         }
     }
 
@@ -122,7 +197,6 @@ struct ContentView: View {
         switch page {
         case .home: -0.5
         case .history: 1.5
-        case .privacy: -2
         default: 0
         }
     }

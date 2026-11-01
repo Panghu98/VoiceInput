@@ -59,9 +59,9 @@ struct MicrophoneSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { microphone.beginMonitoring() }
-        .onDisappear { microphone.endMonitoring(reason: .pageDisappear) }
+        .onDisappear { microphone.stopDetection(reason: .pageDisappear) }
         .background(HostedWindowCloseObserver {
-            microphone.endMonitoring(reason: .windowClose)
+            microphone.stopDetection(reason: .windowClose)
         })
     }
 }
