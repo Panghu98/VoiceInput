@@ -1,0 +1,5 @@
+Window: "声流", App: 声流.
+					6 row (selected) 主页
+			13 按钮 Description: 已配置, Help: 已保存模型、麦克风及自动输入权限全部就绪。云端连接请使用验证连接检查。, ID: sidebar-setup-status
+			22 按钮 开始录音
+	6 row (selected)

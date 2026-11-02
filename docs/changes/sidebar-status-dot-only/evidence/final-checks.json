@@ -1,0 +1,30 @@
+[
+  {
+    "name": "build-final",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "exit": 0,
+    "seconds": 11.651
+  },
+  {
+    "name": "verify-final",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.105
+  },
+  {
+    "name": "footer-renders",
+    "command": [
+      "zsh",
+      "mac-app/scripts/render-model-usage.sh",
+      "docs/changes/sidebar-status-dot-only/evidence/components"
+    ],
+    "exit": 0,
+    "seconds": 1.734
+  }
+]

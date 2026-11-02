@@ -14,15 +14,16 @@ struct ConfigurationStatusFooter: View {
             if !ready && canNavigate {
                 Button(action: action) {
                     label
-                    Text("去配置").foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                        .padding(8)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy)
+                .accessibilityLabel(detail)
                 .accessibilityHint("打开需要补充配置的页面")
             } else {
                 label
-                if !ready { Text("请补齐配置").foregroundStyle(.secondary) }
+                    .padding(8)
             }
         }
         .font(AppTypography.secondary)
@@ -37,10 +38,6 @@ struct ConfigurationStatusFooter: View {
     }
 
     private var label: some View {
-        HStack(spacing: 7) {
-            Circle().fill(ready ? Color.green : Color.red).frame(width: 8, height: 8)
-                .accessibilityHidden(true)
-            Text(title)
-        }
+        Circle().fill(ready ? Color.green : Color.red).frame(width: 8, height: 8)
     }
 }

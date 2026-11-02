@@ -123,35 +123,27 @@ struct ContentView: View {
     }
 
     private var setupStatusButton: some View {
-        Button {
-            model.showOnboardingSettings(model.configurationDestination)
-        } label: {
-            HStack(spacing: 8) {
+        HStack(spacing: 0) {
+            Button {
+                model.showOnboardingSettings(model.configurationDestination)
+            } label: {
                 Circle()
                     .fill(setupStatusColor)
                     .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
-                Text(sidebarStatusTitle)
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(setupStatusColor)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .frame(height: 16)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .contentShape(Rectangle())
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .disabled(model.isInputBusy)
+            .help(model.configurationStatusDetail)
+            .accessibilityLabel(sidebarStatusTitle)
+            .accessibilityHint(model.configurationStatusDetail)
+            .accessibilityIdentifier("sidebar-setup-status")
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .disabled(model.isInputBusy)
-        .help(model.configurationStatusDetail)
-        .accessibilityLabel(sidebarStatusTitle)
-        .accessibilityHint(model.configurationStatusDetail)
-        .accessibilityIdentifier("sidebar-setup-status")
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
     }

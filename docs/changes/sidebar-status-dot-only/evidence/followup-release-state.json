@@ -1,0 +1,27 @@
+{
+  "checks": {
+    "installed": {
+      "version": "0.1.69",
+      "build": "69",
+      "sha256": "2df00e04f27fb9bb04628f766025268d863b2305bddc489de266519aa6a23e73"
+    },
+    "dist": {
+      "version": "0.1.69",
+      "build": "69",
+      "sha256": "2df00e04f27fb9bb04628f766025268d863b2305bddc489de266519aa6a23e73"
+    },
+    "unpacked": {
+      "version": "0.1.69",
+      "build": "69",
+      "sha256": "2df00e04f27fb9bb04628f766025268d863b2305bddc489de266519aa6a23e73"
+    }
+  },
+  "verify_exit": 0,
+  "verify_seconds": 0.133,
+  "running": [
+    {
+      "pid": 67241,
+      "path": "/Applications/VoiceInput.app/Contents/MacOS/VoiceInput"
+    }
+  ]
+}
