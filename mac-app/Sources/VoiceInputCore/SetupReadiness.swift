@@ -62,6 +62,16 @@ public struct SetupReadiness: Equatable, Sendable {
         issues.first ?? (accessibilityAuthorized ? .ready : .manualPaste)
     }
 
+    /// The settings indicator requires both models and automatic input, even in manual mode.
+    public func configurationIssues(hasCompleteModels: Bool) -> [SetupReadinessStatus] {
+        var values: [SetupReadinessStatus] = []
+        if !hasSavedASR || !hasCompleteModels { values.append(.modelMissing) }
+        if !microphoneAuthorized { values.append(.microphoneMissing) }
+        if !deviceAvailable { values.append(.deviceUnavailable) }
+        if !accessibilityAuthorized { values.append(.accessibilityMissing) }
+        return values
+    }
+
     public var canCompleteAutomatically: Bool {
         hasSavedASR && microphoneAuthorized && accessibilityAuthorized && !isCheckingPermissions && !isBusy
     }

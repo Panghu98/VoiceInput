@@ -2335,6 +2335,7 @@ func testSetupReadiness(_ tests: inout TestHarness) throws {
     }
 }
 try testSetupReadiness(&tests)
+try testModelUsage(&tests)
 
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

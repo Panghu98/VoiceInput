@@ -165,6 +165,15 @@ public enum DoubaoASRServerEvent: Equatable, Sendable {
 
 public enum DoubaoASRFrameParser {
     public static func parse(_ data: Data) throws -> DoubaoASRServerEvent {
+        try parseResponse(data).event
+    }
+
+    public struct Response: Sendable {
+        public let event: DoubaoASRServerEvent
+        public let audioDurationMilliseconds: Double?
+    }
+
+    public static func parseResponse(_ data: Data) throws -> Response {
         let bytes = [UInt8](data)
         guard bytes.count >= 4 else { throw DoubaoASRProtocolError.truncatedFrame }
         guard bytes[0] >> 4 == 0x01 else { throw DoubaoASRProtocolError.invalidHeader }
@@ -180,7 +189,7 @@ public enum DoubaoASRFrameParser {
         case 0x09:
             return try parseServerResponse(bytes, headerSize: headerSize, flags: flags, compression: compression)
         case 0x0f:
-            return try parseErrorResponse(bytes, headerSize: headerSize)
+            return Response(event: try parseErrorResponse(bytes, headerSize: headerSize), audioDurationMilliseconds: nil)
         default:
             throw DoubaoASRProtocolError.unsupportedMessageType(messageType)
         }
@@ -191,7 +200,7 @@ public enum DoubaoASRFrameParser {
         headerSize: Int,
         flags: UInt8,
         compression: UInt8
-    ) throws -> DoubaoASRServerEvent {
+    ) throws -> Response {
         var offset = headerSize
         if flags == 0x01 || flags == 0x03 {
             guard bytes.count >= offset + 4 else { throw DoubaoASRProtocolError.truncatedFrame }
@@ -208,10 +217,16 @@ public enum DoubaoASRFrameParser {
             throw DoubaoASRProtocolError.invalidPayload
         }
         let text = resultText(from: object) ?? ""
-        if flags == 0x02 || flags == 0x03 {
-            return .completed(text)
+        struct Metadata: Decodable {
+            struct Audio: Decodable { let duration: Double }
+            let audio_info: Audio
         }
-        return text.isEmpty ? .ready : .partial(text)
+        let duration = (try? JSONDecoder().decode(Metadata.self, from: decoded))?.audio_info.duration
+        let validDuration = duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+        if flags == 0x02 || flags == 0x03 {
+            return Response(event: .completed(text), audioDurationMilliseconds: validDuration)
+        }
+        return Response(event: text.isEmpty ? .ready : .partial(text), audioDurationMilliseconds: validDuration)
     }
 
     private static func parseErrorResponse(

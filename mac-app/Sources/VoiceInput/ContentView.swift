@@ -80,7 +80,7 @@ struct ContentView: View {
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 225, ideal: 225, max: 280)
             .safeAreaInset(edge: .bottom) {
-                setupStatusButton
+                if !(model.selectedPage ?? .home).isSettingsPage { setupStatusButton }
             }
         } detail: {
             switch model.selectedPage ?? .home {

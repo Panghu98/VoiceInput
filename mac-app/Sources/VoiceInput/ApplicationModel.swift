@@ -172,6 +172,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var todayGeneratedCharacterCount = 0
     @Published private(set) var todayStatistics: DailyStatisticsSnapshot?
     @Published private(set) var todayStatisticsNotice: String?
+    @Published private(set) var todayModelUsage: DailyModelUsageSnapshot?
+    @Published private(set) var todayModelUsageNotice: String?
     @Published var homeStatisticsExplanationOpen = false
 
     var isInputBusy: Bool {
@@ -217,6 +219,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private let localModelStore: LocalModelConfigurationStore
     private let historyStore: LocalInputHistoryStore
     private let statisticsStore: LocalDailyCharacterStatisticsStore
+    private let modelUsageStore: LocalDailyModelUsageStore
+    private var usagePersistenceFailed = false
     private let connectionValidator: ModelConnectionValidating
     private let preferenceStore: ProductPreferencesStore
     private let onboardingStore: OnboardingPreferencesStore
@@ -306,6 +310,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         localModelStore: LocalModelConfigurationStore = LocalModelConfigurationStore.forCurrentProcess(),
         historyStore: LocalInputHistoryStore = LocalInputHistoryStore.forCurrentProcess(),
         statisticsStore: LocalDailyCharacterStatisticsStore = LocalDailyCharacterStatisticsStore.forCurrentProcess(),
+        modelUsageStore: LocalDailyModelUsageStore = LocalDailyModelUsageStore.forCurrentProcess(),
         connectionValidator: ModelConnectionValidating = ModelConnectionValidator(),
         preferenceStore: ProductPreferencesStore = ProductPreferencesStore.forCurrentProcess(),
         onboardingStore: OnboardingPreferencesStore = OnboardingPreferencesStore.forCurrentProcess(),
@@ -322,6 +327,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         self.localModelStore = localModelStore
         self.historyStore = historyStore
         self.statisticsStore = statisticsStore
+        self.modelUsageStore = modelUsageStore
         self.connectionValidator = connectionValidator
         self.preferenceStore = preferenceStore
         self.onboardingStore = onboardingStore
@@ -455,6 +461,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             )
         }
         microphoneState = microphoneClient.currentState()
+        do { todayModelUsage = try modelUsageStore.snapshot() }
+        catch { todayModelUsageNotice = "暂时无法读取模型用量" }
         launchAtLoginState = launchClient.currentState()
         let initialAccessibilityAuthorization = textInputClient.isAccessibilityAuthorized
         isAccessibilityAuthorized = initialAccessibilityAuthorization
@@ -707,7 +715,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             todayStatistics = nil
             todayGeneratedCharacterCount = 0
             statisticsPersistenceFailed = false
+            usagePersistenceFailed = false
         }
+        refreshModelUsage(now: now)
         // Keep unsaved session totals instead of replacing them with an older disk value.
         guard !statisticsPersistenceFailed else { return }
         do {
@@ -732,6 +742,35 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     @objc private func statisticsCalendarDidChange() {
         DispatchQueue.main.async { [weak self] in self?.refreshDailyCharacterStatistics() }
+    }
+
+    private func refreshModelUsage(now: Date = Date()) {
+        guard !usagePersistenceFailed else { return }
+        do {
+            todayModelUsage = try modelUsageStore.snapshot(for: now)
+            todayModelUsageNotice = nil
+        } catch {
+            todayModelUsage = nil
+            todayModelUsageNotice = "暂时无法读取模型用量"
+        }
+    }
+
+    private func recordModelUsage(stage: ModelUsageStage, modelID: String,
+                                  tokens: LLMTokenUsage? = nil, audioSeconds: Double? = nil) {
+        let receivedAt = Date()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.refreshDailyCharacterStatistics()
+            do {
+                try self.modelUsageStore.record(stage: stage, modelID: modelID, tokens: tokens,
+                                               audioSeconds: audioSeconds, at: receivedAt)
+                self.refreshModelUsage()
+            } catch {
+                self.usagePersistenceFailed = true
+                self.todayModelUsage = nil
+                self.todayModelUsageNotice = "部分用量未能保存，今日统计不完整"
+            }
+        }
     }
 
     func saveModelConfiguration(_ stage: ModelStage) {
@@ -861,6 +900,28 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     var setupStatus: SetupReadinessStatus { setupReadiness.status }
+    var configurationIssues: [SetupReadinessStatus] {
+        var readiness = setupReadiness
+        readiness.deviceAvailable = microphoneSettings.hasLoadedDevices
+            && microphoneSettings.currentDevice != nil && microphoneSettings.deviceError == nil
+        return readiness.configurationIssues(hasCompleteModels: isModelConfigurationComplete)
+    }
+    var configurationStatusTitle: String {
+        guard let issue = configurationIssues.first else { return "配置完整" }
+        if issue == .microphoneMissing && microphoneState == .unknown { return "请检查麦克风权限" }
+        return issue.title
+    }
+    var configurationStatusDetail: String {
+        configurationIssues.isEmpty ? "已保存模型、麦克风及自动输入权限全部就绪。云端连接请使用验证连接检查。"
+            : configurationIssues.map(\.title).joined(separator: "；")
+    }
+    var configurationDestination: AppPage {
+        switch configurationIssues.first ?? .ready {
+        case .modelMissing, .ready: .models
+        case .microphoneMissing, .accessibilityMissing, .manualPaste: .system
+        case .deviceUnavailable: .input
+        }
+    }
     var setupStatusTitle: String {
         setupStatus == .microphoneMissing && microphoneState == .unknown ? "麦克风待检查" : setupStatus.title
     }
@@ -1102,7 +1163,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     stage: stage,
                     baseURL: baseURL,
                     modelID: modelID,
-                    apiKey: apiKey
+                    apiKey: apiKey,
+                    onUsage: { [weak self] usage in
+                        self?.recordModelUsage(stage: .llm, modelID: modelID, tokens: usage)
+                    }
                 )
                 guard validationTokens[stage] == token else { return }
                 modelValidationStates[stage] = .succeeded
@@ -1454,6 +1518,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func startAudioSession(configuration: ASRModelConnectionConfiguration, sessionID: UUID) {
         processingTask?.cancel()
         let client = RealtimeASRClient(diagnosticLog: diagnosticLog)
+        client.onUsage = { [weak self] seconds in
+            self?.recordModelUsage(stage: .asr, modelID: configuration.model.rawValue, audioSeconds: seconds)
+        }
         client.onTranscript = { [weak self] text in
             guard let self, self.recordingSessionID == sessionID,
                   self.recorderState == .recording else { return }
@@ -1636,7 +1703,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                             rewriteResult = try await self.rewriteClient.process(
                                 configuration: rewriteConfiguration,
                                 rawText: preparedText,
-                                preferences: preferences
+                                preferences: preferences,
+                                onUsage: { [weak self] usage in
+                                    self?.recordModelUsage(stage: .llm, modelID: rewriteConfiguration.model.rawValue, tokens: usage)
+                                }
                             )
                         } catch {
                             didFallback = true

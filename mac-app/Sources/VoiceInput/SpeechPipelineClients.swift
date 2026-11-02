@@ -14,6 +14,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
 
     var onTranscript: ((String) -> Void)?
     var onFailure: ((String) -> Void)?
+    var onUsage: ((Double?) -> Void)?
 
     private let stateQueue = DispatchQueue(label: "com.panghu.voiceinput.asr-session")
     private let diagnosticLog: DiagnosticLog
@@ -35,6 +36,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     // These count client append calls. Legacy *_sent log aliases retain this meaning.
     private var audioChunkCount = 0
     private var audioByteCount = 0
+    private var usage = ASRUsageAccumulator()
     private var hasLoggedFirstAudioSendStarted = false
     private var hasLoggedFirstAudioSend = false
     private var hasLoggedFirstTranscript = false
@@ -70,6 +72,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             pendingMessages.removeAll()
             audioChunkCount = 0
             audioByteCount = 0
+            usage = ASRUsageAccumulator()
             hasLoggedFirstAudioSendStarted = false
             hasLoggedFirstAudioSend = false
             hasLoggedFirstTranscript = false
@@ -184,7 +187,9 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
                 case .qwenRealtime:
                     self.handleQwenLocked(try ASRServerEventParser.parse(data), rawData: data)
                 case .doubaoBigModel:
-                    self.handleDoubaoLocked(try DoubaoASRFrameParser.parse(data))
+                    let response = try DoubaoASRFrameParser.parseResponse(data)
+                    self.usage.observe(milliseconds: response.audioDurationMilliseconds)
+                    self.handleDoubaoLocked(response.event)
                 }
             } catch {
                 self.log(
@@ -425,6 +430,11 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     private func finishLocked(_ result: Result<String, Error>) {
         guard !isClosed else { return }
         isClosed = true
+        if audioByteCount > 0, let onUsage {
+            // Capture the callback, so releasing the finished client cannot drop accounting.
+            let seconds = usage.seconds
+            DispatchQueue.main.async { onUsage(seconds) }
+        }
         let shouldNotifyFailure: Bool
         if case .failure(let error) = result {
             terminalError = error
@@ -582,7 +592,8 @@ final class RewriteClient {
     func process(
         configuration: RewriteModelConnectionConfiguration,
         rawText: String,
-        preferences: ProductPreferences
+        preferences: ProductPreferences,
+        onUsage: ((LLMTokenUsage?) -> Void)? = nil
     ) async throws -> RewriteResult {
         let requestID = UUID().uuidString
         let startedAt = ContinuousClock.now
@@ -607,8 +618,12 @@ final class RewriteClient {
                 "path": request.url?.path ?? "unknown",
             ]
         )
+        var reportedUsage = false
+        defer { if !reportedUsage { onUsage?(nil) } }
         do {
             let (data, response) = try await session.data(for: request)
+            onUsage?(LLMTokenUsage.parse(data))
+            reportedUsage = true
             guard let http = response as? HTTPURLResponse else {
                 throw ModelConnectionValidationError.invalidResponse
             }

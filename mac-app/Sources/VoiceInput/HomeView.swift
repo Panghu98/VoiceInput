@@ -17,6 +17,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 24) {
                 Text("主页").font(AppTypography.pageTitle)
                 statisticsSection
+                DailyModelUsageView(snapshot: model.todayModelUsage, notice: model.todayModelUsageNotice)
                 permissionCard
 
                 writingModeSection

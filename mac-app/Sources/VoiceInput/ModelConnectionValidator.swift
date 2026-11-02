@@ -11,7 +11,8 @@ enum ModelConnectionValidationState: Equatable {
 }
 
 protocol ModelConnectionValidating {
-    func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String) async throws
+    func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String,
+                  onUsage: ((LLMTokenUsage?) -> Void)?) async throws
 }
 
 final class ModelConnectionValidator: ModelConnectionValidating {
@@ -29,7 +30,8 @@ final class ModelConnectionValidator: ModelConnectionValidating {
         }
     }
 
-    func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String) async throws {
+    func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String,
+                  onUsage: ((LLMTokenUsage?) -> Void)? = nil) async throws {
         switch stage {
         case .asr:
             guard let model = ASRModel(rawValue: modelID) else {
@@ -50,8 +52,12 @@ final class ModelConnectionValidator: ModelConnectionValidating {
                 model: model,
                 apiKey: apiKey
             )
+            var reportedUsage = false
+            defer { if !reportedUsage { onUsage?(nil) } }
             do {
                 let (data, response) = try await session.data(for: request)
+                onUsage?(LLMTokenUsage.parse(data))
+                reportedUsage = true
                 guard let http = response as? HTTPURLResponse else {
                     throw ModelConnectionValidationError.invalidResponse
                 }

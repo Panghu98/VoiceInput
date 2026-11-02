@@ -16,6 +16,7 @@
 model-config.json
 input-history.json
 daily-character-statistics.json
+daily-model-usage.json
 voice-input.log*
 
 # Audio captured for local or integration testing may contain private speech.

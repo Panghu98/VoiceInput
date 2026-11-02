@@ -30,6 +30,15 @@ struct SettingsView: View {
         .font(AppTypography.primary)
         .buttonStyle(SettingsActionButtonStyle())
         .background(Color(nsColor: .windowBackgroundColor))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ConfigurationStatusFooter(
+                ready: model.configurationIssues.isEmpty,
+                title: model.configurationStatusTitle,
+                detail: model.configurationStatusDetail,
+                canNavigate: model.configurationDestination.rawValue != page.rawValue,
+                isBusy: model.isInputBusy
+            ) { model.showOnboardingSettings(model.configurationDestination) }
+        }
         .sheet(isPresented: $model.isShortcutSheetPresented) {
             ShortcutCaptureSheet().environmentObject(model)
         }
