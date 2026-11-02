@@ -124,16 +124,16 @@ struct ContentView: View {
 
     private var setupStatusButton: some View {
         Button {
-            model.showSetupDestination()
+            model.showOnboardingSettings(model.configurationDestination)
         } label: {
             HStack(spacing: 8) {
                 Circle()
                     .fill(setupStatusColor)
                     .frame(width: 8, height: 8)
                     .accessibilityHidden(true)
-                Text(model.setupStatusTitle)
+                Text(sidebarStatusTitle)
                     .font(AppTypography.secondary)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(setupStatusColor)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
@@ -148,20 +148,20 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .disabled(model.isInputBusy)
-        .help(model.setupStatusDetail)
-        .accessibilityLabel(model.setupStatusTitle)
-        .accessibilityHint(model.setupStatusDetail)
+        .help(model.configurationStatusDetail)
+        .accessibilityLabel(sidebarStatusTitle)
+        .accessibilityHint(model.configurationStatusDetail)
         .accessibilityIdentifier("sidebar-setup-status")
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
     }
 
     private var setupStatusColor: Color {
-        switch model.setupStatus.tone {
-        case .error: .red
-        case .warning: .orange
-        case .normal: .secondary
-        }
+        model.configurationIssues.isEmpty ? .green : .red
+    }
+
+    private var sidebarStatusTitle: String {
+        model.configurationIssues.isEmpty ? "已配置" : model.configurationStatusTitle
     }
 
     private func navigationRow(_ page: AppPage) -> some View {
