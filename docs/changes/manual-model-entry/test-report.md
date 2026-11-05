@@ -119,3 +119,5 @@ ZIP 使用 ditto 打包，zipfile.testzip 检查，再全新解包并运行发�
 本次没有必需用例阻塞。未扩展验证其他 ASR 协议、任意第三方服务兼容性或麦克风声学效果，这些不属于本次修改。协议差异与官方来源见 [protocol-notes.md](protocol-notes.md)。后续推送仅包含当前任务的源码、测试和验收材料，旧工作区未改动。
 
 提交前 `git diff --cached --check` 曾指出旧编译日志 4 行尾随空格，已仅清理这些行的末尾空白；复核通过。未改变日志诊断或源代码。
+
+GitHub 已推送 `codex/feat-manual-model-config`，实现提交 `f5e456e3e6d3101eb2f2dc47d9e696e9f25a8ca0`；`git ls-remote` 核对远端一致，推送退出 0。分支链接：https://github.com/Panghu98/VoiceInput/tree/codex/feat-manual-model-config 。未修改远端 main。
