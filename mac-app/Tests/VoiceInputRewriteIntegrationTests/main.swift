@@ -243,7 +243,7 @@ private func executeProbe(
               content.hasPrefix(expectedPrompt + "\n\n")
         else { throw IntegrationProbeError.requestContract }
     }
-    switch model.requestProtocol {
+    switch model.requestProtocol(for: configuration.baseURL) {
     case .doubaoChatCompletions:
         guard
             (body["thinking"] as? [String: Any])?["type"] as? String == "disabled",
@@ -251,6 +251,10 @@ private func executeProbe(
         else { throw IntegrationProbeError.requestContract }
     case .qwenChatCompletions:
         guard body["enable_thinking"] as? Bool == false, body["thinking"] == nil else {
+            throw IntegrationProbeError.requestContract
+        }
+    case .openAIChatCompletions:
+        guard body["enable_thinking"] == nil, body["thinking"] == nil else {
             throw IntegrationProbeError.requestContract
         }
     }

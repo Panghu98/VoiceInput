@@ -1,0 +1,24 @@
+{
+  "asr" : {
+    "passed" : true,
+    "pcmSeconds" : 2.187875,
+    "phraseMatched" : true,
+    "reportedSeconds" : 2.1869999999999998,
+    "seconds" : 0.79602301120758057,
+    "usageCallbacks" : 1
+  },
+  "cleanup" : "temporary audio, logs and statistics removed on exit",
+  "isolatedModels" : 2,
+  "llm" : {
+    "input" : 790,
+    "output" : 26,
+    "passed" : true,
+    "seconds" : 0.86919605731964111,
+    "total" : 816,
+    "usageCallbacks" : 1
+  },
+  "manualConfigurationRoundTrip" : true,
+  "productionUnchanged" : true,
+  "scope" : "manual model values and actual clients, one request per stage, isolated statistics",
+  "totalSeconds" : 2.8352919816970825
+}

@@ -1,0 +1,11 @@
+{
+  "installed": "/Applications/VoiceInput.app",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.72-72-20261105-221946.app",
+  "binarySHA256": "4debde50760e9215eb066305283dc4764bb3b3c6ba577b9ebf6162f7d226c370",
+  "terminatedPIDs": [
+    87889
+  ],
+  "normalExitSeconds": 0.104,
+  "exit": 0,
+  "seconds": 0.366
+}

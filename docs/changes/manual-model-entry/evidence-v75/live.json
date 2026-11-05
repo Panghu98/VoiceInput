@@ -1,0 +1,11 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-model-usage-clients.sh",
+    "--live",
+    "--config",
+    "/Users/panghu/Library/Application Support/VoiceInput/model-config.json"
+  ],
+  "exit": 0,
+  "seconds": 3.786
+}

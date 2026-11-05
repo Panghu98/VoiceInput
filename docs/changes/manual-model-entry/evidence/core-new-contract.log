@@ -1,0 +1,160 @@
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[1/4] Write swift-version--1AB21518FC5DEDBE.txt
+[3/5] Compiling VoiceInputCoreTests ManualModelTests.swift
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:8:27: error: incorrect argument label in call (have 'modelID:', expected 'rawValue:')
+ 6 |     defer { try? FileManager.default.removeItem(at: root) }
+ 7 |     let store = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("config.json"))
+ 8 |     let llm = RewriteModel(modelID: "org/custom-model:latest")
+   |                           `- error: incorrect argument label in call (have 'modelID:', expected 'rawValue:')
+ 9 |     let asr = ASRModel(modelID: "custom-realtime-v2", protocolKind: .qwenRealtime)
+10 |     let config = LocalModelConfiguration(
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:9:15: error: no exact matches in call to initializer
+ 7 |     let store = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("config.json"))
+ 8 |     let llm = RewriteModel(modelID: "org/custom-model:latest")
+ 9 |     let asr = ASRModel(modelID: "custom-realtime-v2", protocolKind: .qwenRealtime)
+   |               |- error: no exact matches in call to initializer
+   |               |- note: candidate has partially matching parameter list (rawValue: String)
+   |               `- note: candidate has partially matching parameter list (from: any Decoder)
+10 |     let config = LocalModelConfiguration(
+11 |         asr: .init(model: asr, baseURL: "wss://speech.example.test/proxy/live?region=test", apiKey: "synthetic-asr"),
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:9:70: error: cannot infer contextual base in reference to member 'qwenRealtime'
+ 7 |     let store = LocalModelConfigurationStore(fileURL: root.appendingPathComponent("config.json"))
+ 8 |     let llm = RewriteModel(modelID: "org/custom-model:latest")
+ 9 |     let asr = ASRModel(modelID: "custom-realtime-v2", protocolKind: .qwenRealtime)
+   |                                                                      `- error: cannot infer contextual base in reference to member 'qwenRealtime'
+10 |     let config = LocalModelConfiguration(
+11 |         asr: .init(model: asr, baseURL: "wss://speech.example.test/proxy/live?region=test", apiKey: "synthetic-asr"),
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:27:64: error: type 'LocalModelConfigurationError?' has no member 'missingASRProtocol'
+25 |         tests.check(false, "UT-MANUAL-04 未知ASR不能猜测协议")
+26 |     } catch {
+27 |         tests.check(error as? LocalModelConfigurationError == .missingASRProtocol, "UT-MANUAL-04 未知ASR缺协议拒绝并提示")
+   |                                                                `- error: type 'LocalModelConfigurationError?' has no member 'missingASRProtocol'
+28 |     }
+29 |     let legacyData = try JSONEncoder().encode(LocalModelConfiguration.default)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:35:71: error: cannot infer contextual base in reference to member 'init'
+33 |     let request = try ModelValidationRequestBuilder.asrRequest(baseURL: config.asr.baseURL, model: asr, apiKey: config.asr.apiKey)
+34 |     let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems!
+35 |     tests.check(request.url?.path == "/proxy/live" && query.contains(.init(name: "model", value: asr.rawValue)) && query.contains(.init(name: "region", value: "test")),
+   |                                                                       `- error: cannot infer contextual base in reference to member 'init'
+36 |                 "UT-MANUAL-06 千问兼容地址保留路径查询且传递自定义code")
+37 |     let doubao = ASRModel(modelID: "custom.resource.duration", protocolKind: .doubaoBigModel)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:35:132: error: cannot infer contextual base in reference to member 'init'
+33 |     let request = try ModelValidationRequestBuilder.asrRequest(baseURL: config.asr.baseURL, model: asr, apiKey: config.asr.apiKey)
+34 |     let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems!
+35 |     tests.check(request.url?.path == "/proxy/live" && query.contains(.init(name: "model", value: asr.rawValue)) && query.contains(.init(name: "region", value: "test")),
+   |                                                                                                                                    `- error: cannot infer contextual base in reference to member 'init'
+36 |                 "UT-MANUAL-06 千问兼容地址保留路径查询且传递自定义code")
+37 |     let doubao = ASRModel(modelID: "custom.resource.duration", protocolKind: .doubaoBigModel)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:37:18: error: no exact matches in call to initializer
+35 |     tests.check(request.url?.path == "/proxy/live" && query.contains(.init(name: "model", value: asr.rawValue)) && query.contains(.init(name: "region", value: "test")),
+36 |                 "UT-MANUAL-06 千问兼容地址保留路径查询且传递自定义code")
+37 |     let doubao = ASRModel(modelID: "custom.resource.duration", protocolKind: .doubaoBigModel)
+   |                  |- error: no exact matches in call to initializer
+   |                  |- note: candidate has partially matching parameter list (rawValue: String)
+   |                  `- note: candidate has partially matching parameter list (from: any Decoder)
+38 |     let doubaoRequest = try ModelValidationRequestBuilder.asrRequest(baseURL: "wss://speech.example.test/gateway", model: doubao, apiKey: "synthetic")
+39 |     tests.check(doubaoRequest.value(forHTTPHeaderField: "X-Api-Resource-Id") == doubao.rawValue && doubaoRequest.value(forHTTPHeaderField: "Authorization") == nil,
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:37:79: error: cannot infer contextual base in reference to member 'doubaoBigModel'
+35 |     tests.check(request.url?.path == "/proxy/live" && query.contains(.init(name: "model", value: asr.rawValue)) && query.contains(.init(name: "region", value: "test")),
+36 |                 "UT-MANUAL-06 千问兼容地址保留路径查询且传递自定义code")
+37 |     let doubao = ASRModel(modelID: "custom.resource.duration", protocolKind: .doubaoBigModel)
+   |                                                                               `- error: cannot infer contextual base in reference to member 'doubaoBigModel'
+38 |     let doubaoRequest = try ModelValidationRequestBuilder.asrRequest(baseURL: "wss://speech.example.test/gateway", model: doubao, apiKey: "synthetic")
+39 |     tests.check(doubaoRequest.value(forHTTPHeaderField: "X-Api-Resource-Id") == doubao.rawValue && doubaoRequest.value(forHTTPHeaderField: "Authorization") == nil,
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:50:67: error: incorrect argument label in call (have 'modelID:', expected 'rawValue:')
+48 |     tests.check(RewriteModel(rawValue: "vendor/unknown:1") != nil && RewriteModel(rawValue: " ") == nil && RewriteModel(rawValue: "bad\ncode") == nil, "UT-MANUAL-11 有效自定义code接受，空值和内部空白拒绝")
+49 |     for bad in ["", " ", "bad code", "bad\ncode"] {
+50 |         var invalid = config; invalid.rewrite.model = RewriteModel(modelID: bad)
+   |                                                                   `- error: incorrect argument label in call (have 'modelID:', expected 'rawValue:')
+51 |         do { try store.save(invalid); tests.check(false, "UT-MANUAL-12 非法模型不可保存") }
+52 |         catch { tests.check(try store.load() == config, "UT-MANUAL-12 非法模型不覆盖旧配置") }
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:55:95: error: extra argument 'for' in call
+53 |     }
+54 |     for host in ["localhost", "127.0.0.1", "[::1]"] {
+55 |         tests.check(ModelEndpointConfiguration.isValidBaseURL("http://\(host):8779/v1", for: .rewrite)
+   |                                                                                               `- error: extra argument 'for' in call
+56 |                     && ModelEndpointConfiguration.isValidBaseURL("ws://\(host):8779/live", for: .asr), "UT-MANUAL-13 本机服务可使用HTTP和WS")
+57 |     }
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:55:95: error: cannot infer contextual base in reference to member 'rewrite'
+53 |     }
+54 |     for host in ["localhost", "127.0.0.1", "[::1]"] {
+55 |         tests.check(ModelEndpointConfiguration.isValidBaseURL("http://\(host):8779/v1", for: .rewrite)
+   |                                                                                               `- error: cannot infer contextual base in reference to member 'rewrite'
+56 |                     && ModelEndpointConfiguration.isValidBaseURL("ws://\(host):8779/live", for: .asr), "UT-MANUAL-13 本机服务可使用HTTP和WS")
+57 |     }
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:56:98: error: extra argument 'for' in call
+54 |     for host in ["localhost", "127.0.0.1", "[::1]"] {
+55 |         tests.check(ModelEndpointConfiguration.isValidBaseURL("http://\(host):8779/v1", for: .rewrite)
+56 |                     && ModelEndpointConfiguration.isValidBaseURL("ws://\(host):8779/live", for: .asr), "UT-MANUAL-13 本机服务可使用HTTP和WS")
+   |                                                                                                  `- error: extra argument 'for' in call
+57 |     }
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:56:98: error: cannot infer contextual base in reference to member 'asr'
+54 |     for host in ["localhost", "127.0.0.1", "[::1]"] {
+55 |         tests.check(ModelEndpointConfiguration.isValidBaseURL("http://\(host):8779/v1", for: .rewrite)
+56 |                     && ModelEndpointConfiguration.isValidBaseURL("ws://\(host):8779/live", for: .asr), "UT-MANUAL-13 本机服务可使用HTTP和WS")
+   |                                                                                                  `- error: cannot infer contextual base in reference to member 'asr'
+57 |     }
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:58:99: error: extra argument 'for' in call
+56 |                     && ModelEndpointConfiguration.isValidBaseURL("ws://\(host):8779/live", for: .asr), "UT-MANUAL-13 本机服务可使用HTTP和WS")
+57 |     }
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+   |                                                                                                   `- error: extra argument 'for' in call
+59 |                 && !ModelEndpointConfiguration.isValidBaseURL("wss://llm.example.test/v1", for: .rewrite)
+60 |                 && !ModelEndpointConfiguration.isValidBaseURL("https://key@llm.example.test/v1", for: .rewrite), "UT-MANUAL-14 地址校验覆盖协议和内嵌凭证")
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:58:99: error: cannot infer contextual base in reference to member 'rewrite'
+56 |                     && ModelEndpointConfiguration.isValidBaseURL("ws://\(host):8779/live", for: .asr), "UT-MANUAL-13 本机服务可使用HTTP和WS")
+57 |     }
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+   |                                                                                                   `- error: cannot infer contextual base in reference to member 'rewrite'
+59 |                 && !ModelEndpointConfiguration.isValidBaseURL("wss://llm.example.test/v1", for: .rewrite)
+60 |                 && !ModelEndpointConfiguration.isValidBaseURL("https://key@llm.example.test/v1", for: .rewrite), "UT-MANUAL-14 地址校验覆盖协议和内嵌凭证")
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:59:98: error: extra argument 'for' in call
+57 |     }
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+59 |                 && !ModelEndpointConfiguration.isValidBaseURL("wss://llm.example.test/v1", for: .rewrite)
+   |                                                                                                  `- error: extra argument 'for' in call
+60 |                 && !ModelEndpointConfiguration.isValidBaseURL("https://key@llm.example.test/v1", for: .rewrite), "UT-MANUAL-14 地址校验覆盖协议和内嵌凭证")
+61 |     let attributes = try FileManager.default.attributesOfItem(atPath: store.fileURL.path)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:59:98: error: cannot infer contextual base in reference to member 'rewrite'
+57 |     }
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+59 |                 && !ModelEndpointConfiguration.isValidBaseURL("wss://llm.example.test/v1", for: .rewrite)
+   |                                                                                                  `- error: cannot infer contextual base in reference to member 'rewrite'
+60 |                 && !ModelEndpointConfiguration.isValidBaseURL("https://key@llm.example.test/v1", for: .rewrite), "UT-MANUAL-14 地址校验覆盖协议和内嵌凭证")
+61 |     let attributes = try FileManager.default.attributesOfItem(atPath: store.fileURL.path)
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:60:104: error: extra argument 'for' in call
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+59 |                 && !ModelEndpointConfiguration.isValidBaseURL("wss://llm.example.test/v1", for: .rewrite)
+60 |                 && !ModelEndpointConfiguration.isValidBaseURL("https://key@llm.example.test/v1", for: .rewrite), "UT-MANUAL-14 地址校验覆盖协议和内嵌凭证")
+   |                                                                                                        `- error: extra argument 'for' in call
+61 |     let attributes = try FileManager.default.attributesOfItem(atPath: store.fileURL.path)
+62 |     tests.check((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600, "UT-MANUAL-15 自定义配置文件保持0600")
+
+/Users/panghu/work/voice-input-model-entry/mac-app/Tests/VoiceInputCoreTests/ManualModelTests.swift:60:104: error: cannot infer contextual base in reference to member 'rewrite'
+58 |     tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://remote.example.test/v1", for: .rewrite)
+59 |                 && !ModelEndpointConfiguration.isValidBaseURL("wss://llm.example.test/v1", for: .rewrite)
+60 |                 && !ModelEndpointConfiguration.isValidBaseURL("https://key@llm.example.test/v1", for: .rewrite), "UT-MANUAL-14 地址校验覆盖协议和内嵌凭证")
+   |                                                                                                        `- error: cannot infer contextual base in reference to member 'rewrite'
+61 |     let attributes = try FileManager.default.attributesOfItem(atPath: store.fileURL.path)
+62 |     tests.check((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600, "UT-MANUAL-15 自定义配置文件保持0600")

@@ -16,9 +16,26 @@ private final class FixtureProtocol: URLProtocol {
     static var body = Data()
     static var status = 200
     static var failure: URLError?
+    static var lastModelID: String?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
+        var payload = request.httpBody
+        if payload == nil, let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while true {
+                let count = stream.read(&buffer, maxLength: buffer.count)
+                if count <= 0 { break }
+                data.append(buffer, count: count)
+            }
+            payload = data
+        }
+        if let payload, let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] {
+            Self.lastModelID = object["model"] as? String
+        } else { Self.lastModelID = nil }
         if let failure = Self.failure { client?.urlProtocol(self, didFailWithError: failure); return }
         let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -70,20 +87,25 @@ struct ModelUsageClientTests {
         let usage: [String: Int] = ["prompt_tokens": 12, "completion_tokens": 7, "total_tokens": 19]
         let content = "{\"rewritten_text\":\"合成测试\",\"removed_tokens\":[],\"grammar_valid\":true,\"grammar_issues\":[]}"
         var count = 0
-        for scenario in ["valid", "invalid-content", "missing-usage", "http-error", "timeout", "cancelled"] {
+        for code in [RewriteModel.doubaoSeed20Mini, RewriteModel(modelID: "vendor/custom-model:latest")] {
+          var selected = model
+          selected.model = code
+          for scenario in ["valid", "invalid-content", "missing-usage", "http-error", "timeout", "cancelled"] {
             FixtureProtocol.status = scenario == "http-error" ? 500 : 200
             FixtureProtocol.failure = scenario == "timeout" ? URLError(.timedOut) : (scenario == "cancelled" ? URLError(.cancelled) : nil)
             var object: [String: Any] = ["choices": [["message": ["content": scenario == "invalid-content" ? "not-json" : content]]]]
             if ["valid", "invalid-content"].contains(scenario) { object["usage"] = usage }
             FixtureProtocol.body = try JSONSerialization.data(withJSONObject: object)
             let box = UsageBox<LLMTokenUsage?>()
-            do { _ = try await client.process(configuration: model, rawText: "合成测试", preferences: .default, onUsage: box.append) }
+            do { _ = try await client.process(configuration: selected, rawText: "合成测试", preferences: .default, onUsage: box.append) }
             catch { try require(!["valid", "missing-usage"].contains(scenario), "unexpected-content-error") }
+            try require(FixtureProtocol.lastModelID == code.rawValue, "custom-model-must-reach-transport")
             try require(box.values.count == 1, "usage-must-be-recorded-once")
             if ["valid", "invalid-content"].contains(scenario) {
                 try require(box.values[0]?.total == 19, "known-usage-retained")
             } else { try require(box.values[0] == nil, "unknown-not-zero") }
             count += 1
+          }
         }
         FixtureProtocol.failure = nil
         FixtureProtocol.status = 200
@@ -105,12 +127,18 @@ struct ModelUsageClientTests {
             && configuration.rewrite.model == .doubaoSeed20Mini
             && configuration.rewrite.baseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL
             && !configuration.asr.apiKey.isEmpty && !configuration.rewrite.apiKey.isEmpty, "configuration-changed")
+        var manual = configuration
+        manual.asr.model = ASRModel(modelID: configuration.asr.model.rawValue,
+                                   protocolKind: configuration.asr.model.protocolKind)
+        manual.rewrite.model = RewriteModel(modelID: configuration.rewrite.model.rawValue)
+        let configuration = try JSONDecoder().decode(LocalModelConfiguration.self, from: JSONEncoder().encode(manual))
         let production = LocalDailyModelUsageStore.productionFileURL
         let before = try? Data(contentsOf: production)
         let store = LocalDailyModelUsageStore(fileURL: root.appendingPathComponent("isolated-usage.json"))
         let log = DiagnosticLog(fileURL: root.appendingPathComponent("isolated.log"))
         let started = Date()
-        var report: [String: Any] = ["scope": "actual clients, one request per stage, isolated statistics"]
+        var report: [String: Any] = ["scope": "manual model values and actual clients, one request per stage, isolated statistics",
+                                   "manualConfigurationRoundTrip": configuration == manual]
         let pcm = try generateTestPCM(in: root)
         let audioSeconds = Double(pcm.count) / 32_000
         let asr = RealtimeASRClient(diagnosticLog: log)

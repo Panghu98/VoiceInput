@@ -747,7 +747,7 @@ tests.check(
 )
 
 let rewriteValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
-    baseURL: "https://example.com/compatible-mode/v1/",
+    baseURL: RewriteModel.qwenPlus.defaultBaseURL + "/",
     model: .qwenPlus,
     apiKey: "rewrite-request-key"
 )
@@ -974,7 +974,7 @@ tests.check(!invalidGrammarInput.isValid, "UT-023 拒绝空白 ASR 文本进入�
 let validGrammarInput = GrammarInputValidator.validate("嗯，我今天去过北京。")
 tests.check(validGrammarInput.isValid, "UT-023 接受正常中文 ASR 文本")
 let processingRequest = try RewriteRequestBuilder.request(
-    baseURL: "https://example.com/compatible-mode/v1",
+    baseURL: RewriteModel.qwenPlus.defaultBaseURL,
     model: .qwenPlus,
     apiKey: "rewrite-key",
     rawText: "嗯，我昨天去北京明天回来",
@@ -2123,9 +2123,9 @@ func testModelConfigurationTransfer(_ tests: inout TestHarness) throws {
     invalidObjects.append(("未知版本", invalid))
     invalid = exportedObject
     var invalidRewrite = rewriteObject
-    invalidRewrite["model"] = "unknown-synthetic-model"
+    invalidRewrite["model"] = " "
     invalid["rewrite"] = invalidRewrite
-    invalidObjects.append(("未知模型", invalid))
+    invalidObjects.append(("空模型", invalid))
     invalidRewrite = rewriteObject
     invalidRewrite["systemPrompt"] = " \n "
     invalid["rewrite"] = invalidRewrite
@@ -2337,6 +2337,7 @@ func testSetupReadiness(_ tests: inout TestHarness) throws {
 try testSetupReadiness(&tests)
 try testModelUsage(&tests)
 try testUsageHistoryRetention(&tests)
+try testManualModels(&tests)
 
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

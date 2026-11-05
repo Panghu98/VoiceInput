@@ -369,22 +369,17 @@ public enum RewriteRequestBuilder {
         dictionaryWords: [String],
         systemPrompt: String? = nil
     ) throws -> URLRequest {
+        let model = model.normalized
+        guard model.isValid else { throw LocalModelConfigurationError.invalidModelID(.rewrite) }
         let validation = GrammarInputValidator.validate(rawText)
         guard validation.isValid else {
             throw SpeechPipelineError.invalidInput(validation.message ?? "输入无效")
         }
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw SpeechPipelineError.missingAPIKey }
-        guard var components = URLComponents(string: baseURL), components.scheme?.lowercased() == "https" else {
+        guard let url = ModelEndpointConfiguration.chatCompletionsURL(baseURL) else {
             throw SpeechPipelineError.invalidRewriteURL
         }
-        var path = components.path
-        if !path.hasSuffix("/chat/completions") {
-            if path.hasSuffix("/") { path.removeLast() }
-            path += "/chat/completions"
-        }
-        components.path = path
-        guard let url = components.url else { throw SpeechPipelineError.invalidRewriteURL }
 
         let grammarRule = grammarValidationEnabled
             ? "检查并修正明显语病、缺失助词和标点。"
@@ -434,15 +429,20 @@ public enum RewriteRequestBuilder {
                 ["role": "system", "content": systemContent],
                 ["role": "user", "content": userContent],
             ],
-            "response_format": ["type": "json_object"],
-            "temperature": 0,
             "stream": false,
         ]
-        switch model.requestProtocol {
+        let requestProtocol = model.requestProtocol(for: baseURL)
+        if requestProtocol != .openAIChatCompletions {
+            body["response_format"] = ["type": "json_object"]
+            body["temperature"] = 0
+        }
+        switch requestProtocol {
         case .doubaoChatCompletions:
             body["thinking"] = ["type": "disabled"]
         case .qwenChatCompletions:
             body["enable_thinking"] = false
+        case .openAIChatCompletions:
+            break
         }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = "POST"

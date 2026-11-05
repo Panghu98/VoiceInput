@@ -137,40 +137,70 @@ struct SettingsView: View {
         let validationState = model.validationState(for: stage)
         let isDirty = model.isModelConfigurationDirty(stage)
         let apiKeyHelp = isASR ? model.draftASR.apiKeyHelp : model.draftRewrite.apiKeyHelp
+        let usesPresetEndpoint = isASR
+            ? model.draftASR.isPreset
+                && URLComponents(string: model.draftEndpoints.asrBaseURL)?.host?.lowercased()
+                    == URLComponents(string: model.draftASR.defaultBaseURL)?.host?.lowercased()
+            : model.draftRewrite.requestProtocol(for: model.draftEndpoints.rewriteBaseURL) != .openAIChatCompletions
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(isASR ? "语音识别" : "轻量改写")
-                .font(AppTypography.sectionTitle)
-                .accessibilityAddTraits(.isHeader)
+                .font(AppTypography.sectionTitle).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 14) {
-                modelField("模型") {
-                    if isASR {
-                        Picker("ASR 模型", selection: asrModelBinding) {
-                            ForEach(ASRModel.supportedLiveInputCases) { value in
-                                Text(value.rawValue).tag(value)
-                            }
-                        }.labelsHidden().accessibilityLabel("ASR 模型")
-                    } else {
-                        Picker("改写模型", selection: rewriteModelBinding) {
-                            ForEach(RewriteModel.allCases) { value in Text(value.rawValue).tag(value) }
-                        }.labelsHidden().accessibilityLabel("改写模型")
-                    }
+                modelField("模型 code") {
+                    TextField(isASR ? "填写模型 code 或资源 ID" : "填写服务提供的模型 code", text: modelCodeBinding(stage))
+                        .textFieldStyle(.roundedBorder).font(.system(size: 12, design: .monospaced))
+                        .accessibilityLabel(isASR ? "ASR 模型 code 或资源 ID" : "改写模型 code")
+                        .accessibilityIdentifier(isASR ? "asr-model-code" : "rewrite-model-code")
+                }
+                modelField("Base URL") {
+                    TextField(isASR ? "wss://服务地址" : "https://服务地址/v1", text: endpointBinding(stage))
+                        .textFieldStyle(.roundedBorder).font(.system(size: 12, design: .monospaced))
+                        .accessibilityLabel("\(stage.title) Base URL")
+                        .accessibilityIdentifier(isASR ? "asr-base-url" : "rewrite-base-url")
                 }
                 modelField("API Key") {
                     SecureField("输入 API Key", text: apiKeyBinding(stage))
                         .textFieldStyle(.roundedBorder)
                         .accessibilityLabel("\(stage.title) API Key")
+                        .accessibilityIdentifier(isASR ? "asr-api-key" : "rewrite-api-key")
                 }
                 HStack {
                     Spacer()
-                    Link("获取 API Key", destination: apiKeyHelp.url)
-                        .help(apiKeyHelp.hoverText)
-                        .accessibilityLabel(apiKeyHelp.accessibilityLabel)
+                    if usesPresetEndpoint {
+                        Link("获取 API Key", destination: apiKeyHelp.url)
+                            .help(apiKeyHelp.hoverText).accessibilityLabel(apiKeyHelp.accessibilityLabel)
+                    } else {
+                        Text("API Key 由你的服务商提供。")
+                            .font(AppTypography.secondary).foregroundStyle(.secondary)
+                    }
                     if hasKey, !isDirty {
                         Button("移除密钥") { credentialRemovalStage = stage }
                             .buttonStyle(SettingsActionButtonStyle(isDestructive: true))
                             .accessibilityLabel("移除\(stage == .asr ? "语音识别" : "轻量改写")密钥")
                     }
+                }
+                Text(isASR
+                     ? "当前协议：\(model.draftASR.protocolKind.title)。可在协议选项中更换。"
+                     : "大模型需兼容 OpenAI Chat Completions 协议。")
+                    .font(AppTypography.secondary).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if isASR {
+                    DisclosureGroup("协议选项") {
+                        VStack(alignment: .leading, spacing: 14) {
+                            modelField("识别协议") {
+                                Picker("ASR 识别协议", selection: asrProtocolBinding) {
+                                    ForEach(ASRProtocolKind.allCases) { value in Text(value.title).tag(value) }
+                                }.labelsHidden().accessibilityIdentifier("asr-protocol")
+                            }
+                            Text("服务需兼容所选实时识别协议。")
+                                .font(AppTypography.secondary).foregroundStyle(.secondary)
+                            if model.draftASR.protocolKind == .doubaoBigModel {
+                                Text("豆包的模型 code 填写资源 ID，例如 volc.seedasr.sauc.duration。")
+                                    .font(AppTypography.secondary).foregroundStyle(.secondary)
+                            }
+                        }.padding(.top, 12)
+                    }.accessibilityIdentifier("asr-connection-options")
                 }
                 if !isASR {
                     Divider()
@@ -181,21 +211,6 @@ struct SettingsView: View {
                         )).labelsHidden().accessibilityLabel("语法校验")
                     }
                     rewritePromptEditor
-                }
-                DisclosureGroup("高级连接") {
-                    VStack(alignment: .leading, spacing: 12) {
-                        modelField("服务地址") {
-                            TextField("https:// 或 wss://", text: endpointBinding(stage))
-                                .textFieldStyle(.roundedBorder)
-                                .accessibilityLabel("\(stage.title) Base URL")
-                        }
-                        Text(isASR ? model.draftASR.rawValue : model.draftRewrite.rawValue)
-                            .foregroundStyle(.secondary).textSelection(.enabled)
-                        if isASR, model.draftASR == .doubaoSeedASRRealtime {
-                            Text("需开通小时版资源 volc.seedasr.sauc.duration。")
-                                .foregroundStyle(.secondary)
-                        }
-                    }.padding(.top, 12)
                 }
                 if let error = model.modelConfigurationErrors[stage] {
                     Label(error, systemImage: "exclamationmark.circle")
@@ -307,17 +322,24 @@ struct SettingsView: View {
         )
     }
 
-    private var asrModelBinding: Binding<ASRModel> {
+    private func modelCodeBinding(_ stage: ModelStage) -> Binding<String> {
         Binding(
-            get: { model.draftASR },
-            set: { model.selectASRModel($0) }
+            get: { stage == .asr ? model.draftASR.rawValue : model.draftRewrite.rawValue },
+            set: {
+                if stage == .asr { model.draftASR = ASRModel(modelID: $0, protocolKind: model.draftASR.protocolKind) }
+                else { model.draftRewrite = RewriteModel(modelID: $0) }
+                model.modelConfigurationDidChange(stage)
+            }
         )
     }
 
-    private var rewriteModelBinding: Binding<RewriteModel> {
+    private var asrProtocolBinding: Binding<ASRProtocolKind> {
         Binding(
-            get: { model.draftRewrite },
-            set: { model.selectRewriteModel($0) }
+            get: { model.draftASR.protocolKind },
+            set: {
+                model.draftASR = ASRModel(modelID: model.draftASR.rawValue, protocolKind: $0)
+                model.modelConfigurationDidChange(.asr)
+            }
         )
     }
 

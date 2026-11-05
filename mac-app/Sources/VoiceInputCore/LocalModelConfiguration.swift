@@ -11,6 +11,28 @@ public struct ASRModelConnectionConfiguration: Codable, Equatable, Sendable {
         self.baseURL = baseURL
         self.apiKey = apiKey
     }
+
+    private enum CodingKeys: String, CodingKey { case model, baseURL, apiKey, protocolKind = "protocol" }
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let code = try container.decode(String.self, forKey: .model)
+        if let kind = try container.decodeIfPresent(ASRProtocolKind.self, forKey: .protocolKind) {
+            model = ASRModel(modelID: code, protocolKind: kind)
+        } else if let legacy = ASRModel(rawValue: code) {
+            model = legacy
+        } else {
+            throw LocalModelConfigurationError.missingASRProtocol
+        }
+        baseURL = try container.decode(String.self, forKey: .baseURL)
+        apiKey = try container.decode(String.self, forKey: .apiKey)
+    }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(model.rawValue, forKey: .model)
+        if !model.isPreset { try container.encode(model.protocolKind, forKey: .protocolKind) }
+        try container.encode(baseURL, forKey: .baseURL)
+        try container.encode(apiKey, forKey: .apiKey)
+    }
 }
 
 public struct RewriteModelConnectionConfiguration: Codable, Equatable, Sendable {
@@ -200,6 +222,8 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
         strictProtocols: Bool = false
     ) throws -> LocalModelConfiguration {
         var normalized = configuration
+        normalized.asr.model = configuration.asr.model.normalized
+        normalized.rewrite.model = configuration.rewrite.model.normalized
         normalized.asr.baseURL = configuration.asr.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         normalized.asr.apiKey = configuration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         normalized.rewrite.baseURL = configuration.rewrite.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -270,6 +294,8 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
         strictProtocols: Bool = false
     ) throws {
         guard configuration.version == 1 else { throw LocalModelConfigurationError.unsupportedVersion }
+        guard configuration.asr.model.isValid else { throw LocalModelConfigurationError.invalidModelID(.asr) }
+        guard configuration.rewrite.model.isValid else { throw LocalModelConfigurationError.invalidModelID(.rewrite) }
         guard ModelEndpointConfiguration.isValidBaseURL(configuration.asr.baseURL) else {
             throw LocalModelConfigurationError.invalidBaseURL(.asr)
         }
@@ -277,13 +303,13 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
             throw LocalModelConfigurationError.invalidBaseURL(.rewrite)
         }
         if strictProtocols {
-            guard ASRModel.supportedLiveInputCases.contains(configuration.asr.model) else {
+            guard configuration.asr.model.supportsLiveInput else {
                 throw LocalModelConfigurationError.unsupportedASRModel
             }
-            guard URLComponents(string: configuration.asr.baseURL)?.scheme?.lowercased() == "wss" else {
+            guard ModelEndpointConfiguration.isValidBaseURL(configuration.asr.baseURL, for: .asr) else {
                 throw LocalModelConfigurationError.invalidBaseURL(.asr)
             }
-            guard URLComponents(string: configuration.rewrite.baseURL)?.scheme?.lowercased() == "https" else {
+            guard ModelEndpointConfiguration.isValidBaseURL(configuration.rewrite.baseURL, for: .rewrite) else {
                 throw LocalModelConfigurationError.invalidBaseURL(.rewrite)
             }
         }
@@ -305,6 +331,8 @@ public enum LocalModelConfigurationError: LocalizedError, Equatable {
     case invalidFile
     case emptySystemPrompt
     case unsupportedASRModel
+    case missingASRProtocol
+    case invalidModelID(ModelStage)
 
     public var errorDescription: String? {
         switch self {
@@ -314,6 +342,8 @@ public enum LocalModelConfigurationError: LocalizedError, Equatable {
         case .invalidFile: "模型配置文件格式无效，请检查 JSON 字段和模型名称"
         case .emptySystemPrompt: "系统提示词不能为空"
         case .unsupportedASRModel: "当前语音识别模型不受支持，请选择千问 3 ASR 实时或豆包流式语音识别"
+        case .missingASRProtocol: "自定义 ASR 模型需要指定 protocol，请选择对应的实时识别协议"
+        case .invalidModelID(let stage): "\(stage.title)模型 code 不能为空或包含空白字符"
         }
     }
 }

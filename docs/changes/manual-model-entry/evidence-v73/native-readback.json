@@ -1,0 +1,10 @@
+{
+  "version": "0.1.73 (73)",
+  "versionVisible": true,
+  "homeSelected": true,
+  "mainWindows": 1,
+  "configurationReady": true,
+  "modelFormInteraction": "blocked: native clicks and typing have no documented background guarantee",
+  "systemVersionPage": "not opened",
+  "launchObservation": "first AX read timed out; process launched successfully; retry read succeeded"
+}

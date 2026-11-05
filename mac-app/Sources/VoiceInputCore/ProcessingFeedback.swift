@@ -223,6 +223,12 @@ public extension RewriteModel {
                 provider: "阿里云百炼",
                 modelDisplayName: displayName
             )
+        default:
+            ModelAPIKeyHelp(
+                url: URL(string: "https://platform.openai.com/api-keys")!,
+                provider: "OpenAI",
+                modelDisplayName: displayName
+            )
         }
     }
 }

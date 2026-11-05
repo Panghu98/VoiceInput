@@ -450,9 +450,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         hasRewriteAPIKey = !localConfiguration.rewrite.apiKey.isEmpty
         hasCompletedOnboarding = onboardingStore.resolveInitialCompletion(
             hasSavedASR: !localConfiguration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && ASRModel.supportedLiveInputCases.contains(localConfiguration.asr.model)
-                && URLComponents(string: localConfiguration.asr.baseURL)?.scheme?.lowercased() == "wss"
-                && ModelEndpointConfiguration.isValidBaseURL(localConfiguration.asr.baseURL)
+                && localConfiguration.asr.model.supportsLiveInput
+                && ModelEndpointConfiguration.isValidBaseURL(localConfiguration.asr.baseURL, for: .asr)
         )
         usesManualPaste = onboardingStore.manualPasteSelected
         onboardingSettingsPage = nil
@@ -825,6 +824,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func saveModelConfiguration(_ stage: ModelStage) {
         modelConfigurationErrors.removeValue(forKey: stage)
+        guard stage == .asr ? draftASR.isValid : draftRewrite.isValid else {
+            modelConfigurationErrors[stage] = LocalModelConfigurationError.invalidModelID(stage).localizedDescription
+            return
+        }
         if stage == .rewrite && draftRewritePrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             modelConfigurationErrors[stage] = "系统提示词不能为空，可以重置为默认。"
             return
@@ -836,25 +839,27 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
         var normalizedBaseURL = rawBaseURL
         if stage == .asr {
-            guard URLComponents(string: rawBaseURL)?.scheme?.lowercased() == "wss",
-                  ModelEndpointConfiguration.isValidBaseURL(rawBaseURL) else {
-                modelConfigurationErrors[stage] = "ASR 需要 wss 地址"
+            guard draftASR.supportsLiveInput else {
+                modelConfigurationErrors[stage] = LocalModelConfigurationError.unsupportedASRModel.localizedDescription
+                return
+            }
+            guard ModelEndpointConfiguration.isValidBaseURL(rawBaseURL, for: .asr) else {
+                modelConfigurationErrors[stage] = ModelValidationRequestError.invalidASRURL.localizedDescription
                 showFeedback("请检查 ASR 连接配置")
                 return
             }
             do {
                 normalizedBaseURL = try ModelValidationRequestBuilder.normalizedASRBaseURL(
                     baseURL: rawBaseURL,
-                    modelID: draftASR.rawValue
+                    model: draftASR
                 )
             } catch {
                 modelConfigurationErrors[stage] = error.localizedDescription
                 showFeedback("请检查 ASR 连接配置")
                 return
             }
-        } else if URLComponents(string: rawBaseURL)?.scheme?.lowercased() != "https"
-                    || !ModelEndpointConfiguration.isValidBaseURL(rawBaseURL) {
-            modelConfigurationErrors[stage] = "改写模型需要 https 地址"
+        } else if !ModelEndpointConfiguration.isValidBaseURL(rawBaseURL, for: .rewrite) {
+            modelConfigurationErrors[stage] = ModelValidationRequestError.invalidRewriteURL.localizedDescription
             showFeedback("请检查改写连接配置")
             return
         }
@@ -925,15 +930,15 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     var isModelConfigurationComplete: Bool {
         hasASRAPIKey && hasRewriteAPIKey
-            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.asrBaseURL)
-            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.rewriteBaseURL)
+            && savedConfiguration.asr.supportsLiveInput && savedConfiguration.rewrite.isValid
+            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.asrBaseURL, for: .asr)
+            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.rewriteBaseURL, for: .rewrite)
     }
 
     var isASRConfigurationReady: Bool {
         !savedASRAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && ASRModel.supportedLiveInputCases.contains(savedConfiguration.asr)
-            && URLComponents(string: savedEndpoints.asrBaseURL)?.scheme?.lowercased() == "wss"
-            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.asrBaseURL)
+            && savedConfiguration.asr.supportsLiveInput
+            && ModelEndpointConfiguration.isValidBaseURL(savedEndpoints.asrBaseURL, for: .asr)
     }
 
     private var setupReadiness: SetupReadiness {
@@ -1172,7 +1177,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func validateConnection(_ stage: ModelStage) {
         let baseURL = stage == .asr ? draftEndpoints.asrBaseURL : draftEndpoints.rewriteBaseURL
-        let modelID = stage == .asr ? draftASR.rawValue : draftRewrite.rawValue
+        let modelID = (stage == .asr ? draftASR.rawValue : draftRewrite.rawValue)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let asrProtocol = draftASR.protocolKind
         let apiKey = stage == .asr ? pendingASRAPIKey : pendingRewriteAPIKey
 
         do {
@@ -1214,6 +1221,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
                     baseURL: baseURL,
                     modelID: modelID,
                     apiKey: apiKey,
+                    asrProtocol: asrProtocol,
                     onUsage: { [weak self] usage in
                         self?.recordModelUsage(stage: .llm, modelID: modelID, tokens: usage)
                     }

@@ -1,0 +1,22 @@
+{
+  "modelConfigSHA256": "08282ed04a04e64e8cefb91094ceffe85a9cedc020f7b128f3aeab8430928e59",
+  "preferences": {
+    "appearance.mode": "23f8f69aaff70fc5b2cd625ce6a1b7c06a5ae10d89d1829715c4d4270caeebbb",
+    "writing.mode": "1a758c2d3c4633f742983c9f04b93de743f05bff787194d62dd8cf0537ca3910",
+    "history.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "grammar.validation.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "waveform.sensitivity": "8defa5eef0f17f253898550b9a2c3db4e4fe26d2cb42806607c8e1901181b028",
+    "feedback.completionSound.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "dictionary.words": "d2dc82282ceba590c58c527afa0dc1a39a9b47820ffd34fff67e1896763ba1a5"
+  },
+  "clientSources": {
+    "mac-app/Sources/VoiceInput/SpeechPipelineClients.swift": "9ad5090d570d1fbab6e7342a79fb66d0f339a65f905a76a97430974c633725bc",
+    "mac-app/Sources/VoiceInput/ModelConnectionValidator.swift": "724990dba8a6fe76ff01f958c07b34b04442774f190b19b8a81f1df0598e35d3",
+    "mac-app/Sources/VoiceInput/ApplicationModel.swift": "bc7cb51c5b538e712110c02cf5bf27b48695767ff740868171ca3dd551e9b7d8",
+    "mac-app/Sources/VoiceInputCore/ModelConfiguration.swift": "669011d73f1e19833e1bc068b28765d40fc6678d871e18305f83b45eb341fc6a",
+    "mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift": "1b94ffc429a4d33d4f78a593d1cf883b2c8107c9781bccb08df57b1454225636",
+    "mac-app/Sources/VoiceInputCore/ModelValidationRequestBuilder.swift": "597b60681cafc97ff0f1f7ec832185fd0141546d4cc5a16fe40481871b9f4f3d",
+    "mac-app/Sources/VoiceInputCore/ModelEndpointConfiguration.swift": "5d55cb3cb48bb028f733a8f0f499034262c6a83efafe4d4aa977cc7380c698f0",
+    "mac-app/Sources/VoiceInputCore/SpeechPipeline.swift": "53215e4f8b78fca93093e6f01e5f7e9848414318edfa19159044e8daef0df037"
+  }
+}

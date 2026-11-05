@@ -1,0 +1,26 @@
+[
+  {
+    "id": "UI-ASR-DRAFT",
+    "passed": true,
+    "seconds": 0.781,
+    "detail": "ASR custom code and URL stay editable; LLM values unchanged; draft marked unsaved; no network request"
+  },
+  {
+    "id": "UI-ASR-EMPTY",
+    "passed": true,
+    "seconds": 1.667,
+    "detail": "Empty code rejected before saving"
+  },
+  {
+    "id": "UI-ASR-SAVE",
+    "passed": true,
+    "seconds": 1.242,
+    "detail": "Save trims outer spaces and returns original model; saved state restored"
+  },
+  {
+    "id": "UI-ASR-PROTOCOL",
+    "passed": false,
+    "seconds": 0.464,
+    "detail": "Protocol visually changed and preserved values, but Save remained disabled: draft equality bug discovered"
+  }
+]

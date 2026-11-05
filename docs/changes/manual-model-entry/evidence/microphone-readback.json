@@ -1,0 +1,8 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-microphone-devices.sh"
+  ],
+  "exit": 0,
+  "seconds": 2.164
+}

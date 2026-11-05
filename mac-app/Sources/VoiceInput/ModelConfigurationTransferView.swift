@@ -327,8 +327,8 @@ private struct ImportValidation {
             let raw = try JSONDecoder().decode(LocalModelConfiguration.self, from: data)
             configuration = imported
             title = "配置有效，可以导入"
-            let asr = "语音识别：\(imported.asr.model.displayName)\(imported.asr.apiKey.isEmpty ? "（未配置 API Key）" : "")"
-            let rewrite = "轻量改写：\(imported.rewrite.model.displayName)\(imported.rewrite.apiKey.isEmpty ? "（未配置 API Key）" : "")"
+            let asr = "语音识别：\(imported.asr.model.rawValue) · \(imported.asr.model.protocolKind.title)\(imported.asr.apiKey.isEmpty ? "（未配置 API Key）" : "")"
+            let rewrite = "轻量改写：\(imported.rewrite.model.rawValue)\(imported.rewrite.apiKey.isEmpty ? "（未配置 API Key）" : "")"
             let prompt = raw.rewrite.systemPrompt == nil
                 ? "未包含系统提示词，将使用默认提示词。"
                 : "系统提示词已包含。"

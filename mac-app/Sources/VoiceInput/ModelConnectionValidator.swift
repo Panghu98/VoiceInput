@@ -12,6 +12,7 @@ enum ModelConnectionValidationState: Equatable {
 
 protocol ModelConnectionValidating {
     func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String,
+                  asrProtocol: ASRProtocolKind?,
                   onUsage: ((LLMTokenUsage?) -> Void)?) async throws
 }
 
@@ -31,12 +32,14 @@ final class ModelConnectionValidator: ModelConnectionValidating {
     }
 
     func validate(stage: ModelStage, baseURL: String, modelID: String, apiKey: String,
+                  asrProtocol: ASRProtocolKind? = nil,
                   onUsage: ((LLMTokenUsage?) -> Void)? = nil) async throws {
         switch stage {
         case .asr:
-            guard let model = ASRModel(rawValue: modelID) else {
-                throw ModelValidationRequestError.unsupportedRealtimeASRModel
-            }
+            let model: ASRModel
+            if let asrProtocol { model = ASRModel(modelID: modelID, protocolKind: asrProtocol) }
+            else if let legacy = ASRModel(rawValue: modelID) { model = legacy }
+            else { throw LocalModelConfigurationError.missingASRProtocol }
             let request = try ModelValidationRequestBuilder.asrRequest(
                 baseURL: baseURL,
                 model: model,
