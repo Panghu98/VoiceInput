@@ -79,7 +79,7 @@ struct ContentView: View {
                         Button { model.selectedPage = page } label: {
                             Label(page.title, systemImage: page.systemImage)
                                 .font(.system(size: 14, weight: model.selectedPage == page ? .medium : .regular))
-                                .foregroundStyle(model.selectedPage == page ? Color.primary : Color.secondary)
+                                .foregroundStyle(Color.primary.opacity(model.selectedPage == page ? 1 : 0.82))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 14)
                                 .frame(height: 42)

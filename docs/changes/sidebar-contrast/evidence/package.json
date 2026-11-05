@@ -1,0 +1,11 @@
+{
+  "version": "0.1.76",
+  "build": "76",
+  "app": "/Users/panghu/work/voice-input-sidebar-contrast/mac-app/dist/VoiceInput-0.1.76-76.noindex/VoiceInput.app",
+  "zip": "/Users/panghu/work/voice-input-sidebar-contrast/mac-app/dist/VoiceInput-0.1.76-76.zip",
+  "unpacked": "/Users/panghu/work/voice-input-sidebar-contrast/mac-app/dist/VoiceInput-0.1.76-unpacked-pp11fahu.noindex/VoiceInput.app",
+  "binarySHA256": "d4ab50858b4eb69055267d248a1373290aeb3623aaf12b56d607fdbb1fc9f0b7",
+  "zipSHA256": "7f6d1899ce00a033b49beef21dab0b59165cf56a5f9573e0827c0211fc4a5c6d",
+  "entries": 10,
+  "seconds": 0.223
+}
