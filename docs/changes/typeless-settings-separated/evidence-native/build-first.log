@@ -1,0 +1,13 @@
+[0/1] Planning build
+Building for production...
+[0/5] Write sources
+[1/5] Write swift-version--1AB21518FC5DEDBE.txt
+[2/5] Compiling VoiceInputAudioRing VoiceInputAudioRing.c
+[4/6] Compiling VoiceInput AboutView.swift
+/Users/panghu/work/voice-input-home-statistics/mac-app/Sources/VoiceInput/StatisticsView.swift:133:63: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+131 |                 HStack(alignment: .bottom, spacing: 2) {
+132 |                     ForEach(days) { day in
+133 |                         Button { selectedID = day.id } label: {
+    |                                                               `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+134 |                             VStack(spacing: 0) {
+135 |                                 Spacer(minLength: 0)

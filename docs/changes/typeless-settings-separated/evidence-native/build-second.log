@@ -1,0 +1,24 @@
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[1/4] Write swift-version--1AB21518FC5DEDBE.txt
+[3/5] Compiling VoiceInput AboutView.swift
+/Users/panghu/work/voice-input-home-statistics/mac-app/Sources/VoiceInput/ApplicationModel.swift:508:31: error: 'self' used in property access 'modelUsageHistory' before all stored properties are initialized
+ 305 |     private var hasRequestedApplicationTermination = false
+ 306 |     private var accessibilityRestartEscapeMonitor: Any?
+ 307 |     private var accessibilityRestartCoordinator: AccessibilityPermissionRestartCoordinator
+     |                 `- note: 'self.accessibilityRestartCoordinator' not initialized
+ 308 |     private var isQASimulatedRecording = false
+ 309 |     private let isWaveformPreviewMode = ProcessInfo.processInfo.arguments.contains("--waveform-preview")
+     :
+ 506 |             try modelUsageStore.prune()
+ 507 |             modelUsageHistory = try modelUsageStore.history()
+ 508 |             todayModelUsage = modelUsageHistory.last?.usage ?? .init()
+     |                               |- error: 'self' used in property access 'modelUsageHistory' before all stored properties are initialized
+     |                               |- note: 'self.launchAtLoginState' not initialized
+     |                               |- note: 'self.shortcutConfiguration' not initialized
+     |                               |- note: 'self.shortcutMode' not initialized
+     |                               |- note: 'self.isAccessibilityAuthorized' not initialized
+     |                               `- note: 'self.accessibilityRestartState' not initialized
+ 509 |         }
+ 510 |         catch { todayModelUsageNotice = "暂时无法读取模型用量" }

@@ -13,13 +13,13 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>VoiceInput</string>
+    <string>声流</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.69</string>
+	<string>0.1.71</string>
 	<key>CFBundleVersion</key>
-	<string>69</string>
+	<string>71</string>
     <key>CFBundleIconFile</key>
     <string>VoiceInput.icns</string>
     <key>LSApplicationCategoryType</key>

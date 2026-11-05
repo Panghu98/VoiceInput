@@ -51,6 +51,28 @@ struct RenderModelUsage {
                 count += 1
             }
         }
+        let calendar = Calendar(identifier: .gregorian)
+        let today = calendar.date(from: DateComponents(year: 2026, month: 11, day: 5))!
+        let days = ModelUsageDay.recentDates(through: today, calendar: calendar).enumerated().map { index, date in
+            var a = ModelUsageSummary(stage: .llm, modelID: "doubao-seed-2-0-mini-260428")
+            a.requests = 1; a.inputTokens = 700 + index * 23; a.outputTokens = 220 + index * 7
+            a.totalTokens = a.inputTokens + a.outputTokens
+            var b = ModelUsageSummary(stage: .llm, modelID: "qwen-plus")
+            b.requests = 1; b.inputTokens = index > 30 ? index * 11 : 0; b.outputTokens = index > 30 ? index * 4 : 0
+            b.totalTokens = b.inputTokens + b.outputTokens
+            let snapshot = index % 14 == 0 ? DailyModelUsageSnapshot() : .init(models: [a, b])
+            return ModelUsageDay(date: date, usage: snapshot, calendar: calendar)
+        }
+        for (theme, scheme) in [("light", ColorScheme.light), ("dark", ColorScheme.dark)] {
+            for width in [660.0, 820.0] {
+                let chart = UsageHistoryChart(days: days, notice: nil)
+                    .padding(24).frame(width: width)
+                    .background(Color(nsColor: .textBackgroundColor))
+                    .environment(\.colorScheme, scheme)
+                try render(chart, scheme: scheme, to: destination.appendingPathComponent("\(theme)-chart-\(Int(width)).png"))
+                count += 1
+            }
+        }
         print("Rendered \(count) production component images at 2×; no window, ApplicationModel, microphone or cloud call.")
     }
 

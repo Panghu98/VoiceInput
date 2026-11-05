@@ -1,0 +1,24 @@
+{
+  "source": "/Applications/VoiceInput.app",
+  "version": "0.1.71 (71)",
+  "homeSelected": true,
+  "statistics": true,
+  "dictionary": true,
+  "history": true,
+  "configured": true,
+  "translationAbsent": true,
+  "versionVisible": true,
+  "fileMenu": true,
+  "mainWindowCount": 1,
+  "launchMilliseconds": 2245,
+  "actions": "background launch and read only",
+  "screenshot": "top 48 percent, transcript excluded",
+  "pending": [
+    "status item click",
+    "settings navigation and return",
+    "System version UI",
+    "microphone menu selection",
+    "native chart/history interaction",
+    "dark appearance and resizing"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "preference_hashes": {
+    "appearance.mode": "23f8f69aaff70fc5b2cd625ce6a1b7c06a5ae10d89d1829715c4d4270caeebbb",
+    "writing.mode": "1a758c2d3c4633f742983c9f04b93de743f05bff787194d62dd8cf0537ca3910",
+    "history.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "history.retentionDays": null,
+    "grammar.validation.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "waveform.sensitivity": "8defa5eef0f17f253898550b9a2c3db4e4fe26d2cb42806607c8e1901181b028",
+    "feedback.completionSound.enabled": "3ff8352f8b7cd783347d1e27d5bc938b2af65cbdc0765c9e1d47f48ee76fe9ad",
+    "microphone.deviceUID": null,
+    "microphone.deviceName": null,
+    "dictionary.words": "d2dc82282ceba590c58c527afa0dc1a39a9b47820ffd34fff67e1896763ba1a5",
+    "rewrite.systemPrompt": null
+  },
+  "model_config_sha256": "08282ed04a04e64e8cefb91094ceffe85a9cedc020f7b128f3aeab8430928e59"
+}

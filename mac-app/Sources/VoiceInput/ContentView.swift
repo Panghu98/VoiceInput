@@ -1,4 +1,5 @@
 import SwiftUI
+import VoiceInputCore
 
 struct ContentView: View {
     @EnvironmentObject private var model: ApplicationModel
@@ -30,6 +31,9 @@ struct ContentView: View {
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: model.feedbackMessage)
         .onAppear { model.refreshSetupPermissions() }
+        .sheet(isPresented: $model.isSettingsPresented) {
+            SettingsPanelView().environmentObject(model)
+        }
         .onExitCommand {
             if model.accessibilityRestartAlert != nil {
                 model.deferAccessibilityRestart()
@@ -64,33 +68,71 @@ struct ContentView: View {
     }
 
     private var applicationContent: some View {
-        NavigationSplitView {
-            List(selection: $model.selectedPage) {
-                Section("输入") {
-                    navigationRow(.home)
-                    navigationRow(.dictionary)
-                    navigationRow(.history)
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 22) {
+                Label("声流", systemImage: "waveform")
+                    .font(.system(size: 23, weight: .semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.top, 38)
+                VStack(spacing: 4) {
+                    ForEach([AppPage.home, .statistics, .dictionary, .history]) { page in
+                        Button { model.selectedPage = page } label: {
+                            Label(page.title, systemImage: page.systemImage)
+                                .font(.system(size: 14, weight: model.selectedPage == page ? .medium : .regular))
+                                .foregroundStyle(model.selectedPage == page ? Color.primary : Color.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 14)
+                                .frame(height: 42)
+                                .background(model.selectedPage == page
+                                            ? Color.primary.opacity(0.075) : .clear,
+                                            in: RoundedRectangle(cornerRadius: 9))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("navigate-" + page.rawValue)
+                        .accessibilityAddTraits(model.selectedPage == page ? .isSelected : [])
+                    }
                 }
-                Section("设置") {
-                    navigationRow(.models)
-                    navigationRow(.input)
-                    navigationRow(.system)
+                Spacer()
+                Divider()
+                HStack(spacing: 8) {
+                    Button { model.showOnboardingSettings(model.configurationDestination) } label: {
+                        HStack(spacing: 7) {
+                            Circle().fill(setupStatusColor).frame(width: 7, height: 7)
+                                .accessibilityHidden(true)
+                            Text(sidebarStatusTitle).font(AppTypography.secondary).foregroundStyle(.secondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help(model.configurationStatusDetail)
+                    Spacer()
+                    Button { model.showSettings() } label: {
+                        Image(systemName: "gearshape").frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("打开设置")
+                    .accessibilityIdentifier("open-settings")
                 }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
             }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 225, ideal: 225, max: 280)
-            .safeAreaInset(edge: .bottom) {
-                if !(model.selectedPage ?? .home).isSettingsPage { setupStatusButton }
-            }
-        } detail: {
-            switch model.selectedPage ?? .home {
-            case .home: HomeView()
-            case .dictionary: DictionaryView()
-            case .history: HistoryView()
-            case .models: SettingsView(page: .models)
-            case .input: SettingsView(page: .input)
-            case .system: SettingsView(page: .system)
-            }
+            .padding(.horizontal, 10)
+            .frame(width: 205)
+            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+            .padding(10)
+            mainPage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Color(nsColor: .textBackgroundColor))
+    }
+
+    @ViewBuilder private var mainPage: some View {
+        switch model.currentPage {
+        case .home: HomeView()
+        case .statistics: StatisticsView()
+        case .dictionary: DictionaryView()
+        case .history: HistoryView()
+        default: HomeView()
         }
     }
 
@@ -122,74 +164,65 @@ struct ContentView: View {
         }
     }
 
-    private var setupStatusButton: some View {
-        HStack(spacing: 0) {
-            Button {
-                model.showOnboardingSettings(model.configurationDestination)
-            } label: {
-                Circle()
-                    .fill(setupStatusColor)
-                    .frame(width: 8, height: 8)
-                    .frame(height: 16)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .contentShape(Rectangle())
-                    .accessibilityHidden(true)
-            }
-            .buttonStyle(.plain)
-            .disabled(model.isInputBusy)
-            .help(model.configurationStatusDetail)
-            .accessibilityLabel(sidebarStatusTitle)
-            .accessibilityHint(model.configurationStatusDetail)
-            .accessibilityIdentifier("sidebar-setup-status")
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 8)
-    }
-
     private var setupStatusColor: Color {
         model.configurationIssues.isEmpty ? .green : .red
     }
 
     private var sidebarStatusTitle: String {
-        model.configurationIssues.isEmpty ? "已配置" : model.configurationStatusTitle
+        model.configurationIssues.isEmpty ? "已配置" : "未配置"
     }
+}
 
-    private func navigationRow(_ page: AppPage) -> some View {
-        Label {
-            Text(page.title)
-                .foregroundStyle(Color(nsColor: .labelColor))
-        } icon: {
-            Image(systemName: page.systemImage)
-                .foregroundStyle(Color(nsColor: model.selectedPage == page ? .labelColor : .secondaryLabelColor))
-                .offset(x: iconLeadingAdjustment(for: page))
-                .frame(width: 20, alignment: .leading)
-        }
-            .font(AppTypography.primary)
-            .listItemTint(.monochrome)
-            .listRowBackground(
-                model.selectedPage == page
-                    ? RoundedRectangle(cornerRadius: 8)
-                        .fill(Color(nsColor: .unemphasizedSelectedContentBackgroundColor))
-                        .padding(.horizontal, 10)
-                    : nil
-            )
-            .background {
-                SidebarSelectionAppearance()
-                    .frame(width: 0, height: 0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+struct SettingsPanelView: View {
+    @EnvironmentObject private var model: ApplicationModel
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 4) {
+                ForEach(SettingsPage.allCases) { page in
+                    Button { model.showSettings(page) } label: {
+                        Label(page.title, systemImage: AppPage(rawValue: page.rawValue)!.systemImage)
+                            .font(.system(size: 14))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 14)
+                            .frame(height: 42)
+                            .foregroundStyle(model.settingsPage == page ? Color.primary : Color.secondary)
+                            .background(model.settingsPage == page ? Color.primary.opacity(0.075) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings-" + page.rawValue)
+                }
+                Spacer()
+                HStack(spacing: 7) {
+                    Circle().fill(model.configurationIssues.isEmpty ? Color.green : .red)
+                        .frame(width: 7, height: 7).accessibilityHidden(true)
+                    Text(model.configurationIssues.isEmpty ? "已配置" : "未配置")
+                        .font(AppTypography.secondary).foregroundStyle(.secondary)
+                    Spacer()
+                }.padding(14)
             }
-            .tag(page)
-    }
-
-    private func iconLeadingAdjustment(for page: AppPage) -> CGFloat {
-        // Align the visible glyphs within the column, accounting for SF Symbols' side bearings.
-        switch page {
-        case .home: -0.5
-        case .history: 1.5
-        default: 0
+            .padding(.horizontal, 12).padding(.top, 36).padding(.bottom, 12)
+            .frame(width: 182)
+            .background(Color.primary.opacity(0.035))
+            SettingsView(page: model.settingsPage, showsStatusFooter: false)
+                .id(model.settingsPage)
+                .padding(.top, 8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(width: 920, height: 620)
+        .background(Color(nsColor: .textBackgroundColor))
+        .overlay(alignment: .topTrailing) {
+            Button { model.closeSettings() } label: {
+                Image(systemName: "xmark").frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .padding(12)
+            .accessibilityLabel("关闭设置")
+            .accessibilityIdentifier("close-settings")
+        }
+        .onExitCommand { model.closeSettings() }
+        .accessibilityIdentifier("settings-panel")
     }
 }

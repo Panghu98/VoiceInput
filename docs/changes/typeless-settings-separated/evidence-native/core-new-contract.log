@@ -1,0 +1,140 @@
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[1/4] Write swift-version--1AB21518FC5DEDBE.txt
+[3/5] Compiling VoiceInputCoreTests ModelUsageTests.swift
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:18:26: error: value of type 'LocalDailyModelUsageStore' has no member 'history'
+16 |     try usage.record(stage: .llm, modelID: "llm-a", tokens: .init(input: 4000, output: 1600, total: 5600), at: today, calendar: calendar)
+17 |     try usage.record(stage: .llm, modelID: "llm-b", at: today, calendar: calendar)
+18 |     let days = try usage.history(through: today, calendar: calendar)
+   |                          `- error: value of type 'LocalDailyModelUsageStore' has no member 'history'
+19 |     tests.check(days.count == 92 && days.first?.id == "2026-08-05" && days.last?.id == "2026-11-04", "UT-RANGE-01 最近三个月每天一项，包含今天")
+20 |     tests.check(days.dropLast().allSatisfy { $0.usage.models.isEmpty }, "UT-RANGE-02 空日期保持零用量")
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:22:16: error: cannot find 'ModelUsageDay' in scope
+20 |     tests.check(days.dropLast().allSatisfy { $0.usage.models.isEmpty }, "UT-RANGE-02 空日期保持零用量")
+21 |     tests.check(days.last?.usage.asr.audioSeconds == 402 && days.last?.usage.llm.totalTokens == 5600 && days.last?.usage.llm.unknownRequests == 1, "UT-RANGE-03 分模型与未知用量保留")
+22 |     let leap = ModelUsageDay.recentDates(through: date(2024, 5, 31), calendar: calendar)
+   |                `- error: cannot find 'ModelUsageDay' in scope
+23 |     tests.check(leap.first.map { DailyCharacterDay.key(for: $0, calendar: calendar) } == "2024-03-01" && leap.count == 92, "UT-RANGE-04 月底及闰年按日历计算")
+24 |     var newYork = Calendar(identifier: .gregorian)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:27:19: error: cannot find 'ModelUsageDay' in scope
+25 |     newYork.timeZone = TimeZone(identifier: "America/New_York")!
+26 |     let dstEnd = newYork.date(from: DateComponents(year: 2026, month: 5, day: 1))!
+27 |     let dstDays = ModelUsageDay.recentDates(through: dstEnd, calendar: newYork)
+   |                   `- error: cannot find 'ModelUsageDay' in scope
+28 |     tests.check(Set(dstDays.map { DailyCharacterDay.key(for: $0, calendar: newYork) }).count == dstDays.count, "UT-RANGE-05 夏令时不重复或跳过日期")
+29 |     try usage.record(stage: .asr, modelID: "old-asr", audioSeconds: 1, at: date(2026, 7, 1), calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:30:15: error: value of type 'LocalDailyModelUsageStore' has no member 'prune'
+28 |     tests.check(Set(dstDays.map { DailyCharacterDay.key(for: $0, calendar: newYork) }).count == dstDays.count, "UT-RANGE-05 夏令时不重复或跳过日期")
+29 |     try usage.record(stage: .asr, modelID: "old-asr", audioSeconds: 1, at: date(2026, 7, 1), calendar: calendar)
+30 |     try usage.prune(through: today, calendar: calendar)
+   |               `- error: value of type 'LocalDailyModelUsageStore' has no member 'prune'
+31 |     let old = try usage.snapshot(for: date(2026, 7, 1), calendar: calendar)
+32 |     tests.check(old.models.isEmpty, "UT-RANGE-06 清理三个月以前的统计")
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:37:29: error: value of type 'LocalInputHistoryStore' has no member 'prune'
+35 |     try history.append(.init(timestamp: date(2026, 10, 29, 0), rewrittenText: "七天边界", rawText: "边界", removedTokens: []))
+36 |     try history.append(.init(timestamp: date(2026, 10, 28), rewrittenText: "过期记录", rawText: "过期", removedTokens: []))
+37 |     let seven = try history.prune(retention: .sevenDays, now: today, calendar: calendar)
+   |                             `- error: value of type 'LocalInputHistoryStore' has no member 'prune'
+38 |     tests.check(seven.count == 3 && seven.last?.timestamp == date(2026, 10, 29, 0), "UT-RETENTION-01 七个自然日含边界")
+39 |     let one = try history.prune(retention: .oneDay, now: today, calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:37:47: error: cannot infer contextual base in reference to member 'sevenDays'
+35 |     try history.append(.init(timestamp: date(2026, 10, 29, 0), rewrittenText: "七天边界", rawText: "边界", removedTokens: []))
+36 |     try history.append(.init(timestamp: date(2026, 10, 28), rewrittenText: "过期记录", rawText: "过期", removedTokens: []))
+37 |     let seven = try history.prune(retention: .sevenDays, now: today, calendar: calendar)
+   |                                               `- error: cannot infer contextual base in reference to member 'sevenDays'
+38 |     tests.check(seven.count == 3 && seven.last?.timestamp == date(2026, 10, 29, 0), "UT-RETENTION-01 七个自然日含边界")
+39 |     let one = try history.prune(retention: .oneDay, now: today, calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:39:27: error: value of type 'LocalInputHistoryStore' has no member 'prune'
+37 |     let seven = try history.prune(retention: .sevenDays, now: today, calendar: calendar)
+38 |     tests.check(seven.count == 3 && seven.last?.timestamp == date(2026, 10, 29, 0), "UT-RETENTION-01 七个自然日含边界")
+39 |     let one = try history.prune(retention: .oneDay, now: today, calendar: calendar)
+   |                           `- error: value of type 'LocalInputHistoryStore' has no member 'prune'
+40 |     tests.check(one.count == 1 && one.first?.timestamp == today, "UT-RETENTION-02 一天仅保留今天")
+41 |     let thirty = try history.prune(retention: .thirtyDays, now: today, calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:39:45: error: cannot infer contextual base in reference to member 'oneDay'
+37 |     let seven = try history.prune(retention: .sevenDays, now: today, calendar: calendar)
+38 |     tests.check(seven.count == 3 && seven.last?.timestamp == date(2026, 10, 29, 0), "UT-RETENTION-01 七个自然日含边界")
+39 |     let one = try history.prune(retention: .oneDay, now: today, calendar: calendar)
+   |                                             `- error: cannot infer contextual base in reference to member 'oneDay'
+40 |     tests.check(one.count == 1 && one.first?.timestamp == today, "UT-RETENTION-02 一天仅保留今天")
+41 |     let thirty = try history.prune(retention: .thirtyDays, now: today, calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:41:30: error: value of type 'LocalInputHistoryStore' has no member 'prune'
+39 |     let one = try history.prune(retention: .oneDay, now: today, calendar: calendar)
+40 |     tests.check(one.count == 1 && one.first?.timestamp == today, "UT-RETENTION-02 一天仅保留今天")
+41 |     let thirty = try history.prune(retention: .thirtyDays, now: today, calendar: calendar)
+   |                              `- error: value of type 'LocalInputHistoryStore' has no member 'prune'
+42 |     tests.check(thirty.count == 1 && (try history.load()) == thirty, "UT-RETENTION-03 延长不恢复已删除记录，磁盘重载一致")
+43 |     let after = try usage.history(through: today, calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:41:48: error: cannot infer contextual base in reference to member 'thirtyDays'
+39 |     let one = try history.prune(retention: .oneDay, now: today, calendar: calendar)
+40 |     tests.check(one.count == 1 && one.first?.timestamp == today, "UT-RETENTION-02 一天仅保留今天")
+41 |     let thirty = try history.prune(retention: .thirtyDays, now: today, calendar: calendar)
+   |                                                `- error: cannot infer contextual base in reference to member 'thirtyDays'
+42 |     tests.check(thirty.count == 1 && (try history.load()) == thirty, "UT-RETENTION-03 延长不恢复已删除记录，磁盘重载一致")
+43 |     let after = try usage.history(through: today, calendar: calendar)
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:43:27: error: value of type 'LocalDailyModelUsageStore' has no member 'history'
+41 |     let thirty = try history.prune(retention: .thirtyDays, now: today, calendar: calendar)
+42 |     tests.check(thirty.count == 1 && (try history.load()) == thirty, "UT-RETENTION-03 延长不恢复已删除记录，磁盘重载一致")
+43 |     let after = try usage.history(through: today, calendar: calendar)
+   |                           `- error: value of type 'LocalDailyModelUsageStore' has no member 'history'
+44 |     tests.check(after.last?.usage == days.last?.usage && after.count == 92, "UT-RETENTION-04 历史清理不影响用量")
+45 |     let suite = "VoiceInputQA.retention.\(UUID())"
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:49:30: error: value of type 'ProductPreferences' has no member 'historyRetention'
+47 |     defer { defaults.removePersistentDomain(forName: suite) }
+48 |     let prefs = ProductPreferencesStore(defaults: defaults)
+49 |     tests.check(prefs.load().historyRetention == .sevenDays && prefs.load().historyEnabled, "UT-RETENTION-05 新用户默认保存七天")
+   |                              `- error: value of type 'ProductPreferences' has no member 'historyRetention'
+50 |     defaults.set(false, forKey: ProductPreferencesStore.historyEnabledKey)
+51 |     tests.check(!prefs.load().historyEnabled, "UT-RETENTION-06 保留旧用户显式关闭")
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:49:51: error: cannot infer contextual base in reference to member 'sevenDays'
+47 |     defer { defaults.removePersistentDomain(forName: suite) }
+48 |     let prefs = ProductPreferencesStore(defaults: defaults)
+49 |     tests.check(prefs.load().historyRetention == .sevenDays && prefs.load().historyEnabled, "UT-RETENTION-05 新用户默认保存七天")
+   |                                                   `- error: cannot infer contextual base in reference to member 'sevenDays'
+50 |     defaults.set(false, forKey: ProductPreferencesStore.historyEnabledKey)
+51 |     tests.check(!prefs.load().historyEnabled, "UT-RETENTION-06 保留旧用户显式关闭")
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:52:37: error: value of type 'ProductPreferences' has no member 'historyRetention'
+50 |     defaults.set(false, forKey: ProductPreferencesStore.historyEnabledKey)
+51 |     tests.check(!prefs.load().historyEnabled, "UT-RETENTION-06 保留旧用户显式关闭")
+52 |     var value = prefs.load(); value.historyRetention = .thirtyDays; prefs.save(value)
+   |                                     `- error: value of type 'ProductPreferences' has no member 'historyRetention'
+53 |     tests.check(prefs.load().historyRetention == .thirtyDays, "UT-RETENTION-07 期限持久化")
+54 |     tests.check(WritingMode.allCases.map(\.rawValue).sorted() == ["rewrite", "verbatim"], "UT-MODE-01 不提供翻译模式")
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:52:57: error: cannot infer contextual base in reference to member 'thirtyDays'
+50 |     defaults.set(false, forKey: ProductPreferencesStore.historyEnabledKey)
+51 |     tests.check(!prefs.load().historyEnabled, "UT-RETENTION-06 保留旧用户显式关闭")
+52 |     var value = prefs.load(); value.historyRetention = .thirtyDays; prefs.save(value)
+   |                                                         `- error: cannot infer contextual base in reference to member 'thirtyDays'
+53 |     tests.check(prefs.load().historyRetention == .thirtyDays, "UT-RETENTION-07 期限持久化")
+54 |     tests.check(WritingMode.allCases.map(\.rawValue).sorted() == ["rewrite", "verbatim"], "UT-MODE-01 不提供翻译模式")
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:53:30: error: value of type 'ProductPreferences' has no member 'historyRetention'
+51 |     tests.check(!prefs.load().historyEnabled, "UT-RETENTION-06 保留旧用户显式关闭")
+52 |     var value = prefs.load(); value.historyRetention = .thirtyDays; prefs.save(value)
+53 |     tests.check(prefs.load().historyRetention == .thirtyDays, "UT-RETENTION-07 期限持久化")
+   |                              `- error: value of type 'ProductPreferences' has no member 'historyRetention'
+54 |     tests.check(WritingMode.allCases.map(\.rawValue).sorted() == ["rewrite", "verbatim"], "UT-MODE-01 不提供翻译模式")
+55 | }
+
+/Users/panghu/work/voice-input-home-statistics/mac-app/Tests/VoiceInputCoreTests/UsageHistoryRetentionTests.swift:53:51: error: cannot infer contextual base in reference to member 'thirtyDays'
+51 |     tests.check(!prefs.load().historyEnabled, "UT-RETENTION-06 保留旧用户显式关闭")
+52 |     var value = prefs.load(); value.historyRetention = .thirtyDays; prefs.save(value)
+53 |     tests.check(prefs.load().historyRetention == .thirtyDays, "UT-RETENTION-07 期限持久化")
+   |                                                   `- error: cannot infer contextual base in reference to member 'thirtyDays'
+54 |     tests.check(WritingMode.allCases.map(\.rawValue).sorted() == ["rewrite", "verbatim"], "UT-MODE-01 不提供翻译模式")
+55 | }

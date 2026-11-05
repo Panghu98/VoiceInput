@@ -1513,11 +1513,11 @@ tests.check(
 
 let settingsPages = SettingsPage.allCases
 tests.check(
-    settingsPages.map(\.rawValue) == ["models", "input", "system"],
+    settingsPages.map(\.rawValue) == ["models", "input", "system", "about"],
     "UT-049 一级设置页面稳定标识与顺序"
 )
 tests.check(
-    settingsPages.map(\.title) == ["模型", "录音与输入", "系统"],
+    settingsPages.map(\.title) == ["模型", "录音与输入", "系统", "关于"],
     "UT-049 一级设置页面标题完整"
 )
 tests.check(
@@ -2336,6 +2336,7 @@ func testSetupReadiness(_ tests: inout TestHarness) throws {
 }
 try testSetupReadiness(&tests)
 try testModelUsage(&tests)
+try testUsageHistoryRetention(&tests)
 
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

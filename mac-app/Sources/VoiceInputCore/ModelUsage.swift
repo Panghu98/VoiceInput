@@ -111,6 +111,33 @@ public struct DailyModelUsageSnapshot: Codable, Equatable, Sendable {
 
 public enum ModelUsageStoreError: Error { case invalidData }
 
+public struct ModelUsageDay: Equatable, Identifiable, Sendable {
+    public let id: String
+    public let date: Date
+    public let usage: DailyModelUsageSnapshot
+
+    public init(date: Date, usage: DailyModelUsageSnapshot,
+                calendar: Calendar = .autoupdatingCurrent) {
+        self.id = DailyCharacterDay.key(for: date, calendar: calendar)
+        self.date = date
+        self.usage = usage
+    }
+
+    public static func recentDates(through date: Date, calendar: Calendar = .autoupdatingCurrent) -> [Date] {
+        let end = calendar.startOfDay(for: date)
+        guard let threeMonthsAgo = calendar.date(byAdding: .month, value: -3, to: end),
+              let first = calendar.date(byAdding: .day, value: 1, to: threeMonthsAgo) else { return [] }
+        var dates: [Date] = []
+        var next = first
+        while next <= end {
+            dates.append(next)
+            guard let following = calendar.date(byAdding: .day, value: 1, to: next), following > next else { break }
+            next = following
+        }
+        return dates
+    }
+}
+
 /// A lock keeps read-modify-write atomic across independent ASR and LLM callbacks.
 public final class LocalDailyModelUsageStore: @unchecked Sendable {
     public let fileURL: URL
@@ -137,6 +164,24 @@ public final class LocalDailyModelUsageStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return try load().days[DailyCharacterDay.key(for: date, calendar: calendar)] ?? .init()
+    }
+
+    public func history(through date: Date = Date(), calendar: Calendar = .autoupdatingCurrent) throws -> [ModelUsageDay] {
+        lock.lock()
+        defer { lock.unlock() }
+        let file = try load()
+        return ModelUsageDay.recentDates(through: date, calendar: calendar).map { day in
+            ModelUsageDay(date: day, usage: file.days[DailyCharacterDay.key(for: day, calendar: calendar)] ?? .init(), calendar: calendar)
+        }
+    }
+
+    public func prune(through date: Date = Date(), calendar: Calendar = .autoupdatingCurrent) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        var file = try load()
+        let oldCount = file.days.count
+        retainRecentDays(in: &file, through: date, calendar: calendar)
+        if file.days.count != oldCount { try save(file) }
     }
 
     public func record(stage: ModelUsageStage, modelID: String, tokens: LLMTokenUsage? = nil,
@@ -171,6 +216,17 @@ public final class LocalDailyModelUsageStore: @unchecked Sendable {
         } else { snapshot.models.append(entry) }
         try snapshot.validate()
         file.days[day] = snapshot
+        retainRecentDays(in: &file, through: date, calendar: calendar)
+        try save(file)
+    }
+
+    private func retainRecentDays(in file: inout File, through date: Date, calendar: Calendar) {
+        guard let start = ModelUsageDay.recentDates(through: date, calendar: calendar).first else { return }
+        let key = DailyCharacterDay.key(for: start, calendar: calendar)
+        file.days = file.days.filter { $0.key >= key }
+    }
+
+    private func save(_ file: File) throws {
         let directory = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])

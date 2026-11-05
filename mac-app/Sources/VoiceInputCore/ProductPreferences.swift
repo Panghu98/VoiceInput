@@ -61,6 +61,7 @@ public struct ProductPreferences: Equatable, Sendable {
     public var writingMode: WritingMode
     public var dictionaryWords: [String]
     public var historyEnabled: Bool
+    public var historyRetention: HistoryRetention
     public var grammarValidationEnabled: Bool
     public var waveformSensitivity: WaveformSensitivity
     public var completionSoundEnabled: Bool
@@ -79,11 +80,13 @@ public struct ProductPreferences: Equatable, Sendable {
         rewriteSystemPrompt: String? = nil,
         appearance: AppAppearance = .system,
         microphoneDeviceUID: String? = nil,
-        microphoneDeviceName: String? = nil
+        microphoneDeviceName: String? = nil,
+        historyRetention: HistoryRetention = .sevenDays
     ) {
         self.writingMode = writingMode
         self.dictionaryWords = dictionaryWords
         self.historyEnabled = historyEnabled
+        self.historyRetention = historyRetention
         self.grammarValidationEnabled = grammarValidationEnabled
         self.waveformSensitivity = waveformSensitivity
         self.completionSoundEnabled = completionSoundEnabled
@@ -96,7 +99,7 @@ public struct ProductPreferences: Equatable, Sendable {
     public static let `default` = ProductPreferences(
         writingMode: .rewrite,
         dictionaryWords: ["AutoGLM", "Typeless", "Superwhisper"],
-        historyEnabled: false,
+        historyEnabled: true,
         grammarValidationEnabled: true,
         waveformSensitivity: .low
     )
@@ -119,6 +122,7 @@ public struct ProductPreferencesStore: @unchecked Sendable {
     public static let writingModeKey = "writing.mode"
     public static let dictionaryWordsKey = "dictionary.words"
     public static let historyEnabledKey = "history.enabled"
+    public static let historyRetentionKey = "history.retentionDays"
     public static let grammarValidationEnabledKey = "grammar.validation.enabled"
     public static let waveformSensitivityKey = "waveform.sensitivity"
     public static let rewriteSystemPromptKey = "rewrite.systemPrompt"
@@ -149,7 +153,8 @@ public struct ProductPreferencesStore: @unchecked Sendable {
         return ProductPreferences(
             writingMode: mode,
             dictionaryWords: words,
-            historyEnabled: defaults.bool(forKey: Self.historyEnabledKey),
+            historyEnabled: defaults.object(forKey: Self.historyEnabledKey) == nil
+                ? true : defaults.bool(forKey: Self.historyEnabledKey),
             grammarValidationEnabled: defaults.object(forKey: Self.grammarValidationEnabledKey) == nil
                 ? true
                 : defaults.bool(forKey: Self.grammarValidationEnabledKey),
@@ -161,7 +166,8 @@ public struct ProductPreferencesStore: @unchecked Sendable {
             appearance: defaults.string(forKey: Self.appearanceKey)
                 .flatMap(AppAppearance.init(rawValue:)) ?? .system,
             microphoneDeviceUID: defaults.string(forKey: Self.microphoneDeviceUIDKey),
-            microphoneDeviceName: defaults.string(forKey: Self.microphoneDeviceNameKey)
+            microphoneDeviceName: defaults.string(forKey: Self.microphoneDeviceNameKey),
+            historyRetention: HistoryRetention(rawValue: defaults.integer(forKey: Self.historyRetentionKey)) ?? .sevenDays
         )
     }
 
@@ -169,6 +175,7 @@ public struct ProductPreferencesStore: @unchecked Sendable {
         defaults.set(preferences.writingMode.rawValue, forKey: Self.writingModeKey)
         defaults.set(preferences.dictionaryWords, forKey: Self.dictionaryWordsKey)
         defaults.set(preferences.historyEnabled, forKey: Self.historyEnabledKey)
+        defaults.set(preferences.historyRetention.rawValue, forKey: Self.historyRetentionKey)
         defaults.set(preferences.grammarValidationEnabled, forKey: Self.grammarValidationEnabledKey)
         defaults.set(preferences.waveformSensitivity.rawValue, forKey: Self.waveformSensitivityKey)
         defaults.set(preferences.completionSoundEnabled, forKey: Self.completionSoundEnabledKey)

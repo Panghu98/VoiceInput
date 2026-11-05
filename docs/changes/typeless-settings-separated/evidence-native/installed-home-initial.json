@@ -1,0 +1,16 @@
+{
+  "source": "/Applications/VoiceInput.app",
+  "version": "0.1.71 (71)",
+  "homeSelected": true,
+  "statistics": true,
+  "dictionary": true,
+  "history": true,
+  "configured": true,
+  "translationAbsent": true,
+  "versionVisible": true,
+  "fileMenu": true,
+  "uniqueMainWindow": false,
+  "actions": "background launch and read only",
+  "screenshot": "top 48 percent, transcript excluded",
+  "visualNote": "sidebar and cards need more visible background separation"
+}

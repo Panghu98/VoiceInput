@@ -38,6 +38,11 @@ struct ConfigurationStatusFooter: View {
     }
 
     private var label: some View {
-        Circle().fill(ready ? Color.green : Color.red).frame(width: 8, height: 8)
+        HStack(spacing: 7) {
+            Circle().fill(ready ? Color.green : Color.red).frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(ready ? "已配置" : "未配置")
+                .foregroundStyle(.secondary)
+        }
     }
 }

@@ -1,0 +1,48 @@
+{
+  "checkedAt": "2026-11-04T01:31:57.564Z",
+  "cases": [
+    {
+      "id": "USAGE-01/02 LLM",
+      "ms": 22
+    },
+    {
+      "id": "USAGE-02/03 ASR and date selection",
+      "ms": 689
+    },
+    {
+      "id": "HISTORY-01",
+      "ms": 670
+    },
+    {
+      "id": "HISTORY-02",
+      "ms": 1706
+    },
+    {
+      "id": "MENU-01/02 app and setting sync",
+      "ms": 1476
+    },
+    {
+      "id": "MENU-02 and USAGE-03 empty",
+      "ms": 928
+    },
+    {
+      "id": "VIEW-01",
+      "ms": 3416
+    },
+    {
+      "id": "VIEW-01 narrow submenu fix",
+      "ms": 1870
+    }
+  ],
+  "totalWallMs": 309974,
+  "consoleErrors": [],
+  "finalDOM": {
+    "bars": 92,
+    "menuHidden": true,
+    "pageTitle": "今日用量",
+    "pageWidth": 1280,
+    "settingsHidden": true,
+    "today": "ASR 识别时长6 分 42 秒volc.seedasr.sauc.duration5 分 2 秒qwen3-asr-flash-realtime1 分 40 秒LLM 模型用量8,460 token输入 6,820 · 输出 1,640doubao-seed-2-0-mini-2604285,600qwen-plus2,160qwen-flash700",
+    "width": 1280
+  }
+}

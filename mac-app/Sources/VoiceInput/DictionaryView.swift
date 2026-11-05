@@ -2,7 +2,6 @@ import SwiftUI
 
 struct DictionaryView: View {
     @EnvironmentObject private var model: ApplicationModel
-    @State private var isAddingWord = false
     @State private var newWord = ""
     @State private var addError = ""
 
@@ -18,7 +17,7 @@ struct DictionaryView: View {
                     Button("添加词条") {
                         newWord = ""
                         addError = ""
-                        isAddingWord = true
+                        model.isAddingDictionaryWord = true
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -56,7 +55,7 @@ struct DictionaryView: View {
             .frame(maxWidth: .infinity, alignment: .top)
         }
         .background(Color(nsColor: .windowBackgroundColor))
-        .sheet(isPresented: $isAddingWord) { addWordSheet }
+        .sheet(isPresented: $model.isAddingDictionaryWord) { addWordSheet }
     }
 
     private var addWordSheet: some View {
@@ -72,7 +71,7 @@ struct DictionaryView: View {
             }
             HStack {
                 Spacer()
-                Button("取消", role: .cancel) { isAddingWord = false }
+                Button("取消", role: .cancel) { model.isAddingDictionaryWord = false }
                 Button("添加", action: addWord).buttonStyle(.borderedProminent)
             }
         }
@@ -84,7 +83,7 @@ struct DictionaryView: View {
         if let error = model.addDictionaryWord(newWord) {
             addError = error
         } else {
-            isAddingWord = false
+            model.isAddingDictionaryWord = false
         }
     }
 }

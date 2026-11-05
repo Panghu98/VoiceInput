@@ -12,5 +12,6 @@ grep -q '波形灵敏度' "$settings_view"
 grep -q 'model.microphonePermissionDetail' "$settings_view"
 grep -q 'model.accessibilityPermissionDetail' "$settings_view"
 grep -q '两阶段独立保存；验证不自动保存。' "$settings_view"
-grep -q '默认关闭；最近结果仅本次会话可见' "$history_view"
+grep -q '历史保存已关闭，最近结果仅本次会话可见' "$history_view"
+grep -q 'historyRetention' "$history_view"
 echo 'UT-1 文案与结构约束通过（不替代真实 UI 验证）'

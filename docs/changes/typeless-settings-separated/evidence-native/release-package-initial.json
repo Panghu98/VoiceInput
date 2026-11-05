@@ -1,0 +1,13 @@
+{
+  "version": "0.1.71",
+  "build": "71",
+  "dist_app": "/Users/panghu/work/voice-input-home-statistics/mac-app/dist/VoiceInput-0.1.71-71.noindex/VoiceInput.app",
+  "zip": "/Users/panghu/work/voice-input-home-statistics/mac-app/dist/VoiceInput-0.1.71-71.zip",
+  "unpacked_app": "/Users/panghu/work/voice-input-home-statistics/mac-app/dist/VoiceInput-0.1.71-0n77fzgp.noindex/VoiceInput.app",
+  "zip_entries": 10,
+  "zip_integrity": "passed",
+  "verify_exit": 0,
+  "binary_sha256": "63d0a37ff550540d72aca47045c2be27793034b4c93d074517fdded855826883",
+  "zip_sha256": "8a9c1874e168613884c993ec8a0d97b385cd502cad61c9e48865d1d1978a9b22",
+  "duration_seconds": 0.213
+}

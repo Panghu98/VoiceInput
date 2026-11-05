@@ -5,38 +5,44 @@ import VoiceInputCore
 
 enum AppPage: String, CaseIterable, Identifiable {
     case home
+    case statistics
     case dictionary
     case history
     case models
     case input
     case system
+    case about
 
     var id: String { rawValue }
     var isSettingsPage: Bool {
         switch self {
-        case .models, .input, .system: true
-        case .home, .dictionary, .history: false
+        case .models, .input, .system, .about: true
+        case .home, .statistics, .dictionary, .history: false
         }
     }
     var title: String {
         switch self {
         case .home: "主页"
+        case .statistics: "统计"
         case .dictionary: "词典"
         case .history: "历史"
         case .models: "模型"
         case .input: "录音与输入"
         case .system: "系统"
+        case .about: "关于"
         }
     }
 
     var systemImage: String {
         switch self {
         case .home: "house"
+        case .statistics: "chart.bar"
         case .dictionary: "book.closed"
         case .history: "clock.arrow.circlepath"
         case .models: "cpu"
         case .input: "waveform"
         case .system: "gearshape.2"
+        case .about: "info.circle"
         }
     }
 }
@@ -78,21 +84,46 @@ private enum SystemPermissionKind: String {
 }
 
 final class ApplicationModel: ObservableObject, @unchecked Sendable {
-    @Published var selectedPage: AppPage? = .home {
-        didSet {
-            if let selectedPage, selectedPage.isSettingsPage {
-                lastSettingsPage = selectedPage
-                if selectedPage == .system { refreshSetupPermissions() }
+    @Published private(set) var currentPage: AppPage = .home
+    @Published var settingsPage: SettingsPage = .models
+    @Published var isSettingsPresented = false
+    @Published var isAddingDictionaryWord = false
+
+    var selectedPage: AppPage? {
+        get { currentPage }
+        set {
+            guard let page = newValue else { return }
+            if let settings = SettingsPage(rawValue: page.rawValue) {
+                showSettings(settings)
+            } else {
+                isSettingsPresented = false
+                currentPage = page
+                if page == .statistics { refreshDailyCharacterStatistics() }
+                if page == .history { pruneHistory() }
             }
         }
     }
-    private var lastSettingsPage: AppPage = .models
 
-    func showSettings() {
+    func showSettings(_ page: SettingsPage? = nil) {
         guard !isShortcutSheetPresented else { return }
-        if isWelcomePresented { showOnboardingSettings(lastSettingsPage) }
-        else { selectedPage = lastSettingsPage }
+        if let page { settingsPage = page }
+        if settingsPage == .system { refreshSetupPermissions() }
+        isSettingsPresented = true
     }
+
+    func showHome() {
+        if isShortcutSheetPresented { cancelShortcutCapture() }
+        isAddingDictionaryWord = false
+        isSettingsPresented = false
+        currentPage = .home
+        refreshDailyCharacterStatistics()
+    }
+
+    func closeSettings() {
+        guard !isShortcutSheetPresented else { return }
+        isSettingsPresented = false
+    }
+
     @Published private(set) var hasCompletedOnboarding: Bool
     @Published private(set) var usesManualPaste: Bool
     @Published private(set) var onboardingSettingsPage: AppPage?
@@ -174,6 +205,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var todayStatisticsNotice: String?
     @Published private(set) var todayModelUsage: DailyModelUsageSnapshot?
     @Published private(set) var todayModelUsageNotice: String?
+    @Published private(set) var modelUsageHistory: [ModelUsageDay] = []
+    @Published private(set) var historyNotice: String?
     @Published var homeStatisticsExplanationOpen = false
 
     var isInputBusy: Bool {
@@ -437,7 +470,15 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             }
         )
         draftRewritePrompt = loadedPreferences.rewriteSystemPrompt ?? RewritePromptConfiguration.defaultText
-        let persistedHistory = LegacySyntheticHistoryPolicy.visibleEntries((try? historyStore.load()) ?? [])
+        let persistedHistory: [LastInputResult]
+        do {
+            persistedHistory = LegacySyntheticHistoryPolicy.visibleEntries(
+                try historyStore.prune(retention: loadedPreferences.historyRetention)
+            )
+        } catch {
+            persistedHistory = []
+            historyNotice = "暂时无法读取历史记录，原文件未被替换。"
+        }
         historyEntries = persistedHistory
         lastInput = persistedHistory.first
         persistedHistoryIDs = Set(persistedHistory.map(\.id))
@@ -461,7 +502,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             )
         }
         microphoneState = microphoneClient.currentState()
-        do { todayModelUsage = try modelUsageStore.snapshot() }
+        do {
+            try modelUsageStore.prune()
+            let history = try modelUsageStore.history()
+            modelUsageHistory = history
+            todayModelUsage = history.last?.usage ?? .init()
+        }
         catch { todayModelUsageNotice = "暂时无法读取模型用量" }
         launchAtLoginState = launchClient.currentState()
         let initialAccessibilityAuthorization = textInputClient.isAccessibilityAuthorized
@@ -712,6 +758,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         let didChangeDay = currentDayKey != displayedStatisticsDayKey
         displayedStatisticsDayKey = currentDayKey
         if didChangeDay {
+            pruneHistory(now: now)
             todayStatistics = nil
             todayGeneratedCharacterCount = 0
             statisticsPersistenceFailed = false
@@ -747,10 +794,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func refreshModelUsage(now: Date = Date()) {
         guard !usagePersistenceFailed else { return }
         do {
-            todayModelUsage = try modelUsageStore.snapshot(for: now)
+            try modelUsageStore.prune(through: now)
+            modelUsageHistory = try modelUsageStore.history(through: now)
+            todayModelUsage = modelUsageHistory.last?.usage ?? .init()
             todayModelUsageNotice = nil
         } catch {
             todayModelUsage = nil
+            modelUsageHistory = []
             todayModelUsageNotice = "暂时无法读取模型用量"
         }
     }
@@ -936,7 +986,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func showOnboardingSettings(_ page: AppPage = .models) {
         guard !isInputBusy, !hasPreparedForTermination else { return }
-        if hasCompletedOnboarding { selectedPage = page }
+        if hasCompletedOnboarding { showSettings(SettingsPage(rawValue: page.rawValue) ?? .models) }
         else { onboardingSettingsPage = page }
         if page == .system { refreshSetupPermissions() }
     }
@@ -1203,6 +1253,33 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         productPreferences.writingMode = mode
         preferenceStore.save(productPreferences)
         showFeedback("已切换到\(mode.displayName)")
+    }
+
+    func setHistoryRetention(_ retention: HistoryRetention) {
+        productPreferences.historyRetention = retention
+        preferenceStore.save(productPreferences)
+        pruneHistory()
+    }
+
+    func pruneHistory(now: Date = Date()) {
+        do {
+            let retained = try historyStore.prune(retention: productPreferences.historyRetention, now: now)
+            persistedHistoryIDs = Set(retained.map(\.id))
+            let cutoff = productPreferences.historyRetention.cutoff(at: now)
+            historyEntries.removeAll { $0.timestamp < cutoff }
+            if let lastInput, !historyEntries.contains(where: { $0.id == lastInput.id }) {
+                self.lastInput = historyEntries.first
+            }
+            historyNotice = nil
+        } catch {
+            historyNotice = "历史清理失败，请检查本地存储。原文件未被替换。"
+        }
+    }
+
+    func copyHistoryEntry(_ entry: LastInputResult, raw: Bool = false) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(raw ? entry.rawText : entry.rewrittenText, forType: .string)
+        showFeedback("已复制")
     }
 
     func setHistoryEnabled(_ enabled: Bool) {
@@ -2052,6 +2129,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         if isShortcutSheetPresented {
             cancelShortcutCapture()
+        } else if NSApp.isActive, isSettingsPresented {
+            closeSettings()
         } else if qaRecorderPreviewState != nil {
             liveTranscript = ""
             recorderStatusMessage = ""
@@ -2299,6 +2378,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             do {
                 try historyStore.append(result)
                 persistedHistoryIDs.insert(result.id)
+                pruneHistory()
                 return true
             } catch {
                 persistedHistoryIDs.remove(result.id)

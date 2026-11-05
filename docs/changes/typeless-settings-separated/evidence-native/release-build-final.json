@@ -1,0 +1,8 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/build-app.sh"
+  ],
+  "exit_code": 0,
+  "duration_seconds": 12.883
+}

@@ -5,6 +5,7 @@ import VoiceInputCore
 struct SettingsView: View {
     @EnvironmentObject private var model: ApplicationModel
     let page: SettingsPage
+    var showsStatusFooter = true
     @State private var promptBeforeReset: String?
     @State private var credentialRemovalStage: ModelStage?
     @State private var configurationSheet: ModelConfigurationTransferSheet?
@@ -29,15 +30,15 @@ struct SettingsView: View {
         }
         .font(AppTypography.primary)
         .buttonStyle(SettingsActionButtonStyle())
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(nsColor: .textBackgroundColor))
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ConfigurationStatusFooter(
+            if showsStatusFooter { ConfigurationStatusFooter(
                 ready: model.configurationIssues.isEmpty,
                 title: model.configurationStatusTitle,
                 detail: model.configurationStatusDetail,
                 canNavigate: model.configurationDestination.rawValue != page.rawValue,
                 isBusy: model.isInputBusy
-            ) { model.showOnboardingSettings(model.configurationDestination) }
+            ) { model.showOnboardingSettings(model.configurationDestination) } }
         }
         .sheet(isPresented: $model.isShortcutSheetPresented) {
             ShortcutCaptureSheet().environmentObject(model)
@@ -85,9 +86,12 @@ struct SettingsView: View {
         case .system:
             appearanceSettings
             systemSettings
+            historySettings
             permissionSettings
             aboutApplicationSettings
             diagnosticSettings
+        case .about:
+            AboutView()
         }
     }
 
@@ -143,12 +147,12 @@ struct SettingsView: View {
                     if isASR {
                         Picker("ASR 模型", selection: asrModelBinding) {
                             ForEach(ASRModel.supportedLiveInputCases) { value in
-                                Text(value.displayName).tag(value)
+                                Text(value.rawValue).tag(value)
                             }
                         }.labelsHidden().accessibilityLabel("ASR 模型")
                     } else {
                         Picker("改写模型", selection: rewriteModelBinding) {
-                            ForEach(RewriteModel.allCases) { value in Text(value.displayName).tag(value) }
+                            ForEach(RewriteModel.allCases) { value in Text(value.rawValue).tag(value) }
                         }.labelsHidden().accessibilityLabel("改写模型")
                     }
                 }
@@ -467,6 +471,35 @@ struct SettingsView: View {
                         .font(AppTypography.primary)
                     }
                 }
+            }
+        }
+    }
+
+    private var historySettings: some View {
+        settingsSection(title: "历史记录") {
+            settingsRow(title: "保存到本机", detail: "关闭后仅保留本次会话最近结果，5 分钟后移除。") {
+                Toggle("保存历史到本机", isOn: Binding(
+                    get: { model.productPreferences.historyEnabled },
+                    set: { model.setHistoryEnabled($0) }
+                )).labelsHidden()
+            }
+            Divider()
+            settingsRow(title: "保留时间", detail: "过期文字自动清理，已清理记录不会恢复。") {
+                Picker("历史保留时间", selection: Binding(
+                    get: { model.productPreferences.historyRetention },
+                    set: { model.setHistoryRetention($0) }
+                )) {
+                    ForEach(HistoryRetention.allCases) { retention in
+                        Text(retention.title + (retention == .sevenDays ? "（默认）" : "")).tag(retention)
+                    }
+                }
+                .labelsHidden().frame(width: 150)
+                .accessibilityIdentifier("history-retention")
+            }
+            Text("用量统计独立保留最近 3 个月。")
+                .font(AppTypography.secondary).foregroundStyle(.secondary)
+            if let notice = model.historyNotice {
+                Text(notice).font(AppTypography.secondary).foregroundStyle(.red)
             }
         }
     }

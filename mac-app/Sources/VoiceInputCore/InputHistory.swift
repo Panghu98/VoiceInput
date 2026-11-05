@@ -1,5 +1,18 @@
 import Foundation
 
+public enum HistoryRetention: Int, CaseIterable, Identifiable, Sendable {
+    case oneDay = 1
+    case sevenDays = 7
+    case thirtyDays = 30
+
+    public var id: Int { rawValue }
+    public var title: String { "\(rawValue) 天" }
+
+    public func cutoff(at now: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
+        calendar.date(byAdding: .day, value: 1 - rawValue, to: calendar.startOfDay(for: now))!
+    }
+}
+
 public struct InputHistoryEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var timestamp: Date
@@ -51,7 +64,7 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
 
     public init(
         fileURL: URL = LocalInputHistoryStore.productionFileURL,
-        maximumEntries: Int = 100
+        maximumEntries: Int = .max
     ) {
         self.fileURL = fileURL.standardizedFileURL
         self.maximumEntries = max(1, maximumEntries)
@@ -103,6 +116,16 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
 
     public func removeAll() throws {
         try save([])
+    }
+
+    @discardableResult
+    public func prune(retention: HistoryRetention, now: Date = Date(),
+                      calendar: Calendar = .autoupdatingCurrent) throws -> [InputHistoryEntry] {
+        let entries = try load()
+        let cutoff = retention.cutoff(at: now, calendar: calendar)
+        let retained = entries.filter { $0.timestamp >= cutoff }
+        if retained.count != entries.count { try save(retained) }
+        return retained
     }
 
     private func save(_ entries: [InputHistoryEntry]) throws {
