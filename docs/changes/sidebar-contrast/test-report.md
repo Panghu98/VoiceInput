@@ -70,3 +70,5 @@ git diff --check
 ```
 
 ZIP 使用 ditto 打包及解包、zipfile.testzip 检查；安装前校验暂存包，SIGTERM 等待旧进程退出后备份并替换正式路径，再通过 CUA 后台启动。没有强杀或修改用户数据。本次没有遗留必需验收项。
+
+修复提交 `e93f445ae36bd4e5b4384a598a50eb4cae4038a3` 已推送到 `codex/fix-sidebar-contrast`，推送退出 0，远端摘要一致。分支：https://github.com/Panghu98/VoiceInput/tree/codex/fix-sidebar-contrast 。未修改远端 main。
