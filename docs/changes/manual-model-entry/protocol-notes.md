@@ -14,4 +14,4 @@
 
 声流当前共用 RealtimeASRClient 的 start / append / finish 和转写回调，内部按 ASRProtocolKind 使用两个已有消息适配分支；API Key、code、Base URL 则使用同一套表单。任意第三方 URL 不能可靠表明其报文格式，需明确兼容哪种协议；完全不同的协议需要新增适配，不应尝试只改 URL 就发送现有报文。
 
-本轮只改字段显示位置，没有改造音频或服务端协议，也未新增云端测试请求。
+字段外置没有改造音频或服务端协议。随后 0.1.75 修正了模型 code 与协议的相等比较，并使用当前已授权配置完成各一次真实 ASR / LLM 联调，结果见 test-report.md。
