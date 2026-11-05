@@ -86,6 +86,7 @@ struct ContentView: View {
                                 .background(model.selectedPage == page
                                             ? Color.primary.opacity(0.075) : .clear,
                                             in: RoundedRectangle(cornerRadius: 9))
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("navigate-" + page.rawValue)
@@ -189,6 +190,7 @@ struct SettingsPanelView: View {
                             .foregroundStyle(model.settingsPage == page ? Color.primary : Color.secondary)
                             .background(model.settingsPage == page ? Color.primary.opacity(0.075) : .clear,
                                         in: RoundedRectangle(cornerRadius: 9))
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("settings-" + page.rawValue)

@@ -1,0 +1,9 @@
+Building for production...
+[0/6] Write sources
+[2/6] Write swift-version--1AB21518FC5DEDBE.txt
+[3/7] Compiling VoiceInputAudioRing VoiceInputAudioRing.c
+[5/7] Compiling VoiceInputCore ASRModelSwitchPolicy.swift
+[6/8] Compiling VoiceInput AboutView.swift
+[6/8] Write Objects.LinkFileList
+[7/8] Linking VoiceInput
+Build of product 'VoiceInput' complete! (43.70s)
