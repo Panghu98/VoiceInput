@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>声流 · 紧凑工作台与独立设置（v4 重构版）</title>
+<style>
+:root{color-scheme:light;--canvas:#e4e6eb;--desktop:#d8dce2;--window:#ffffff;--side:#f3f4f6;--soft:#f7f8fa;--selected:#e4e6eb;--hover:#ebedf0;--text:#1d1d1f;--muted:#6b6e75;--line:#e3e5ea;--field:#ffffff;--green:#2e8b57;--red:#d9383a;--focus:#2563eb;--menu:rgba(248,249,251,.98);--shadow:0 16px 48px rgba(18,20,26,.14);--badge-bg:#eef2ff;--badge-text:#2563eb}
+:root[data-theme=dark]{color-scheme:dark;--canvas:#161719;--desktop:#1f2125;--window:#242528;--side:#2b2c30;--soft:#2f3035;--selected:#3d3f45;--hover:#36383e;--text:#f1f2f4;--muted:#a0a4ab;--line:#3c3e44;--field:#292a2e;--green:#5ec27e;--red:#ff6b6b;--focus:#60a5fa;--menu:rgba(42,43,48,.98);--shadow:0 16px 48px rgba(0,0,0,.45);--badge-bg:#2a344d;--badge-text:#93c5fd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:4px 10px;min-height:27px;font-weight:500;transition:background-color 120ms ease,transform 100ms ease}
+button:hover:not(:disabled){background:var(--hover)}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--field);border-radius:6px;padding:4px 8px;max-width:100%;min-width:0;caret-color:var(--text)}
+select{min-height:28px}
+input[type=checkbox]{accent-color:var(--text);width:14px;height:14px;margin:0}
+::selection{background:#86afe050}
+h1,h2,h3,p{margin:0}
+a{color:var(--focus);text-underline-offset:3px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icons{position:absolute;width:0;height:0;overflow:hidden}
+[hidden]{display:none!important}
+.mono,code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-variant-numeric:tabular-nums}
+.small{font-size:11.5px;color:var(--muted)}
+.muted{color:var(--muted)}
+.primary{background:var(--text);color:var(--window);border-color:var(--text)}
+.primary:hover:not(:disabled){background:var(--text);opacity:.86}
+.icon-button{display:inline-flex;align-items:center;justify-content:center;padding:4px;border:0;background:transparent;min-width:27px;min-height:27px;border-radius:6px}
+.dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--green)}
+.dot.missing{background:var(--red)}
+.status-label{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11.5px;white-space:nowrap}
+
+/* Review bar */
+.review{max-width:1020px;margin:12px auto 8px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.review h1{font-size:15.5px;font-weight:650;letter-spacing:-.2px}
+.review p{font-size:11.5px;margin-top:2px;color:var(--muted)}
+.review-controls{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.review-controls select,.review-controls button{font-size:11.5px;min-height:26px;max-width:155px}
+
+/* Simulated Desktop & Menubar */
+.desktop{position:relative;max-width:1020px;margin:auto;background:var(--desktop);border-radius:12px;min-height:576px;border:1px solid var(--line)}
+.menubar{height:28px;background:var(--menu);border-radius:11px 11px 0 0;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 12px;position:relative;z-index:80;white-space:nowrap}
+.apple{font-size:15px;margin-right:12px}
+.app-menus{display:flex;align-items:center;gap:1px}
+.menu-trigger{font-size:12px;min-height:22px;padding:2px 8px;background:transparent;border:0;border-radius:4px;font-weight:400}
+.menu-trigger.active{background:var(--selected)}
+.menu-trigger.app-name{font-weight:650}
+.system-items{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:11.5px}
+.system-items .icon-button{min-height:22px;height:22px;min-width:26px;padding:2px 4px}
+.system-items svg{width:17px;height:17px}
+
+/* Compact Main Window: 900 x 500 */
+.stage{padding:12px 18px 14px;min-height:546px;display:flex;justify-content:center;align-items:flex-start}
+.window{width:900px;height:500px;background:var(--window);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--line);padding:6px;display:grid;grid-template-columns:162px minmax(0,1fr);gap:0;position:relative;overflow:hidden}
+.sidebar{background:var(--side);border-radius:8px;display:flex;flex-direction:column;min-width:0;padding:0 6px 6px}
+.traffic{height:32px;display:flex;align-items:center;gap:2px;padding-left:4px}
+.traffic button{border:0;background:transparent;padding:2px;min-height:18px;width:18px;border-radius:50%;display:grid;place-items:center}
+.traffic i{display:block;width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.traffic button:nth-child(2) i{background:#febc2e}
+.traffic button:nth-child(3) i{background:#28c840}
+.brand{display:flex;gap:8px;align-items:center;padding:3px 9px 10px;font-size:15.5px;font-weight:650;letter-spacing:-.1px}
+.brand svg{width:18px;height:18px;stroke-width:2}
+.nav-button{border:0;background:transparent;display:flex;align-items:center;gap:8px;text-align:left;border-radius:7px;padding:5px 9px;margin:0 0 2px;font-size:13px;color:var(--muted);min-height:31px;font-weight:450}
+.nav-button.active{background:var(--selected);color:var(--text);font-weight:600}
+.sidebar-bottom{margin-top:auto;padding:7px 4px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ready-button{border:0;background:transparent;padding:2px 4px;min-height:24px}
+.main-scroll{overflow:auto;padding:15px 20px 13px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;min-width:0;scroll-padding:14px;display:flex;flex-direction:column}
+
+/* Home Workspace (Compact 3-Tier Layout) */
+.main-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.main-head-title{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.main-head h1{font-size:19px;line-height:1.25;letter-spacing:-.4px;font-weight:650}
+.main-head p{font-size:12px;color:var(--muted)}
+.home-mic-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.home-mic-pill svg{width:12.5px;height:12.5px}
+
+.home-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.metric-card{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.metric-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.metric-title{font-size:11.5px;color:var(--muted);font-weight:500}
+.metric-value{font-size:20px;font-weight:650;letter-spacing:-.4px;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.2}
+.metric-value small{font-size:11px;color:var(--muted);font-weight:450;letter-spacing:0;margin-left:3px}
+.metric-sub{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.home-controls{display:grid;grid-template-columns:1.08fr 1fr;gap:9px;margin-bottom:10px}
+.voice-card,.mode-card{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:10px 13px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.voice-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.voice-title h2,.section-title{font-size:13px;font-weight:600}
+.voice-card p{font-size:12px;color:var(--muted);margin-top:3px}
+.keycap{display:inline-flex;min-width:30px;height:25px;padding:0 6px;justify-content:center;align-items:center;border:1px solid var(--line);border-bottom-width:2px;background:var(--window);border-radius:5px;font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text)}
+.voice-footer{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.voice-footer button{font-size:11.5px;min-height:24px;padding:2px 8px;background:var(--window)}
+
+.mode-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.mode-options{display:grid;grid-template-columns:repeat(3,1fr);padding:2px;background:var(--side);border:1px solid var(--line);border-radius:6px;gap:2px}
+.mode-options button{background:transparent;border:0;font-size:11.5px;min-height:25px;padding:2px 6px;border-radius:4px}
+.mode-options button.selected{background:var(--window);box-shadow:0 1px 2px rgba(0,0,0,.06);font-weight:600}
+.mode-desc{font-size:11px;color:var(--muted);margin-top:7px;padding-top:6px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.recent-card{background:var(--window);border:1px solid var(--line);border-radius:9px;padding:10px 13px;display:flex;flex-direction:column;gap:7px}
+.recent-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.recent-head-left{display:flex;align-items:center;gap:8px}
+.mode-badge{font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--badge-bg);color:var(--badge-text);font-weight:500}
+.result-block{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+.result-block p{font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;font-weight:500}
+.recent-origin{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);display:flex;align-items:baseline;gap:6px;font-size:11.5px;color:var(--muted)}
+.origin-tag{font-size:10px;padding:0 5px;border-radius:4px;background:var(--side);border:1px solid var(--line);color:var(--muted);flex:none}
+.result-actions{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.text-button{padding:0;border:0;background:transparent;min-height:20px;font-size:11.5px;color:var(--muted);font-weight:500}
+.text-button:hover:not(:disabled){color:var(--text);background:transparent}
+.main-version{margin-top:auto;padding-top:7px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line)}
+.main-version button{font-size:11px;color:var(--muted)}
+
+/* Dictionary & History Compact Pages */
+.page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.page-heading h1{font-size:19px;letter-spacing:-.4px;font-weight:650}
+.page-heading-sub{font-size:11.5px;color:var(--muted);margin-left:8px;font-weight:400}
+.page-heading button{font-size:11.5px}
+.list-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.search{flex:1;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:0 9px;min-height:30px}
+.search svg{color:var(--muted);width:14px;height:14px}
+.search input{background:transparent;border:0;padding:4px 0;width:100%;font-size:12px}
+.quick-add{display:flex;gap:6px;align-items:center}
+.quick-add input{width:160px;min-height:30px;font-size:12px}
+.quick-add button{min-height:30px;font-size:11.5px}
+.filter-pills{display:flex;background:var(--side);border:1px solid var(--line);border-radius:6px;padding:2px;gap:2px}
+.filter-pills button{border:0;background:transparent;font-size:11px;min-height:24px;padding:2px 8px;border-radius:4px}
+.filter-pills button.active{background:var(--window);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+.list-meta{color:var(--muted);font-size:11px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.dict-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:7px 11px;min-width:0}
+.list-row p{overflow-wrap:anywhere;font-size:12.5px;font-weight:500}
+.list-row .small{margin-top:2px}
+.list-row button{font-size:11px;min-height:23px;padding:2px 8px;background:var(--window)}
+.dict-tag{font-size:10px;color:var(--muted);background:var(--window);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.dict-helper{margin-top:10px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dict-chips{display:flex;gap:5px;flex-wrap:wrap}
+.dict-chips button{font-size:11px;min-height:22px;padding:1px 7px;background:var(--window)}
+
+.history-heading{align-items:baseline;margin-bottom:8px}
+.history-retention-link{font-size:11px;color:var(--muted);border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:2px 8px;min-height:25px}
+.history-day{font-size:11px;font-weight:600;color:var(--muted);margin:8px 0 4px;letter-spacing:.2px}
+.history-day:first-child{margin-top:0}
+.history-row{margin-bottom:4px;padding:6px 10px}
+.history-text{max-width:64ch;min-width:0}
+.history-meta{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);margin-top:2px}
+.history-meta time{font-variant-numeric:tabular-nums}
+
+.empty{padding:32px 10px;text-align:center;color:var(--muted);background:var(--soft);border:1px dashed var(--line);border-radius:9px}
+.empty svg{width:22px;height:22px;stroke-width:1.4;margin-bottom:6px}
+.empty h2{font-size:13.5px;color:var(--text);font-weight:600;margin-bottom:4px}
+.empty p{font-size:11.5px}
+.empty button{margin-top:8px}
+
+.closed-state{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);max-width:80%}
+.closed-state svg{width:32px;height:32px;stroke-width:1.5;margin-bottom:8px}
+.closed-state h2{font-size:17px;color:var(--text);font-weight:600;margin-bottom:4px}
+.closed-state p{font-size:12px}
+
+/* Statistics Compact Layout */
+.usage-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.usage-head h1{font-size:19px;font-weight:650;letter-spacing:-.4px}
+.usage-head time{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.today-usage{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px}
+.usage-summary{min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.usage-summary-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.usage-summary h2{font-size:11.5px;font-weight:600;color:var(--muted)}
+.usage-total{font-size:19px;font-weight:650;letter-spacing:-.4px;line-height:1.15;font-variant-numeric:tabular-nums}
+.usage-total small{font-size:10.5px;color:var(--muted);font-weight:400;letter-spacing:0}
+.usage-token-detail{font-size:10px;color:var(--muted);margin:-2px 0 4px}
+.usage-model{display:grid;grid-template-columns:7px minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:3px}
+.model-swatch{width:7px;height:7px;border-radius:2px;display:inline-block;flex:none}
+.usage-model>div{font-size:10.5px;line-height:1.3;min-width:0}
+.usage-model code{font-size:10.5px;overflow-wrap:anywhere}
+.usage-model strong{font-size:10.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.usage-history{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.usage-chart-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px}
+.usage-chart-head h2{font-size:13px;font-weight:600;display:inline;margin-right:7px}
+.usage-chart-head p{font-size:10.5px;color:var(--muted);display:inline}
+.usage-tabs{display:flex;background:var(--side);border:1px solid var(--line);padding:2px;gap:2px;border-radius:6px;flex:none}
+.usage-tabs button{font-size:10.5px;min-height:22px;padding:1px 8px;border:0;background:transparent;border-radius:4px}
+.usage-tabs button[aria-pressed=true]{background:var(--window);box-shadow:0 1px 2px rgba(0,0,0,.06);font-weight:600}
+.usage-chart{display:grid;grid-template-columns:28px minmax(0,1fr);gap:5px;min-width:0}
+.chart-y{height:106px;position:relative;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
+.chart-y span{position:absolute;right:0;transform:translateY(-50%)}
+.chart-y span:first-child{transform:translateY(0)}
+.chart-y span:last-child{transform:translateY(-100%)}
+.chart-main{min-width:0}
+.chart-plot{height:106px;position:relative;border-bottom:1px solid var(--line)}
+.chart-grid{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.chart-grid i{width:100%;border-top:1px solid var(--line)}
+.chart-grid i:last-child{border-top:0}
+.chart-bars{display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));gap:1.5px;position:relative;height:100%;z-index:1}
+.day-bar{min-width:0;min-height:0;height:100%;padding:0;border:0;border-radius:0;background:transparent;display:flex;flex-direction:column-reverse;justify-content:flex-start;position:relative}
+.day-bar .bar-segment{width:100%;display:block;flex:none;pointer-events:none;min-height:0}
+.day-bar .bar-segment:last-child{border-radius:2px 2px 0 0}
+.day-bar:hover:not(:disabled){background:var(--hover)}
+.day-bar[aria-pressed=true]{background:var(--hover)}
+.day-bar[aria-pressed=true]::after{content:'';position:absolute;bottom:-4px;left:50%;width:3px;height:3px;border-radius:50%;background:var(--text);transform:translateX(-50%)}
+.day-bar:focus-visible{outline:2px solid var(--focus);outline-offset:1px;z-index:3}
+.zero-bar{height:2px;width:100%;background:var(--line);display:block}
+.chart-dates{position:relative;height:16px;margin-top:3px;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
+.chart-dates span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.chart-dates span:first-child{transform:none}
+.chart-dates span:last-child{transform:translateX(-100%)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 6px 33px}
+.chart-legend span{display:flex;align-items:center;gap:5px;min-width:0}
+.chart-legend i{margin:0}
+.chart-legend code{font-size:9.5px;overflow-wrap:anywhere;color:var(--muted)}
+.day-detail{margin-left:33px;border-top:1px solid var(--line);padding-top:6px;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.day-detail-head{display:flex;align-items:baseline;gap:7px;font-size:10.5px}
+.day-detail-head strong{font-weight:600;font-variant-numeric:tabular-nums}
+.day-model-list{display:flex;gap:4px 12px;flex-wrap:wrap}
+.day-model{display:flex;align-items:center;gap:5px;font-size:10px;min-width:0}
+.day-model code{font-size:9.5px;overflow-wrap:anywhere;color:var(--muted)}
+.day-model .model-swatch{margin:0}
+.day-model strong{font-size:10px;font-weight:600;white-space:nowrap}
+.chart-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;pointer-events:none}
+
+/* Compact Settings Modal: 740 x 442 (Zero Overflow, 100% Opaque, Inset Grouped) */
+.settings-backdrop{position:absolute;inset:28px 0 0;border-radius:0 0 11px 11px;background:rgba(15,17,22,.34);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.settings-dialog{width:740px;max-width:100%;height:442px;max-height:100%;background:var(--window);border-radius:12px;border:1px solid var(--line);box-shadow:0 18px 54px rgba(0,0,0,.22);display:grid;grid-template-columns:144px minmax(0,1fr);position:relative;overflow:hidden}
+.settings-sidebar{display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);padding:14px 7px 10px}
+.settings-sidebar-title{font-size:11px;font-weight:600;color:var(--muted);padding:0 8px 6px;letter-spacing:.2px}
+.settings-nav{border:0;background:transparent;display:flex;align-items:center;gap:8px;font-size:12.5px;text-align:left;min-height:31px;border-radius:7px;padding:5px 9px;color:var(--muted);margin-bottom:2px;font-weight:450}
+.settings-nav.active{background:var(--selected);color:var(--text);font-weight:600}
+.settings-top-right{position:absolute;right:12px;top:11px;z-index:3;display:flex;align-items:center;gap:8px}
+.settings-top-right .status-label{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:11px}
+.settings-close{color:var(--muted);min-width:25px;min-height:25px}
+.settings-main{padding:14px 18px 12px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scroll-padding:12px}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:100px;margin-bottom:9px}
+.settings-title{font-size:17px;line-height:1.25;font-weight:650;letter-spacing:-.3px}
+.settings-subtitle{font-size:11px;color:var(--muted);margin-top:1px}
+
+.settings-section{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.settings-section+.settings-section{margin-top:8px}
+.group-title{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--text);font-weight:600;padding-bottom:5px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.group-title svg{width:14px;height:14px;color:var(--muted)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 0;min-height:32px}
+.setting-row+.setting-row{border-top:1px solid var(--line)}
+.setting-row label,.row-copy{min-width:0;font-size:12px;font-weight:500}
+.row-copy p{font-size:10.5px;color:var(--muted);margin-top:1px;line-height:1.35;font-weight:400}
+.row-control{display:flex;gap:6px;align-items:center;justify-content:flex-end;min-width:0}
+.row-control select{min-width:124px;font-size:11.5px;min-height:26px}
+.row-control button{font-size:11px;min-height:24px;padding:2px 8px}
+
+/* Models Compact Stacked Full-Width Cards (Zero Code Truncation) */
+.models-stack{display:flex;flex-direction:column;gap:8px}
+.model-stage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.model-stage-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.model-stage-title svg{width:14px;height:14px;color:var(--muted)}
+.model-actions{display:flex;align-items:center;gap:6px;font-size:11px}
+.model-actions span{color:var(--muted);font-size:11px;margin-right:2px}
+.model-actions button{font-size:11px;padding:2px 8px;min-height:23px}
+.model-fields-grid{display:grid;grid-template-columns:1.38fr 1fr;gap:10px;align-items:center}
+.model-row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:6px;align-items:center;font-size:11.5px}
+.model-row label{color:var(--muted);font-weight:500;white-space:nowrap}
+.model-row select,.model-row input{width:100%;font-size:11px;min-height:26px;padding:3px 7px}
+.model-detail{margin-top:5px;border-top:1px dashed var(--line);padding-top:4px}
+.model-detail summary{font-size:11px;color:var(--muted);padding:1px 0}
+.model-detail summary::marker{font-size:10px}
+.model-detail .model-row{margin-top:4px;grid-template-columns:52px minmax(0,1fr)}
+.form-message{font-size:10.5px;color:var(--muted);margin-top:3px;min-height:13px}
+.form-message:empty{display:none}
+.form-message.error{color:var(--red)}
+.model-transfer{display:flex;gap:6px}
+.model-transfer button{font-size:11px;min-height:24px;padding:2px 8px}
+
+.retention-note{font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:3px;padding-top:4px;border-top:1px dashed var(--line)}
+
+/* Compact About Tab */
+.about-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px}
+.about-brand{display:flex;gap:11px;align-items:center}
+.about-icon{width:42px;height:42px;border-radius:10px;background:var(--window);border:1px solid var(--line);display:grid;place-items:center}
+.about-icon svg{width:22px;height:22px;stroke-width:1.9}
+.about-brand h2{font-size:15px;font-weight:650;margin-bottom:1px}
+.version-table{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 12px;margin-bottom:8px}
+.version-table .setting-row{min-height:31px;padding:4px 0}
+.update-area{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.update-area-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.update-area h3{font-size:12.5px;font-weight:600;margin-bottom:1px}
+.update-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.update-feedback{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.45}
+.update-feedback:empty{display:none}
+.update-feedback.error{color:var(--red)}
+.release-note{padding:6px 9px;background:var(--window);border:1px solid var(--line);border-radius:6px;margin-top:6px;color:var(--muted);font-size:11px}
+
+/* Menus, Popups & Dialogs */
+.popup{position:absolute;top:27px;width:242px;background:var(--menu);padding:5px;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.18);z-index:100}
+.popup button{display:flex;gap:7px;align-items:center;width:100%;border:0;background:transparent;font-size:12px;text-align:left;padding:4px 9px;border-radius:5px;min-height:25px;outline-offset:-2px;font-weight:450}
+.popup button:hover:not(:disabled),.popup button:focus-visible{background:#2563eb;color:white;outline:0}
+.popup button:focus-visible kbd,.popup button:hover:not(:disabled) kbd{color:inherit}
+.popup .check{width:12px;flex:none;font-size:11px}
+.popup .label{flex:1}
+.popup kbd{font-size:10.5px;color:var(--muted)}
+.popup hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.popup.submenu{z-index:110;top:auto;width:216px}
+.popup [aria-expanded=true]{background:var(--selected)}
+
+.child-backdrop{position:absolute;inset:28px 0 0;background:rgba(0,0,0,.22);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;border-radius:0 0 11px 11px}
+.child-dialog{background:var(--window);border:1px solid var(--line);border-radius:11px;padding:16px 18px;width:370px;max-width:100%;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+.child-dialog h2{font-size:15.5px;font-weight:650;margin-bottom:5px}
+.child-dialog p{color:var(--muted);font-size:12px;line-height:1.5;margin-bottom:10px}
+.child-dialog input,.child-dialog textarea{width:100%;margin-top:4px}
+.child-dialog textarea{height:84px;resize:vertical;font-size:11.5px}
+.child-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}
+.child-error{font-size:11.5px;color:var(--red);margin-top:6px}
+
+.busy-capsule{position:absolute;z-index:25;bottom:14px;left:50%;transform:translateX(-50%);width:112px;height:30px;border-radius:9px;background:var(--menu);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:4px;font-size:11.5px}
+.busy-capsule span{background:var(--hover);padding:1px 4px;border-radius:3px}
+.toast{position:absolute;top:38px;left:50%;transform:translateX(-50%);padding:5px 12px;background:var(--menu);border:1px solid var(--line);border-radius:7px;box-shadow:0 4px 16px rgba(0,0,0,.15);font-size:11.5px;z-index:110;max-width:85%}
+.guide{max-width:1020px;margin:8px auto 14px;display:flex;justify-content:space-between;gap:16px;font-size:11px;color:var(--muted)}
+.guide p+p{margin-top:2px}
+.guide a{white-space:nowrap}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media(max-width:1020px){
+  .review,.guide{margin-left:14px;margin-right:14px}
+  .desktop{margin:0 12px}
+  .stage{padding:10px}
+  .window{width:100%;grid-template-columns:152px minmax(0,1fr)}
+}
+@media(max-width:860px){
+  .home-metrics{grid-template-columns:1fr 1fr}
+  .home-controls,.model-fields-grid{grid-template-columns:1fr}
+  .settings-dialog{grid-template-columns:132px minmax(0,1fr)}
+}
+@media(max-width:660px){
+  .review{align-items:flex-start;flex-direction:column;gap:8px}
+  .review-controls{justify-content:flex-start}
+  .desktop{margin:0 6px;min-height:560px}
+  .menubar{padding:0 6px}
+  .apple,.system-time,.wifi{display:none}
+  .menu-trigger{font-size:10px;padding:2px 5px}
+  .system-items{gap:0}
+  .stage{padding:8px 6px;min-height:520px}
+  .window{grid-template-columns:46px minmax(0,1fr);height:510px;padding:4px;border-radius:10px}
+  .sidebar{padding:0 3px 6px;border-radius:7px}
+  .traffic{padding:0;gap:0;justify-content:center;height:30px}
+  .traffic button{width:13px;padding:1px}
+  .traffic i{width:8px;height:8px}
+  .brand{padding:5px 0 10px;justify-content:center}
+  .brand span,.nav-button span,.sidebar-bottom .status-label span,.settings-sidebar-title{display:none}
+  .nav-button{justify-content:center;padding:6px 4px;min-height:30px;margin:0 0 2px}
+  .sidebar-bottom{flex-direction:column;gap:4px;padding-top:6px}
+  .main-scroll{padding:12px 10px}
+  .main-head{flex-direction:column;align-items:flex-start;gap:5px}
+  .home-metrics,.today-usage,.dict-grid{grid-template-columns:1fr}
+  .list-toolbar{flex-direction:column;align-items:stretch}
+  .quick-add{width:100%}
+  .quick-add input{flex:1;width:auto}
+  .usage-chart{grid-template-columns:24px minmax(0,1fr);gap:4px}
+  .chart-bars{gap:1px}
+  .chart-legend,.day-detail{margin-left:28px}
+  .chart-dates span:not(:first-child):not(:last-child){display:none}
+  .settings-backdrop{padding:8px 6px}
+  .settings-dialog{grid-template-columns:44px minmax(0,1fr);height:480px}
+  .settings-sidebar{padding:30px 3px 8px}
+  .settings-nav{padding:6px 4px;justify-content:center}
+  .settings-nav span,.settings-top-right .status-label span{display:none}
+  .settings-main{padding:12px 10px}
+  .settings-head{flex-direction:column;align-items:flex-start;gap:5px;padding-right:40px}
+  .setting-row{align-items:flex-start;flex-direction:column;gap:5px}
+  .row-control{width:100%;justify-content:flex-end;flex-wrap:wrap}
+  .row-control select{width:100%}
+  .model-stage-head{flex-direction:column;align-items:flex-start;gap:5px}
+  .model-actions{width:100%;justify-content:flex-end;white-space:nowrap}
+  .model-row{grid-template-columns:minmax(0,1fr);gap:3px}
+  .popup{width:236px}
+  .popup.submenu{width:min(216px,calc(100% - 8px))}
+  .guide{display:block}
+}
+</style></head><body>
+<svg class="icons" aria-hidden="true"><defs>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></symbol><symbol id="house" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 3v18m3-13h5m-5 4h5"/></symbol><symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V11h4v9m2 0V4h4v16m2 0v-7h4v7M3 20h18"/></symbol><symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7m2-4v6l4 2"/></symbol><symbol id="gear" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 4 2 2 1 4 3 1 3 3 3-3 4-1 1-4 2-2-2-4-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="cpu" viewBox="0 0 24 24"><path d="M6 6h12v12H6zM9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol><symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></symbol><symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></symbol><symbol id="keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M7 16h10"/></symbol><symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol><symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol><symbol id="wifi" viewBox="0 0 24 24"><path d="M3 9c5-5 13-5 18 0M6 13c3-3 9-3 12 0m-9 4c2-2 4-2 6 0"/><circle cx="12" cy="20" r=".5"/></symbol>
+</defs></svg>
+<header class="review"><div><h1>声流 · 紧凑工作台与独立设置（v4 重构版）</h1><p>收紧窗口与行距（900×500 / 740×442），重构三层主页、完整模型码横排卡与高密度词典历史。</p></div><div class="review-controls"><select id="scenario" aria-label="预览场景"><option value="ready">日常使用</option><option value="empty">暂无用量与历史</option><option value="missing">缺少自动输入权限</option><option value="busy">正在改写</option><option value="closed">窗口已关闭</option></select><select id="update-outcome" aria-label="模拟更新结果"><option value="current">当前已是最新</option><option value="available">发现新版本</option><option value="error">检查失败</option></select><button id="theme">深色</button><button id="reset">重置</button></div></header>
+<section class="desktop" aria-label="模拟 macOS 桌面"><div class="menubar"><span class="apple" aria-hidden="true"></span><nav class="app-menus" id="app-menus" role="menubar" aria-label="声流应用菜单"></nav><span id="finder" class="menu-trigger app-name" hidden>Finder</span><div class="system-items"><button id="status-icon" class="icon-button" aria-label="打开声流主页" title="点击打开主页，右键显示快捷菜单" aria-expanded="false"><svg><use href="#wave"/></svg></button><svg class="wifi" aria-hidden="true"><use href="#wifi"/></svg><span class="system-time">11月4日 周三</span></div></div>
+<div class="stage"><div id="window" class="window" data-main-window><aside class="sidebar" aria-label="日常导航"><div class="traffic"><button id="close-window" aria-label="关闭主窗口"><i></i></button><button id="minimize-window" aria-label="最小化主窗口"><i></i></button><button id="zoom-window" aria-label="缩放主窗口"><i></i></button></div><div class="brand"><svg><use href="#wave"/></svg><span>声流</span></div><button class="nav-button active" data-page="home" aria-label="主页"><svg><use href="#house"/></svg><span>主页</span></button><button class="nav-button" data-page="statistics" aria-label="统计"><svg><use href="#chart"/></svg><span>统计</span></button><button class="nav-button" data-page="dictionary" aria-label="词典"><svg><use href="#book"/></svg><span>词典</span></button><button class="nav-button" data-page="history" aria-label="历史"><svg><use href="#clock"/></svg><span>历史</span></button><div class="sidebar-bottom"><button class="ready-button" id="main-status" title="模型、麦克风及自动输入全部就绪"><span class="status-label"><i class="dot"></i><span>已配置</span></span></button><button class="icon-button" id="settings-trigger" title="设置 ⌘," aria-label="打开设置"><svg><use href="#gear"/></svg></button></div></aside><main class="main-scroll" id="main-content"></main></div></div>
+<div class="closed-state" id="closed-state" hidden><svg><use href="#wave"/></svg><h2>声流仍在后台运行</h2><p>点击右上角的波形图标，打开主页。</p></div>
+<div class="settings-backdrop" id="settings-backdrop" hidden><section class="settings-dialog" id="settings-dialog" role="dialog" aria-modal="true" aria-label="声流设置"><div class="settings-top-right"><span class="status-label" id="settings-status"><i class="dot"></i><span>已配置</span></span><button class="settings-close icon-button" id="settings-close" aria-label="关闭设置"><svg><use href="#close"/></svg></button></div><nav class="settings-sidebar" aria-label="设置分类"><div class="settings-sidebar-title">设置</div><button class="settings-nav" data-settings="models" aria-label="模型"><svg><use href="#cpu"/></svg><span>模型</span></button><button class="settings-nav" data-settings="input" aria-label="录音与输入"><svg><use href="#mic"/></svg><span>录音与输入</span></button><button class="settings-nav" data-settings="system" aria-label="系统"><svg><use href="#gear"/></svg><span>系统</span></button><button class="settings-nav" data-settings="about" aria-label="关于"><svg><use href="#info"/></svg><span>关于</span></button></nav><div class="settings-main" id="settings-content"></div></section></div>
+<div class="child-backdrop" id="child-backdrop" hidden><section class="child-dialog" id="child-dialog" role="dialog" aria-modal="true"></section></div><div class="popup" id="popup" role="menu" hidden></div><div class="popup submenu" id="submenu" role="menu" aria-label="选择麦克风" hidden></div><div class="busy-capsule" id="busy-capsule" hidden aria-label="正在改写"><span>正</span><span>在</span><span>改</span><span>写</span></div><div class="toast" id="toast" role="status" hidden></div></section>
+<footer class="guide"><div><p id="review-state" aria-live="polite">主页 · 主界面与设置分开</p><p id="review-note">左键图标先到主页。设置按钮或 ⌘, 打开面板；关闭后回到原页面。</p></div><a href="interaction.md">查看完整交互说明</a></footer>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], icon=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`,esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const version='0.1.70',build='70',fullVersion=`${version} (${build})`,titles={home:'主页',statistics:'统计',dictionary:'词典',history:'历史'},settingsTitles={models:'模型',input:'录音与输入',system:'系统',about:'关于'};const originalModels={asr:{model:'volc.seedasr.sauc.duration',key:'demo-asr-key',url:'wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async'},llm:{model:'doubao-seed-2-0-mini-260428',key:'demo-llm-key',url:'https://ark.cn-beijing.volces.com/api/v3'}};const clone=x=>JSON.parse(JSON.stringify(x));
+let page='home',settingsPage='models',opened=true,settingsOpen=false,child=null,menu=null,menuTrigger=null,settingsReturn=null,childReturn=null,busy=false,missing=false,words=['VoiceInput','OpenAI','声流'],historyRows=[],mainSearch={dictionary:'',history:''},historyFilter='全部',scrolls={},draft=clone(originalModels),saved=clone(originalModels),expanded={asr:false,llm:false},modelFeedback={asr:'',llm:''},mode='轻量改写',appearance='system',microphone='跟随系统默认',prefs={sound:true,launch:true},updateStatus='idle',updateSeq=0,updateNotes=false,toastTimer,focusText=null,selection=[0,0],demoClipboard='',editUndo=[];
+function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,2400)}function note(text){$('#review-note').textContent=text}function dirty(id){return JSON.stringify(draft[id])!==JSON.stringify(saved[id])}
+function sync(){ $('#window').hidden=!opened;$('#window').inert=settingsOpen||!!child;$('#closed-state').hidden=opened;$('#app-menus').hidden=!opened;$('#finder').hidden=opened;$('#settings-backdrop').hidden=!settingsOpen;$('#settings-dialog').inert=!!child;$('#child-backdrop').hidden=!child;$('#busy-capsule').hidden=!busy;$$('[data-page]').forEach(e=>{e.classList.toggle('active',e.dataset.page===page);e.setAttribute('aria-current',e.dataset.page===page?'page':'false')});$$('[data-settings]').forEach(e=>{e.classList.toggle('active',e.dataset.settings===settingsPage);e.setAttribute('aria-current',e.dataset.settings===settingsPage?'page':'false')});const state=`<i class="dot ${missing?'missing':''}"></i><span>${missing?'未配置':'已配置'}</span>`;$('#main-status .status-label').innerHTML=state;$('#settings-status').innerHTML=state;$('#main-status').title=missing?'辅助功能尚未允许，点击前往系统设置':'模型、麦克风及自动输入全部就绪';$('#main-status').setAttribute('aria-label',missing?'未配置，前往系统设置':'已配置，查看设置');$('#review-state').textContent=(opened?titles[page]:'窗口已关闭')+(settingsOpen?' · 设置 / '+settingsTitles[settingsPage]:' · 主页、统计、词典、历史')+(busy?' · 改写继续进行':'');}
+
+const demoToday='2026-11-04', demoTodayDate=new Date(demoToday+'T00:00:00Z');
+const usageModels={asr:[{id:'volc.seedasr.sauc.duration',color:'#438F86'},{id:'qwen3-asr-flash-realtime',color:'#5989BE'}],llm:[{id:'doubao-seed-2-0-mini-260428',color:'#7D70BE'},{id:'qwen-plus',color:'#BA8543'},{id:'qwen-flash',color:'#B16E88'}]};
+const microphoneOptions=['跟随系统默认','MacBook Pro 麦克风','外接 USB 麦克风'];
+const modeDescriptions={'原声':'保留原始口语词句，仅自动补充基础标点。','轻量改写':'去除口头禅与重复，保留原意并整理通顺语句。','翻译':'识别语音后直接输出自然、地道的英文表达。'};
+function isoDate(d){return d.toISOString().slice(0,10)}
+function dayBefore(n){const d=new Date(demoTodayDate);d.setUTCDate(d.getUTCDate()-n);return isoDate(d)}
+function historyFixtures(){return [{date:demoToday,time:'10:42',text:'今天下午三点开会。',origin:'嗯，今天下午三点，三点开会。',mode:'轻量改写'},{date:demoToday,time:'09:18',text:'把这周的项目进度整理一下，周五之前发给团队。',origin:'那个把这周的项目进度整理一下，然后周五之前发给团队。',mode:'轻量改写'},{date:dayBefore(1),time:'17:26',text:'这版首页只显示模型用量，设置仍然单独打开。',origin:'这版首页只显示模型用量，设置的话仍然单独打开。',mode:'轻量改写'},{date:dayBefore(3),time:'09:12',text:'Please send the meeting notes this afternoon.',origin:'今天下午把会议纪要发一下。',mode:'翻译'},{date:dayBefore(6),time:'15:24',text:'我们下周再确认一下时间。',origin:'我们下周再确认一下时间。',mode:'原声'}]}
+function makeUsageData(empty=false){const start=new Date(demoTodayDate);start.setUTCMonth(start.getUTCMonth()-3);start.setUTCDate(start.getUTCDate()+1);const days=[];for(let d=new Date(start),i=0;d<=demoTodayDate;d.setUTCDate(d.getUTCDate()+1),i++){const blank=empty||i%13===0;const scale=.65+Math.sin(i*.21)*.22+((i*13)%17)/35;days.push({date:isoDate(d),asr:blank?[0,0]:[Math.round((160+i*2.6)*scale),i>13?Math.round((60+(i%11)*11)*scale):0],llm:blank?[0,0,0]:[Math.round((2600+i*29)*scale),i>24?Math.round((1000+(i%7)*260)*scale):0,i>48?Math.round((400+(i%9)*90)*scale):0]})}if(!empty){days[days.length-1].asr=[302,100];days[days.length-1].llm=[5600,2160,700]}return days}
+let usageData=[],usageKind='llm',selectedUsageDay=0,historyRetention=7;
+function formatUsage(value,kind,compact=false){if(kind==='llm')return value.toLocaleString('en-US')+(compact?'':' token');const m=Math.floor(value/60),s=value%60;return m?(m+' 分'+(s?' '+s+' 秒':'')):s+' 秒'}
+function shortDate(iso){return Number(iso.slice(5,7))+'/'+Number(iso.slice(8))}
+function historyDateTitle(iso){const prefix=iso===demoToday?'今天':iso===dayBefore(1)?'昨天':'';return (prefix?prefix+' · ':'')+Number(iso.slice(5,7))+'月'+Number(iso.slice(8))+'日'}
+function visibleHistory(){return historyRows.filter(x=>x.date>=dayBefore(historyRetention-1)&&(historyFilter==='全部'||x.mode===historyFilter))}
+function filteredItems(kind,q){return kind==='dictionary'?words.filter(x=>x.toLowerCase().includes(q)):visibleHistory().filter(x=>x.text.toLowerCase().includes(q))}
+function usageCard(kind){const models=usageModels[kind],values=usageData[usageData.length-1][kind],sum=values.reduce((a,b)=>a+b,0);return `<section class="usage-summary" aria-label="今日 ${kind==='asr'?'ASR':'LLM'} 用量"><div class="usage-summary-head"><h2>${kind==='asr'?'今日 ASR 识别时长':'今日 LLM 用量'}</h2><div class="usage-total">${kind==='asr'?formatUsage(sum,kind):formatUsage(sum,kind,true)+' <small>token</small>'}</div></div>${kind==='llm'&&sum?'<p class="usage-token-detail">输入 6,820 · 输出 1,640</p>':''}${sum?models.map((model,i)=>{if(!values[i])return '';return `<div class="usage-model"><i class="model-swatch" style="background:${model.color}"></i><div><code>${model.id}</code></div><strong>${formatUsage(values[i],kind,kind==='llm')}</strong></div>`}).join(''):`<p class="small">今天尚未使用 ${kind.toUpperCase()}。</p>`}</section>`}
+function dayDetailHTML(index){const day=usageData[index],values=day[usageKind],total=values.reduce((a,b)=>a+b,0);return `<div class="day-detail-head"><span>${day.date.replaceAll('-','.')} ${day.date===demoToday?'· 今天':''}</span><strong>合计 ${formatUsage(total,usageKind)}</strong></div><div class="day-model-list">${usageModels[usageKind].map((model,i)=>`<span class="day-model"><i class="model-swatch" style="background:${model.color}"></i><code>${model.id}</code><strong>${formatUsage(values[i],usageKind)}</strong></span>`).join('')}</div>`}
+function chartHTML(){const series=usageModels[usageKind],totals=usageData.map(d=>d[usageKind].reduce((a,b)=>a+b,0)),hasUsage=totals.some(Boolean),rawMax=Math.max(1,...totals),step=usageKind==='asr'?300:5000,max=Math.ceil(rawMax/step)*step,axis=usageKind==='asr'?max/60:max/1000,dates=[0,...usageData.map((d,i)=>d.date.endsWith('-01')?i:-1).filter(i=>i>2&&i<usageData.length-4),usageData.length-1];return `<div class="usage-chart-head"><div><h2>每日用量</h2><p>最近 3 个月 · ${usageData[0].date.replaceAll('-','.')} 至 ${demoToday.replaceAll('-','.')}（单位：${usageKind==='asr'?'分钟':'千 token'}）</p></div><div class="usage-tabs" role="group" aria-label="用量统计类型"><button data-usage-kind="asr" aria-pressed="${usageKind==='asr'}">ASR 时长</button><button data-usage-kind="llm" aria-pressed="${usageKind==='llm'}">LLM token</button></div></div><div class="usage-chart" aria-label="${usageKind==='asr'?'ASR 识别时长':'LLM token'}每日堆叠柱状图"><div class="chart-y" aria-hidden="true"><span style="top:0">${axis}</span><span style="top:50%">${axis/2}</span><span style="top:100%">0</span></div><div class="chart-main"><div class="chart-plot"><div class="chart-grid" aria-hidden="true"><i></i><i></i><i></i></div><div class="chart-bars" style="--days:${usageData.length}">${usageData.map((day,index)=>`<button class="day-bar" data-day="${index}" data-date="${day.date}" tabindex="${selectedUsageDay===index?0:-1}" aria-pressed="${selectedUsageDay===index}" aria-label="${day.date}，${usageKind==='asr'?'ASR':'LLM'}，合计 ${formatUsage(totals[index],usageKind)}">${totals[index]?day[usageKind].map((value,i)=>value?`<span class="bar-segment" data-model="${series[i].id}" data-value="${value}" style="height:${value/max*100}%;background:${series[i].color}"></span>`:'').join(''):'<span class="zero-bar"></span>'}</button>`).join('')}</div>${hasUsage?'':'<div class="chart-empty">这段时间还没有用量</div>'}</div><div class="chart-dates" aria-hidden="true">${dates.map(i=>`<span style="left:${i/(usageData.length-1)*100}%">${shortDate(usageData[i].date)}</span>`).join('')}</div></div></div><div class="chart-legend" aria-label="模型颜色图例">${series.map(model=>`<span><i class="model-swatch" style="background:${model.color}"></i><code>${model.id}</code></span>`).join('')}</div><div class="day-detail" id="day-detail" aria-live="polite">${dayDetailHTML(selectedUsageDay)}</div>`}
+function selectUsageDay(index,focus=false){selectedUsageDay=Math.max(0,Math.min(usageData.length-1,index));$$('[data-day]').forEach(e=>{const active=Number(e.dataset.day)===selectedUsageDay;e.setAttribute('aria-pressed',String(active));e.tabIndex=active?0:-1});$('#day-detail').innerHTML=dayDetailHTML(selectedUsageDay);if(focus)$('[data-day="'+selectedUsageDay+'"]').focus()}
+function closeSubmenu(focus=false){$('#submenu').hidden=true;const trigger=$('#popup [data-command="microphone"]');trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus()}
+function microphoneMenuHTML(){return microphoneOptions.map(x=>`<button role="menuitemradio" aria-checked="${x===microphone}" data-command="mic:${esc(x)}"><span class="check">${x===microphone?'✓':''}</span><span class="label">${x}</span></button>`).join('')}
+function openMicSubmenu(focus=true){const trigger=$('#popup [data-command="microphone"]');if(!trigger||trigger.disabled)return;const el=$('#submenu');el.innerHTML=microphoneMenuHTML();el.hidden=false;trigger.setAttribute('aria-expanded','true');const desktop=$('.desktop').getBoundingClientRect(),parent=$('#popup').getBoundingClientRect(),r=trigger.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;let left=parent.right-desktop.left+3,top=r.top-desktop.top-5;if(left+w>desktop.width-4){left=parent.left-desktop.left-w-3;if(left<4){left=parent.left-desktop.left;top=parent.bottom-desktop.top+3}}el.style.left=Math.max(4,Math.min(left,desktop.width-w-4))+'px';el.style.top=Math.max(35,Math.min(top,desktop.height-h-5))+'px';if(focus)el.querySelector('[aria-checked="true"]')?.focus()}
+
+function homeHTML(){const hasUsage=usageData[usageData.length-1].asr.some(Boolean)||usageData[usageData.length-1].llm.some(Boolean);return `<header class="main-head"><div class="main-head-title"><h1>把想法，变成文字。</h1><p>随时开始说，声流会整理好你的表达。</p></div><span class="home-mic-pill" title="当前麦克风设备">${icon('mic')}<span>${esc(microphone)}</span></span></header>
+<aside class="home-metrics" aria-label="今日统计">
+  <div class="metric-card"><div class="metric-card-top"><span class="metric-title">今日输入</span><span class="small">本地统计</span></div><div class="metric-value">${hasUsage?'1,248':'0'}<small>字</small></div></div>
+  <div class="metric-card"><div class="metric-card-top"><span class="metric-title">平均输入速度</span><span class="small">有效录音</span></div><div class="metric-value">${hasUsage?'186':'—'}<small>字/分钟</small></div></div>
+  <div class="metric-card"><div class="metric-card-top"><span class="metric-title">用量与趋势</span><button class="text-button" data-action="statistics">查看用量统计 →</button></div><div class="metric-sub" style="margin-top:7px">按模型汇总近 3 个月识别时长与 Token</div></div>
+</aside>
+<div class="home-controls">
+  <section class="voice-card"><div class="voice-title"><h2>语音输入</h2><span class="keycap">Fn</span></div><p>${busy?'正在完成本次改写。':missing?'开启自动输入权限后，即可直接写入文字。':'按 Fn 开始，再按一次完成。'}</p><div class="voice-footer"><span class="status-label"><i class="dot ${missing?'missing':''}"></i><span>${missing?'需要完成配置':'已经就绪'}</span></span><button data-action="${missing?'system':'input'}">${missing?'前往设置':'快捷键设置'}</button></div></section>
+  <section class="mode-card"><div class="mode-card-head"><h2 class="section-title">输出模式</h2><span class="small">下一次输入生效</span></div><div class="mode-options" aria-label="输出模式">${['原声','轻量改写','翻译'].map(x=>`<button data-mode="${x}" class="${mode===x?'selected':''}" aria-pressed="${mode===x}">${x}</button>`).join('')}</div><p class="mode-desc">${modeDescriptions[mode]}</p></section>
+</div>
+<section class="recent-card">
+  <div class="recent-head"><div class="recent-head-left"><h2 class="section-title">最近一次输入</h2>${historyRows.length?`<span class="mode-badge">今天 · ${mode}</span>`:''}</div>${historyRows.length?`<div class="result-actions"><button class="text-button" data-action="copy-recent">复制</button><button class="text-button" data-action="history">查看历史 →</button></div>`:''}</div>
+  <div class="result-block">${historyRows.length?`<p id="recent-text">${mode==='原声'?'嗯，今天下午三点，三点开会。':mode==='翻译'?'We have a meeting at 3 p.m. today.':esc(historyRows[0].text)}</p>${mode!=='原声'?`<div class="recent-origin"><span class="origin-tag">原声对照</span><span>嗯，今天下午三点，三点开会。</span></div>`:''}`:'<p class="muted">完成一次语音输入后，结果会显示在这里。</p>'}</div>
+</section>
+<div class="main-version"><span class="small">历史记录只保存在本机（保留 ${historyRetention} 天）</span><button class="text-button" data-action="about">版本 ${fullVersion}</button></div>`}
+
+function statisticsHTML(){return `<header class="usage-head"><h1>统计</h1><time datetime="${demoToday}">11月4日，星期三</time></header><div class="today-usage">${usageCard('asr')}${usageCard('llm')}</div><section class="usage-history" id="usage-history">${chartHTML()}</section>`}
+
+function listHTML(kind){const dict=kind==='dictionary',q=mainSearch[kind].trim().toLowerCase(),items=filteredItems(kind,q);return `<header class="page-heading ${dict?'':'history-heading'}"><div><h1>${dict?'个人词典':'历史记录'}<span class="page-heading-sub">${dict?'优先保留产品名、人名或术语写法':'仅保存在本机，清理不影响统计'}</span></h1></div>${dict?'<button class="primary" data-action="add-word">添加词条</button>':`<button class="history-retention-link" data-action="history-settings">保留 ${historyRetention} 天 · 更改</button>`}</header>
+<div class="list-toolbar">
+  <div class="search">${icon('search')}<input id="list-search" type="search" aria-label="${dict?'搜索词条':'搜索历史'}" placeholder="${dict?'搜索词条':'搜索记录'}" value="${esc(mainSearch[kind])}"></div>
+  ${dict?`<div class="quick-add"><input id="quick-word" type="text" aria-label="快速输入词条" placeholder="输入新词回车快速添加"><button data-action="quick-add-word">快速添加</button></div>`:`<div class="filter-pills" role="group" aria-label="模式筛选">${['全部','轻量改写','翻译','原声'].map(m=>`<button data-history-filter="${m}" class="${historyFilter===m?'active':''}">${m}</button>`).join('')}</div>`}
+</div>
+<div id="list-results">${listResults(kind,items,q)}</div>`}
+
+function listResults(kind,items,q){const dict=kind==='dictionary';if(!items.length)return `<div class="empty">${icon(dict?'book':'clock')}<h2>${q?'没有找到匹配内容':dict?'添加你的专有词':'还没有输入记录'}</h2><p>${q?'试试其他关键词，或清除搜索。':dict?'添加产品名、人名或缩写，保留你想要的写法。':`完成一次语音输入后，会保留最近 ${historyRetention} 天的记录。`}</p>${q?'<button data-action="clear-search">清除搜索</button>':dict?'<button data-action="add-word">添加词条</button>':''}</div>`;if(dict){const suggestions=['MacBook Pro','SwiftUI','DeepSeek','Xcode'].filter(s=>!words.includes(s));return `<p class="list-meta"><span>${items.length} 个词条</span><span>双列紧凑视图</span></p><div class="dict-grid">`+items.map(x=>`<div class="list-row"><p>${esc(x)}</p><span class="dict-tag">专有词</span></div>`).join('')+`</div>${suggestions.length?`<div class="dict-helper"><span class="small">常用开发与设备词汇一键入库：</span><div class="dict-chips">${suggestions.map(s=>`<button data-suggest-word="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div></div>`:''}`;}let lastDate='';return items.map(x=>{const heading=lastDate!==x.date?`<h2 class="history-day">${historyDateTitle(x.date)}</h2>`:'';lastDate=x.date;return heading+`<div class="list-row history-row" data-date="${x.date}"><div class="history-text"><p>${esc(x.text)}</p><div class="history-meta"><time datetime="${x.date}T${x.time}:00+08:00" title="${x.date} ${x.time}">${x.time}</time><span>·</span><span>${x.mode}</span>${x.origin&&x.origin!==x.text?`<span>·</span><span>原声：${esc(x.origin)}</span>`:''}</div></div><button data-copy="${esc(x.text)}">复制</button></div>`}).join('')}
+
+function renderMain(){ $('#main-content').innerHTML=page==='home'?homeHTML():page==='statistics'?statisticsHTML():listHTML(page);if(['dictionary','history'].includes(page))$('#list-search').oninput=e=>{mainSearch[page]=e.target.value;const q=e.target.value.trim().toLowerCase();$('#list-results').innerHTML=listResults(page,filteredItems(page,q),q)};sync()}
+function goPage(next){scrolls[page]=$('#main-content').scrollTop;closeSettings(false);closeChild(false);page=next;opened=true;closeMenu(false);renderMain();$('#main-content').scrollTop=scrolls[page]||0}
+function openHome(){goPage('home');$('#main-content').scrollTop=0;$('#status-icon').focus()}
+function openSettings(tab,trigger){if(child)return;closeMenu(false);opened=true;if(!settingsOpen)settingsReturn=trigger||document.activeElement;settingsOpen=true;if(tab)settingsPage=tab;renderSettings();sync();$('[data-settings="'+settingsPage+'"]').focus()}
+function closeSettings(focus=true){if(!settingsOpen)return;closeChild(false);settingsOpen=false;if(updateStatus==='checking'){updateSeq++;updateStatus='idle'}sync();if(focus&&settingsReturn?.isConnected)settingsReturn.focus()}
+function group(name,symbol,body){return `<section class="settings-section"><h2 class="group-title">${icon(symbol)}${name}</h2>${body}</section>`}
+function row(label,description,control){return `<div class="setting-row"><div class="row-copy">${label}${description?'<p>'+description+'</p>':''}</div><div class="row-control">${control}</div></div>`}
+
+function modelsHTML(){return `<div class="settings-head"><div><h1 class="settings-title">模型</h1><p class="settings-subtitle">语音识别和轻量改写分别配置、独立保存。</p></div><div class="model-transfer"><button data-action="import" ${busy?'disabled':''}>导入配置…</button><button data-action="export">导出配置…</button></div></div><div class="models-stack">`+['asr','llm'].map(id=>{const d=draft[id],asr=id==='asr',codes=asr?['volc.seedasr.sauc.duration','qwen3-asr-flash-realtime']:['doubao-seed-2-0-mini-260428','qwen-plus','qwen-flash'];return `<section class="settings-section"><div class="model-stage-head"><h2 class="model-stage-title">${icon(asr?'mic':'cpu')}${asr?'语音识别 · ASR':'轻量改写 · LLM'}</h2><div class="model-actions"><span id="${id}-draft">${dirty(id)?'未保存':'已保存'}</span><button data-validate="${id}">验证连接</button><button class="primary" data-save="${id}" ${dirty(id)?'':'disabled'}>保存</button></div></div><div class="model-fields-grid"><div class="model-row"><label for="${id}-model">模型</label><select id="${id}-model" class="mono" data-field="model" data-stage="${id}">${codes.map(x=>`<option ${x===d.model?'selected':''}>${x}</option>`).join('')}</select></div><div class="model-row"><label for="${id}-key">API Key</label><input id="${id}-key" type="password" value="${esc(d.key)}" data-field="key" data-stage="${id}" autocomplete="off"></div></div><details class="model-detail" data-expand="${id}" ${expanded[id]?'open':''}><summary>高级配置</summary><div class="model-row"><label for="${id}-url">服务地址</label><input id="${id}-url" class="mono" data-field="url" data-stage="${id}" value="${esc(d.url)}" autocomplete="off"></div></details><div class="form-message" id="${id}-feedback" role="status">${modelFeedback[id]}</div></section>`}).join('')+`</div>`}
+
+function inputHTML(){return `<div class="settings-head"><div><h1 class="settings-title">录音与输入</h1><p class="settings-subtitle">配置全局触发方式、输入设备与完成反馈。</p></div></div>`+group('快捷键与反馈','keyboard',row('语音输入','按一次开始，再按一次完成。',`<span class="keycap">Fn</span><button data-action="shortcut">更改</button>`)+row('<label for="sound">完成提示音</label>','文字处理完成时播放提示音。',`<input id="sound" type="checkbox" ${prefs.sound?'checked':''}>`))+group('麦克风设备','mic',row('输入设备','跟随系统默认，或选择固定设备。',`<select id="microphone" aria-label="输入设备">${microphoneOptions.map(x=>`<option ${x===microphone?'selected':''}>${x}</option>`).join('')}</select>`)+row('麦克风检测','查看当前设备的输入音量。','<button data-action="mic-test">检测麦克风</button>'))}
+
+function systemHTML(){return `<div class="settings-head"><div><h1 class="settings-title">系统</h1><p class="settings-subtitle">通用偏好、历史保留周期、系统权限与版本状态。</p></div></div>`+group('通用与历史','gear',row('<label for="appearance">主题</label>','',`<select id="appearance">${[['system','跟随系统'],['light','浅色'],['dark','深色']].map(([v,l])=>`<option value="${v}" ${v===appearance?'selected':''}>${l}</option>`).join('')}</select>`)+row('<label for="launch">登录时启动</label>','',`<input id="launch" type="checkbox" ${prefs.launch?'checked':''}>`)+row('<label for="history-retention">保留时间</label>','过期文字记录会自动清理。',`<select id="history-retention">${[1,7,30].map(n=>`<option value="${n}" ${historyRetention===n?'selected':''}>${n} 天${n===7?'（默认）':''}</option>`).join('')}</select>`)+`<p class="retention-note">已清理的文字记录不会恢复。用量统计独立保留最近 3 个月。</p>`)+group('权限与版本','info',row('麦克风','用于录制语音。','<span class="status-label"><i class="dot"></i><span>已允许</span></span><button data-action="permission">重新检查</button>')+row('辅助功能','用于快捷键与自动输入。',`<span class="status-label"><i class="dot ${missing?'missing':''}"></i><span>${missing?'未允许':'已允许'}</span></span><button data-action="permission">${missing?'打开系统设置':'重新检查'}</button>`)+row('当前版本','',`<span class="mono" id="system-version">${fullVersion}</span><button data-action="about">查看版本信息</button>`))}
+
+function aboutHTML(){const checking=updateStatus==='checking';return `<div class="settings-head"><div><h1 class="settings-title">关于</h1><p class="settings-subtitle">只读应用版本标识与更新状态。</p></div></div><div class="about-card"><div class="about-brand"><div class="about-icon">${icon('wave')}</div><div><h2>声流</h2><p class="small">用声音完成输入。</p></div></div><span class="mono" style="font-size:13px;font-weight:600">${fullVersion}</span></div><div class="version-table">${row('版本号','',`<span id="version-number" class="mono">${version}</span>`)}${row('构建号','',`<span id="build-number" class="mono">${build}</span>`)}</div><div class="update-area"><div class="update-area-top"><div><h3>版本更新</h3><p class="small">主动检查是否有可用的新版本。</p></div><div class="update-actions"><button id="check-update" data-action="check-update" ${checking?'disabled':''}>${checking?'检查中…':updateStatus==='error'?'重新检查':'检查更新…'}</button>${updateStatus==='available'?'<button data-action="release-notes">查看更新说明</button>':''}</div></div><div class="update-feedback ${updateStatus==='error'?'error':''}" id="update-feedback" role="status">${{idle:'',checking:'正在检查版本信息…',current:'当前已是最新版本。',available:'发现新版本 0.1.71 (71)。',error:'暂时无法检查更新，请稍后重试。'}[updateStatus]}</div>${updateNotes&&updateStatus==='available'?'<div class="release-note">示例更新说明：紧凑重构日常工作台与双阶段模型设置。此预览不会下载或安装应用。</div>':''}</div>`}
+
+function renderSettings(){ $('#settings-content').innerHTML=settingsPage==='models'?modelsHTML():settingsPage==='input'?inputHTML():settingsPage==='system'?systemHTML():aboutHTML();$$('[data-field]').forEach(e=>e.addEventListener(e.tagName==='SELECT'?'change':'input',()=>{const id=e.dataset.stage;draft[id][e.dataset.field]=e.value;modelFeedback[id]='';$('#'+id+'-draft').textContent=dirty(id)?'未保存':'已保存';$('[data-save="'+id+'"]').disabled=!dirty(id);$('#'+id+'-feedback').textContent=''}));$$('[data-expand]').forEach(e=>e.ontoggle=()=>expanded[e.dataset.expand]=e.open);if($('#appearance'))$('#appearance').onchange=e=>{appearance=e.target.value;document.documentElement.dataset.theme=appearance==='dark'?'dark':'light';$('#theme').textContent=appearance==='dark'?'浅色':'深色'};if($('#microphone'))$('#microphone').onchange=e=>{microphone=e.target.value;renderMain()};if($('#history-retention'))$('#history-retention').onchange=e=>{historyRetention=Number(e.target.value);const count=historyRows.length;historyRows=historyRows.filter(x=>x.date>=dayBefore(historyRetention-1));renderMain();toast(count>historyRows.length?'保留时间已更新，较早记录已清理。':'历史保留时间已更新。')};['sound','launch'].forEach(id=>{if($('#'+id))$('#'+id).onchange=e=>prefs[id]=e.target.checked});sync()}
+function saveModel(id){if(!draft[id].key.trim()||!draft[id].url.trim()){modelFeedback[id]='请填写密钥和服务地址。';$('#'+id+'-feedback').textContent=modelFeedback[id];return}saved[id]=clone(draft[id]);modelFeedback[id]='';renderSettings();toast('已保存，下一次输入生效。')}
+function checkUpdate(){if(updateStatus==='checking')return;const token=++updateSeq;updateStatus='checking';updateNotes=false;if(settingsOpen&&settingsPage==='about')renderSettings();const outcome=$('#update-outcome').value;setTimeout(()=>{if(token!==updateSeq)return;updateStatus=outcome;if(settingsOpen&&settingsPage==='about')renderSettings()},650)}
+function showChild(name,content){closeMenu(false);childReturn=document.activeElement;child=name;$('#child-dialog').innerHTML=content;$('#child-dialog').setAttribute('aria-label',name);sync();$('#child-dialog').querySelector('input,textarea,button')?.focus()}
+function closeChild(focus=true){if(!child)return;child=null;$('#child-dialog').innerHTML='';focusText=null;sync();if(focus&&childReturn?.isConnected)childReturn.focus()}
+const childActions=s=>'<div class="child-actions">'+s+'</div>',cancel='<button data-action="cancel-child">取消</button>';
+function action(a){closeMenu(false);if(['home','statistics','dictionary','history'].includes(a)){goPage(a);return}if(['models','input','system','about'].includes(a)){openSettings(a,document.activeElement);return}switch(a){case 'history-settings':openSettings('system',document.activeElement);$('#history-retention').focus();break;case 'settings':openSettings(null,document.activeElement);break;case 'close-settings':closeSettings();break;case 'check-update':openSettings('about',document.activeElement);checkUpdate();break;case 'release-notes':updateNotes=!updateNotes;renderSettings();break;case 'cancel-child':closeChild();break;case 'quick-add-word':{const input=$('#quick-word');if(!input)break;const value=input.value.trim();if(!value||words.includes(value)){toast(value?'这个词条已存在':'请输入词条');input.focus();break}words.push(value);renderMain();toast('已添加词条：'+value);break}case 'add-word':if(settingsOpen)closeSettings(false);if(page!=='dictionary')goPage('dictionary');showChild('添加词条','<h2>添加词条</h2><p>输入需要保留原样的产品名、人名或缩写。</p><input id="new-word" type="text" aria-label="新词条" placeholder="例如 VoiceInput"><div id="word-error" class="child-error" role="status"></div>'+childActions(cancel+'<button class="primary" data-action="save-word">添加</button>'));break;case 'save-word':{const value=$('#new-word').value.trim();if(!value||words.includes(value)){$('#word-error').textContent=value?'这个词条已存在。':'请输入词条。';break}words.push(value);closeChild();renderMain();break}case 'clear-search':mainSearch[page]='';renderMain();$('#list-search').focus();break;case 'copy-recent':demoClipboard=$('#recent-text')?.textContent||'';toast('已复制');note('预览仅复制到演示缓冲区，不改系统剪贴板。');break;case 'shortcut':showChild('更改快捷键','<h2>更改快捷键</h2><p>按下要使用的快捷键。按 Esc 取消。</p><input type="text" aria-label="快捷键演示" readonly value="Fn">'+childActions(cancel+'<button class="primary" data-action="cancel-child">使用 Fn</button>'));break;case 'mic-test':note('麦克风检测沿用现有交互；本预览不采集音频。');break;case 'permission':if(missing)note('正式应用会打开系统辅助功能设置，本预览未改变权限。');else toast('权限已允许');break;case 'import':if(busy)return;openSettings('models',document.activeElement);showChild('导入配置','<h2>导入配置</h2><p>导入会替换已保存的模型、API Key 和系统提示词。</p><textarea aria-label="示例配置" readonly>model-config.json\n仅展示已有导入流程，未读取真实文件。</textarea>'+childActions(cancel+'<button class="primary" data-action="import-done">替换并导入</button>'));break;case 'import-done':closeChild();toast('已导入，下一次输入生效。');note('本次为离线导入演示，没有修改真实配置。');break;case 'export':openSettings('models',document.activeElement);showChild('导出配置','<h2>导出配置</h2><p>只导出已保存的模型、API Key 和系统提示词。</p><p>文件包含明文 API Key。</p><div class="mono">model-config.json</div>'+childActions(cancel+'<button class="primary" data-action="export-done">导出文件…</button>'));break;case 'export-done':closeChild();note('正式应用接续 macOS 保存面板；预览未写入文件。');break;case 'help':showChild('声流使用说明','<h2>声流使用说明</h2><p>按 Fn 开始，再按一次完成。按 Esc 取消正在进行的输入。</p><p>点击菜单栏图标先进入主页。用设置按钮或 ⌘, 打开设置面板，关闭后返回原页面。</p>'+childActions('<button class="primary" data-action="cancel-child">好</button>'));break;case 'logs':note('正式应用在 Finder 中显示诊断日志；预览不打开真实文件。');break;case 'close-window':closeChild(false);closeSettings(false);opened=false;sync();$('#status-icon').focus();break;case 'minimize':action('close-window');note('演示窗口已最小化，再点菜单栏图标回主页。');break;case 'zoom':note('正式应用保留 macOS 原生窗口缩放；预览维持当前画布。');break;case 'quit':if(busy)showChild('退出声流确认','<h2>退出声流？</h2><p>当前输入尚未完成。退出会取消本次输入。</p>'+childActions(cancel+'<button data-action="quit-confirm">退出声流</button>'));else action('quit-confirm');break;case 'quit-confirm':busy=false;action('close-window');note('已退出演示会话。点击重置可重新体验；没有退出真实声流。');break;}}
+function menuItem(label,command,shortcut='',disabled=false,check=false){return {label,command,shortcut,disabled,check}}
+function menuContent(type){const block=!!child;switch(type){case 'status':return [menuItem('打开声流主页','home'),menuItem('显示历史记录','history'),menuItem('将词汇添加到词典','add-word'),null,menuItem('设置…','settings','⌘,',block),menuItem('选择麦克风','microphone','›',busy||block),null,menuItem('版本 '+fullVersion,'version','',true),menuItem('检查更新…','check-update','',block),menuItem('退出声流','quit','⌘Q')];case 'microphone':return microphoneOptions.map(x=>menuItem(x,'mic:'+x,'',false,x===microphone));case 'app':return [menuItem('关于声流','about','',block),menuItem('设置…','settings','⌘,',block),menuItem('选择麦克风','microphone','›',busy||block),null,menuItem('隐藏声流','close-window','⌘H'),menuItem('退出声流','quit','⌘Q')];case 'file':return [menuItem('导入配置…','import','',busy||block),menuItem('导出配置…','export','',block),null,menuItem('关闭窗口','close-window','⌘W',block)];case 'edit':{const available=focusText?.isConnected&&!focusText.readOnly;return [menuItem('撤销','edit:undo','⌘Z',!available||!editUndo.length),menuItem('重做','edit:redo','⇧⌘Z',true),null,menuItem('剪切','edit:cut','⌘X',!available||selection[0]===selection[1]),menuItem('拷贝','edit:copy','⌘C',!available||selection[0]===selection[1]),menuItem('粘贴','edit:paste','⌘V',!available||!demoClipboard),menuItem('全选','edit:select','⌘A',!available)]}case 'view':return Object.entries(titles).map(([k,v])=>menuItem(v,k,'',block,k===page&&!settingsOpen));case 'window':return [menuItem('最小化','minimize','⌘M',settingsOpen||block),menuItem('缩放','zoom','',settingsOpen||block),null,menuItem('声流','home','',false,opened)];case 'help':return [menuItem('声流使用说明','help','',block),menuItem('在 Finder 中显示诊断日志','logs','',block)];default:return []}}
+function rememberInput(){const e=document.activeElement;if(e?.matches('input[type=text],input[type=search],textarea')&&!e.readOnly){if(focusText!==e)editUndo=[];focusText=e;selection=[e.selectionStart,e.selectionEnd]}}
+function openMenu(type,trigger){closeSubmenu();rememberInput();if(menu===type){closeMenu();return}menu=type;menuTrigger=trigger;$$('.menu-trigger').forEach(e=>e.classList.toggle('active',e===trigger));$('#status-icon').setAttribute('aria-expanded',type==='status'||type==='microphone'?'true':'false');$('#popup').innerHTML=menuContent(type).map(x=>x?`<button role="menuitem" data-command="${esc(x.command)}" ${x.command==='microphone'?'aria-haspopup="menu" aria-expanded="false"':''} ${x.disabled?'disabled':''}><span class="check">${x.check?'✓':''}</span><span class="label">${x.label}</span><kbd>${x.shortcut}</kbd></button>`:'<hr role="separator">').join('');$('#popup').hidden=false;$('#popup').setAttribute('aria-label',type==='status'?'声流图标菜单':type==='microphone'?'选择麦克风':'应用菜单');const d=$('.desktop').getBoundingClientRect(),r=trigger.getBoundingClientRect(),w=$('#popup').getBoundingClientRect().width;$('#popup').style.left=Math.max(4,Math.min(r.left-d.left,d.width-w-4))+'px';$('#popup').querySelector('button:not(:disabled)')?.focus()}
+function closeMenu(focus=true){closeSubmenu();$('#popup').hidden=true;menu=null;$$('.menu-trigger').forEach(e=>e.classList.remove('active'));$('#status-icon').setAttribute('aria-expanded','false');if(focus&&menuTrigger?.isConnected)menuTrigger.focus()}
+function command(c){if(c==='microphone'){openMicSubmenu();return}closeMenu(false);if(c.startsWith('mic:')){microphone=c.slice(4);if(settingsOpen&&settingsPage==='input')renderSettings();if(page==='home')renderMain();toast('麦克风：'+microphone);return}if(c.startsWith('edit:')&&focusText?.isConnected){const operation=c.slice(5),e=focusText;e.focus();e.setSelectionRange(...selection);if(operation==='select'){e.select();selection=[0,e.value.length];return}if(operation==='copy'||operation==='cut')demoClipboard=e.value.slice(...selection);if(operation==='copy')return;const old=e.value;if(operation==='undo'&&editUndo.length)e.value=editUndo.pop();else{editUndo.push(old);e.value=old.slice(0,selection[0])+(operation==='paste'?demoClipboard:'')+old.slice(selection[1])}e.dispatchEvent(new Event('input',{bubbles:true}));selection=[e.value.length,e.value.length];return}if(c==='home'){openHome();return}action(c)}
+function reset(scene='ready'){updateSeq++;updateStatus='idle';updateNotes=false;closeMenu(false);child=null;$('#child-dialog').innerHTML='';settingsOpen=false;page='home';settingsPage='models';opened=scene!=='closed';busy=scene==='busy';missing=scene==='missing';words=scene==='empty'?[]:['VoiceInput','OpenAI','声流'];historyRetention=7;historyFilter='全部';historyRows=scene==='empty'?[]:historyFixtures();usageData=makeUsageData(scene==='empty');usageKind='llm';selectedUsageDay=usageData.length-1;mainSearch={dictionary:'',history:''};scrolls={};draft=clone(originalModels);saved=clone(originalModels);modelFeedback={asr:'',llm:''};expanded={asr:false,llm:false};microphone='跟随系统默认';prefs={sound:true,launch:true};mode='轻量改写';$('#toast').hidden=true;renderMain();$('#main-content').scrollTop=0;note('左键图标先到主页。设置按钮或 ⌘, 打开面板；关闭后回到原页面。')}
+$('#app-menus').innerHTML=[['app','声流'],['file','文件'],['edit','编辑'],['view','显示'],['window','窗口'],['help','帮助']].map(([id,label])=>`<button class="menu-trigger ${id==='app'?'app-name':''}" role="menuitem" aria-haspopup="menu" data-menu="${id}">${label}</button>`).join('');
+document.addEventListener('pointerdown',e=>{if(e.target.closest('[data-menu],#status-icon'))rememberInput();if(menu&&!e.target.closest('.popup,[data-menu],#status-icon'))closeMenu(false)});
+document.addEventListener('click',e=>{const suggest=e.target.closest('[data-suggest-word]');if(suggest){const w=suggest.dataset.suggestWord;if(!words.includes(w)){words.push(w);renderMain();toast('已添加词条：'+w)}return}const filterBtn=e.target.closest('[data-history-filter]');if(filterBtn){historyFilter=filterBtn.dataset.historyFilter;renderMain();return}const usage=e.target.closest('[data-usage-kind]');if(usage){usageKind=usage.dataset.usageKind;$('#usage-history').innerHTML=chartHTML();$('[data-usage-kind="'+usageKind+'"]').focus();return}const day=e.target.closest('[data-day]');if(day){selectUsageDay(Number(day.dataset.day));return}const m=e.target.closest('[data-menu]');if(m){openMenu(m.dataset.menu,m);return}const c=e.target.closest('[data-command]');if(c&&!c.disabled){command(c.dataset.command);return}const a=e.target.closest('[data-action]');if(a&&!a.disabled){action(a.dataset.action);return}const nav=e.target.closest('[data-page]');if(nav){goPage(nav.dataset.page);return}const tab=e.target.closest('[data-settings]');if(tab){settingsPage=tab.dataset.settings;renderSettings();$('#settings-content').scrollTop=0;return}const modeButton=e.target.closest('[data-mode]');if(modeButton){mode=modeButton.dataset.mode;renderMain();$('[data-mode="'+mode+'"]').focus();return}const save=e.target.closest('[data-save]');if(save&&!save.disabled){saveModel(save.dataset.save);return}const validate=e.target.closest('[data-validate]');if(validate){const id=validate.dataset.validate;modelFeedback[id]=draft[id].key?'连接可用。':'请填写 API Key。';$('#'+id+'-feedback').textContent=modelFeedback[id];return}const copy=e.target.closest('[data-copy]');if(copy){demoClipboard=copy.dataset.copy;toast('已复制');note('仅复制到预览缓冲区，未改变系统剪贴板。')}});
+$('#settings-trigger').onclick=e=>openSettings(null,e.currentTarget);$('#settings-close').onclick=()=>closeSettings();$('#main-status').onclick=e=>openSettings(missing?'system':null,e.currentTarget);$('#status-icon').onclick=e=>e.ctrlKey?openMenu('status',e.currentTarget):openHome();$('#status-icon').oncontextmenu=e=>{e.preventDefault();openMenu('status',e.currentTarget)};$('#close-window').onclick=()=>action('close-window');$('#minimize-window').onclick=()=>action('minimize');$('#zoom-window').onclick=()=>action('zoom');$('#scenario').onchange=e=>reset(e.target.value);$('#reset').onclick=()=>{$('#scenario').value='ready';$('#update-outcome').value='current';reset()};$('#theme').onclick=()=>{const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';$('#theme').textContent=dark?'浅色':'深色'};
+document.addEventListener('keydown',e=>{if(e.target.id==='quick-word'&&e.key==='Enter'){e.preventDefault();action('quick-add-word');return}if(e.target.matches('[data-day]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();selectUsageDay(e.key==='Home'?0:e.key==='End'?usageData.length-1:selectedUsageDay+(e.key==='ArrowRight'?1:-1),true);return}if(menu){if(e.key==='ArrowRight'&&e.target.closest('[data-command="microphone"]')){e.preventDefault();openMicSubmenu();return}if(e.key==='ArrowLeft'&&!$('#submenu').hidden){e.preventDefault();closeSubmenu(true);return}if(e.key==='Escape'){e.preventDefault();if(!$('#submenu').hidden)closeSubmenu(true);else closeMenu();return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const buttons=$$((e.target.closest('#submenu')?'#submenu':'#popup')+' button:not(:disabled)');if(!buttons.length)return;let i=buttons.indexOf(document.activeElement);i=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[i].focus();return}}if((e.metaKey||e.ctrlKey)&&e.key===','&&opened){e.preventDefault();if(!child)openSettings(null,document.activeElement);return}if(e.key==='Escape'){if(child){e.preventDefault();closeChild();return}if(settingsOpen){e.preventDefault();closeSettings();return}}if(e.key==='Enter'&&child==='添加词条'){e.preventDefault();action('save-word');return}if(e.key==='Tab'&&!menu&&(child||settingsOpen)){const root=child?$('#child-dialog'):$('#settings-dialog');const items=[...root.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,a[href]')].filter(x=>x.getClientRects().length);if(!items.length)return;const i=items.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)||!e.shiftKey&&(i===items.length-1||i<0)){e.preventDefault();items[e.shiftKey?items.length-1:0].focus()}}});
+document.addEventListener('pointerover',e=>{const item=e.target.closest('#popup [data-command]');if(item){if(item.dataset.command==='microphone')openMicSubmenu(false);else closeSubmenu()}});
+reset();
+const qp=new URLSearchParams(location.search);
+if(qp.get('theme')==='dark'){document.documentElement.dataset.theme='dark';$('#theme').textContent='浅色'}
+if(qp.get('page')&&titles[qp.get('page')])goPage(qp.get('page'));
+if(qp.get('settings')&&settingsTitles[qp.get('settings')])openSettings(qp.get('settings'));
+</script></body></html>

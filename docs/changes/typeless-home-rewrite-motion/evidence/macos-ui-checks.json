@@ -1,0 +1,56 @@
+{
+  "startedAt": "2026-10-24T15:20:04.620Z",
+  "finishedAt": "2026-10-24T15:21:24.029Z",
+  "cases": [
+    {
+      "id": "M-02-result-history",
+      "elapsedMs": 1139,
+      "raw": "嗯，明天下午三点开会，然后讨论一下产品方案。",
+      "copy": true,
+      "history": "- banner:\n  - generic: 待评审\n  - text: 声流 · macOS 原生风格\n  - paragraph: 交互稿 · 示例数据 · 不录音、不联网\n- generic \"交互稿评审工具\":\n  - tablist \"评审区域\":\n    - tab \"主页\" [selected]\n    - tab \"动效\"\n  - group \"外观\":\n    - button \"浅色\" [pressed]\n    - button \"深色\"\n  - checkbox \"减少动态\"\n  - text: 减少动态\n  - text: 播放\n  - combobox \"演示播放速度\":\n    - option \"正常\" [selected]\n    - option \"慢放 ×3\"\n- text: 示例场景\n- combobox \"示例场景\":\n  - option \"常规结果\" [selected]\n  - option \"首次使用 · 空态\"\n  - option \"长内容\"\n  - option \"需手动粘贴\"\n  - option \"改写不可用\"\n- generic: 可点击开始录音，再次点击结束。\n- tabpanel \"主页\":\n  - button \"隐藏侧栏\" [expanded]:\n  - complementary \"声流侧栏\":\n    - generic: 输入\n    - button \"主页\":\n      - text: 主页\n    - generic \"本次交互稿未展开词典页面\":\n      - text: 词典\n    - button \"历史\":\n      - text: 历史\n    - generic: 设置\n    - generic \"本次交互稿未展开模型页面\":\n      - text: 模型\n    - generic \"本次交互稿未展开录音与输入页面\":\n      - text: 录音与输入\n    - generic \"本次交互稿未展开数据与隐私页面\":\n      - text: 数据与隐私\n    - generic \"本次交互稿未展开系统页面\":\n      - text: 系统\n    - paragraph: 模型已配置\n  - region \"历史\":\n    - heading \"历史\" [active] [level=1]\n    - button \"返回主页\"\n    - paragraph: 本次演示仅包含以下固定示例。\n    - generic: 2026年10月24日 14:30\n    - paragraph: 明天下午三点开会，讨论产品方案。\n- text: 完成流程后，示例文字会出现在这里。\n- contentinfo:\n  - generic: 正常速度：收拢 220 毫秒；完成 / 取消 500 毫秒，300 毫秒图标落定，367 毫秒开始淡出。\n  - generic: 快捷键只在此预览页生效。复制仅演示反馈，不访问剪贴板。灰色侧栏条目保留原导航，本稿未展开。\n- status: 复制反馈演示，未访问真实剪贴板。"
+    },
+    {
+      "id": "M-02-empty-long",
+      "elapsedMs": 300,
+      "empty": "最近一次输入\n\n完成语音输入后，结果会显示在这里。",
+      "expanded": true
+    },
+    {
+      "id": "M-03-complete",
+      "elapsedMs": 9026,
+      "snapshot": "- banner:\n  - generic: 待评审\n  - text: 声流 · macOS 原生风格\n  - paragraph: 交互稿 · 示例数据 · 不录音、不联网\n- generic \"交互稿评审工具\":\n  - tablist \"评审区域\":\n    - tab \"主页\"\n    - tab \"动效\" [selected]\n  - group \"外观\":\n    - button \"浅色\" [pressed]\n    - button \"深色\"\n  - checkbox \"减少动态\"\n  - text: 减少动态\n  - text: 播放\n  - combobox \"演示播放速度\":\n    - option \"正常\" [selected]\n    - option \"慢放 ×3\"\n- text: 示例场景\n- combobox \"示例场景\":\n  - option \"常规结果\" [selected]\n  - option \"首次使用 · 空态\"\n  - option \"长内容\"\n  - option \"需手动粘贴\"\n  - option \"改写不可用\"\n- generic: 可点击开始录音，再次点击结束。\n- tabpanel \"动效\":\n  - banner:\n    - heading \"录音与改写反馈\" [level=1]\n    - paragraph: 观察完整流程，也可以随时取消。\n  - button \"播放完整流程\":\n    - generic: 播放完整流程\n  - button \"取消\" [disabled]\n  - button \"跳到处理中\"\n  - button \"跳到完成\"\n  - text: 演示模式\n  - combobox \"演示模式\":\n    - option \"轻量改写\" [selected]\n    - option \"原声转写\"\n  - generic: 反馈浮层\n  - generic: 点击播放，开始观察\n  - heading \"演示目标框\" [level=2]\n  - generic: 只显示固定示例\n  - textbox \"演示目标框，只读\"\n  - list \"本次演示状态时间线\":\n    - generic: 录音\n    - time: 0.0 秒\n    - generic: 正在处理\n    - time: 1.8 秒\n    - generic: 正在改写\n    - time: 2.4 秒\n    - generic: 输入完成\n    - time: 3.4 秒\n  - heading \"状态参考\" [level=2]\n  - article:\n    - heading \"录音\" [level=3]\n    - generic: 288 × 80\n    - generic: 正在听\n    - generic: 00:03\n    - generic: 明天下午三点开会，讨论产品方案。\n    - paragraph: 保留实时内容。结束后，浮层在原位置收拢。\n  - article:\n    - heading \"处理中\" [level=3]\n    - generic: 120 × 36\n    - generic: 正在改写\n    - paragraph: 只有圆盘内的短竖条运动，文字和胶囊保持稳定。\n  - article:\n    - heading \"完成\" [level=3]\n    - generic: 120 × 36\n    - generic: 输入完成\n    - paragraph: 先写入演示目标，再出现绿色勾选。反馈共 500 毫秒。\n  - article:\n    - heading \"需要留意\" [level=3]\n    - generic: 288 × 44\n    - generic: 结果已复制\n    - generic: 请手动粘贴\n    - paragraph: 复制反馈显示 2 秒。降级显示“已输入原声 / 改写不可用”。\n- contentinfo:\n  - generic: 正常速度：收拢 220 毫秒；完成 / 取消 500 毫秒，300 毫秒图标落定，367 毫秒开始淡出。\n  - generic: 快捷键只在此预览页生效。复制仅演示反馈，不访问剪贴板。灰色侧栏条目保留原导航，本稿未展开。\n- status: 示例文字已写入演示目标。输入完成。"
+    },
+    {
+      "id": "M-03-cancel",
+      "elapsedMs": 18848,
+      "snapshot": "- banner:\n  - generic: 待评审\n  - text: 声流 · macOS 原生风格\n  - paragraph: 交互稿 · 示例数据 · 不录音、不联网\n- generic \"交互稿评审工具\":\n  - tablist \"评审区域\":\n    - tab \"主页\"\n    - tab \"动效\" [selected]\n  - group \"外观\":\n    - button \"浅色\" [pressed]\n    - button \"深色\"\n  - checkbox \"减少动态\"\n  - text: 减少动态\n  - text: 播放\n  - combobox \"演示播放速度\":\n    - option \"正常\" [selected]\n    - option \"慢放 ×3\"\n- text: 示例场景\n- combobox \"示例场景\":\n  - option \"常规结果\" [selected]\n  - option \"首次使用 · 空态\"\n  - option \"长内容\"\n  - option \"需手动粘贴\"\n  - option \"改写不可用\"\n- generic: 可点击开始录音，再次点击结束。\n- tabpanel \"动效\":\n  - banner:\n    - heading \"录音与改写反馈\" [level=1]\n    - paragraph: 观察完整流程，也可以随时取消。\n  - button \"播放完整流程\":\n    - generic: 播放完整流程\n  - button \"取消\" [disabled]\n  - button \"跳到处理中\"\n  - button \"跳到完成\"\n  - text: 演示模式\n  - combobox \"演示模式\":\n    - option \"轻量改写\" [selected]\n    - option \"原声转写\"\n  - generic: 反馈浮层\n  - generic: 点击播放，开始观察\n  - heading \"演示目标框\" [level=2]\n  - generic: 只显示固定示例\n  - textbox \"演示目标框，只读\": 完成流程后，示例文字会出现在这里。\n  - list \"本次演示状态时间线\":\n    - generic: 正在处理\n    - time: 0.0 秒\n    - generic: 已取消\n    - time: 0.3 秒\n  - heading \"状态参考\" [level=2]\n  - article:\n    - heading \"录音\" [level=3]\n    - generic: 288 × 80\n    - generic: 正在听\n    - generic: 00:03\n    - generic: 明天下午三点开会，讨论产品方案。\n    - paragraph: 保留实时内容。结束后，浮层在原位置收拢。\n  - article:\n    - heading \"处理中\" [level=3]\n    - generic: 120 × 36\n    - generic: 正在改写\n    - paragraph: 只有圆盘内的短竖条运动，文字和胶囊保持稳定。\n  - article:\n    - heading \"完成\" [level=3]\n    - generic: 120 × 36\n    - generic: 输入完成\n    - paragraph: 先写入演示目标，再出现绿色勾选。反馈共 500 毫秒。\n  - article:\n    - heading \"需要留意\" [level=3]\n    - generic: 288 × 44\n    - generic: 结果已复制\n    - generic: 请手动粘贴\n    - paragraph: 复制反馈显示 2 秒。降级显示“已输入原声 / 改写不可用”。\n- contentinfo:\n  - generic: 正常速度：收拢 220 毫秒；完成 / 取消 500 毫秒，300 毫秒图标落定，367 毫秒开始淡出。\n  - generic: 快捷键只在此预览页生效。复制仅演示反馈，不访问剪贴板。灰色侧栏条目保留原导航，本稿未展开。\n- status: 演示已取消，没有写入新的文字。"
+    },
+    {
+      "id": "M-01-sidebar",
+      "collapsedSide": true,
+      "expanded": true
+    },
+    {
+      "id": "M-03-manual-M-04-reduced",
+      "elapsedMs": 701,
+      "snapshot": "- banner:\n  - generic: 待评审\n  - text: 声流 · macOS 原生风格\n  - paragraph: 交互稿 · 示例数据 · 不录音、不联网\n- generic \"交互稿评审工具\":\n  - tablist \"评审区域\":\n    - tab \"主页\"\n    - tab \"动效\" [selected]\n  - group \"外观\":\n    - button \"浅色\"\n    - button \"深色\" [pressed]\n  - checkbox \"减少动态\" [checked]\n  - text: 减少动态\n  - text: 播放\n  - combobox \"演示播放速度\":\n    - option \"正常\" [selected]\n    - option \"慢放 ×3\"\n- text: 示例场景\n- combobox \"示例场景\":\n  - option \"常规结果\"\n  - option \"首次使用 · 空态\"\n  - option \"长内容\"\n  - option \"需手动粘贴\" [selected]\n  - option \"改写不可用\"\n- generic: 演示无法直接写入时的详细反馈。\n- tabpanel \"动效\":\n  - banner:\n    - heading \"录音与改写反馈\" [level=1]\n    - paragraph: 观察完整流程，也可以随时取消。\n  - button \"播放完整流程\":\n    - generic: 播放完整流程\n  - button \"取消\" [disabled]\n  - button \"跳到处理中\"\n  - button \"跳到完成\" [active]\n  - text: 演示模式\n  - combobox \"演示模式\":\n    - option \"轻量改写\" [selected]\n    - option \"原声转写\"\n  - generic: 反馈浮层\n  - generic: 结果已复制\n  - generic: 请手动粘贴\n  - heading \"演示目标框\" [level=2]\n  - generic: 只显示固定示例\n  - textbox \"演示目标框，只读\": 完成流程后，示例文字会出现在这里。\n  - list \"本次演示状态时间线\":\n    - generic: 请手动粘贴\n    - time: 0.0 秒\n  - heading \"状态参考\" [level=2]\n  - article:\n    - heading \"录音\" [level=3]\n    - generic: 288 × 80\n    - generic: 正在听\n    - generic: 00:03\n    - generic: 明天下午三点开会，讨论产品方案。\n    - paragraph: 保留实时内容。结束后，浮层在原位置收拢。\n  - article:\n    - heading \"处理中\" [level=3]\n    - generic: 120 × 36\n    - generic: 正在改写\n    - paragraph: 只有圆盘内的短竖条运动，文字和胶囊保持稳定。\n  - article:\n    - heading \"完成\" [level=3]\n    - generic: 120 × 36\n    - generic: 输入完成\n    - paragraph: 先写入演示目标，再出现绿色勾选。反馈共 500 毫秒。\n  - article:\n    - heading \"需要留意\" [level=3]\n    - generic: 288 × 44\n    - generic: 结果已复制\n    - generic: 请手动粘贴\n    - paragraph: 复制反馈显示 2 秒。降级显示“已输入原声 / 改写不可用”。\n- contentinfo:\n  - generic: 减少动态：图标和文字保持静止，完成 / 取消仍显示 500 毫秒。\n  - generic: 快捷键只在此预览页生效。复制仅演示反馈，不访问剪贴板。灰色侧栏条目保留原导航，本稿未展开。\n- status: 复制反馈演示，未访问真实剪贴板。请手动粘贴。"
+    },
+    {
+      "id": "M-05",
+      "minimum": {
+        "scrollWidth": 1036,
+        "viewport": 1036,
+        "windowWidth": 980
+      },
+      "narrow": {
+        "scrollWidth": 360,
+        "viewport": 360,
+        "windowWidth": 336
+      }
+    },
+    {
+      "id": "M-01-style",
+      "result": "Compared current installed settings screenshot and current HomeView source to rendered revised home; spacing, sidebar order, native-style controls and compact card retained."
+    }
+  ]
+}

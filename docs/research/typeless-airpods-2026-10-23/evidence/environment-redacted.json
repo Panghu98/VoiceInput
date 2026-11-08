@@ -1,0 +1,26 @@
+{
+  "captured_at": "2026-10-24T00:07:24.070710+08:00",
+  "host": "Mac mini",
+  "typeless": "2.8.3 (2.8.3.132)",
+  "voiceinput": "0.1.57 (57)",
+  "shortcut": "Command + =",
+  "shortcut_mode": "toggle",
+  "system_input": {
+    "type": "AirPods Bluetooth",
+    "sample_rate": 24000,
+    "channels": 1
+  },
+  "system_output": {
+    "type": "AirPods Bluetooth",
+    "sample_rate": 48000,
+    "channels": 2
+  },
+  "built_in_microphone_present": false,
+  "typeless_settings": {
+    "dynamicMicrophoneDegradationEnabled": true,
+    "preferredBuiltInMicId": null,
+    "selectedMicrophoneDevice": null
+  },
+  "voiceinput_microphone_selection": "system default",
+  "runtime_device_selection_observed_during_typeless_recording": false
+}

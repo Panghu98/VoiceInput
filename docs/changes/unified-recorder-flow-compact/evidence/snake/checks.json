@@ -1,0 +1,229 @@
+{
+  "date": "2026-11-01",
+  "environment": "Hidden in-app browser; local standalone wrapper; CSS pixels",
+  "checks": [
+    {
+      "board": [
+        58,
+        22
+      ],
+      "case": "initial",
+      "food": "9,3",
+      "head": "4,2",
+      "length": "6",
+      "pieces": [
+        {
+          "opacity": "1",
+          "transform": "matrix(1, 0, 0, 1, 24, 12)"
+        },
+        {
+          "opacity": "0.925",
+          "transform": "matrix(1, 0, 0, 1, 18, 12)"
+        },
+        {
+          "opacity": "0.85",
+          "transform": "matrix(1, 0, 0, 1, 12, 12)"
+        },
+        {
+          "opacity": "0.775",
+          "transform": "matrix(1, 0, 0, 1, 6, 12)"
+        },
+        {
+          "opacity": "0.7",
+          "transform": "matrix(1, 0, 0, 1, 6, 6)"
+        },
+        {
+          "opacity": "0.625",
+          "transform": "matrix(1, 0, 0, 1, 12, 6)"
+        },
+        {
+          "opacity": "0",
+          "transform": "matrix(1, 0, 0, 1, 18, 6)"
+        },
+        {
+          "opacity": "0",
+          "transform": "matrix(1, 0, 0, 1, 24, 6)"
+        },
+        {
+          "opacity": "0",
+          "transform": "matrix(1, 0, 0, 1, 30, 6)"
+        }
+      ],
+      "position": [
+        292,
+        108
+      ],
+      "size": [
+        120,
+        36
+      ],
+      "step": "0"
+    },
+    {
+      "adjacent": true,
+      "case": "first-food-growth",
+      "distinct": true,
+      "eaten": "1",
+      "food": "0,2",
+      "head": "6,3",
+      "length": "7",
+      "parts": [
+        [
+          36,
+          18
+        ],
+        [
+          42,
+          18
+        ],
+        [
+          48,
+          18
+        ],
+        [
+          54,
+          18
+        ],
+        [
+          54,
+          12
+        ],
+        [
+          48,
+          12
+        ],
+        [
+          42,
+          12
+        ]
+      ],
+      "running": "false",
+      "step": "9",
+      "withinBoard": true
+    },
+    {
+      "case": "growth-cap",
+      "eaten": "3",
+      "food": "1,1",
+      "head": "8,1",
+      "length": "9",
+      "running": "false",
+      "step": "29"
+    },
+    {
+      "adjacent": true,
+      "case": "loop-after-full-lap",
+      "distinct": true,
+      "eaten": "5",
+      "length": "9",
+      "running": "false",
+      "step": "47",
+      "withinBoard": true
+    },
+    {
+      "case": "pause-preserved",
+      "head": "8,3",
+      "running": "false",
+      "step": "47",
+      "time": "5638",
+      "transform": "matrix(1, 0, 0, 1, 48, 18)"
+    },
+    {
+      "case": "natural-finish",
+      "phase": "hidden",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "snakeVisibility": "hidden",
+      "time": "5100"
+    },
+    {
+      "case": "cancel-button",
+      "phase": "hidden",
+      "result": "尚未输入文字",
+      "running": "false"
+    },
+    {
+      "case": "cancel-escape",
+      "phase": "hidden",
+      "result": "尚未输入文字",
+      "running": "false"
+    },
+    {
+      "case": "green-check-first",
+      "check": "0.787",
+      "circle": "0.000",
+      "result": "明天下午三点开会。",
+      "time": "71"
+    },
+    {
+      "case": "green-circle-after",
+      "check": "1.000",
+      "circle": "0.049",
+      "time": "96"
+    },
+    {
+      "case": "completion-held",
+      "check": "1.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "1.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "position": [
+        292,
+        108
+      ],
+      "size": [
+        120,
+        36
+      ]
+    },
+    {
+      "case": "reduced-motion-before",
+      "reduced": "true",
+      "running": "true",
+      "step": "3",
+      "time": "696",
+      "transform": "matrix(1, 0, 0, 1, 42, 12)"
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "ink": "rgb(242, 242, 244)",
+      "scrollWidth": 288,
+      "size": [
+        120,
+        36
+      ],
+      "viewport": 288
+    },
+    {
+      "case": "reduced-motion-after",
+      "reduced": "true",
+      "running": "true",
+      "step": "3",
+      "time": "19803",
+      "transform": "matrix(1, 0, 0, 1, 42, 12)"
+    },
+    {
+      "case": "reduced-success",
+      "check": "1.000",
+      "checkColor": "rgb(109, 221, 145)",
+      "circle": "1.000",
+      "circleColor": "rgb(109, 221, 145)",
+      "result": "明天下午三点开会。"
+    },
+    {
+      "case": "cancelled-static",
+      "color": "rgb(255, 141, 148)",
+      "result": "尚未输入文字",
+      "size": [
+        120,
+        36
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "limitations": [
+    "系统 prefers-reduced-motion 自动跟随沿用前轮待验收状态；本轮验证页面内开关。",
+    "getAnimations 不由浏览器只读检查接口提供；改用实际坐标、连续性和暂停前后位置检查。"
+  ]
+}

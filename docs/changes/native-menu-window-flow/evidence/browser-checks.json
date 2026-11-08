@@ -1,0 +1,208 @@
+{
+  "timestamp": "2026-11-03T15:52:02.347Z",
+  "scope": "background browser prototype; no native UI or external API execution",
+  "checks": [
+    {
+      "id": "MENU-01",
+      "elapsedMs": 555,
+      "result": {
+        "appMenusVisible": true,
+        "page": "主页",
+        "review": "主窗口已打开 · 主页 · 1 个主窗口",
+        "visible": true,
+        "windows": 1
+      }
+    },
+    {
+      "id": "MENU-02",
+      "elapsedMs": 1629,
+      "result": {
+        "closedMenuState": {
+          "hidden": true,
+          "iconVisible": true,
+          "review": "窗口已关闭 · 最近页面：系统"
+        },
+        "restoredPage": "系统",
+        "settingsPage": "系统"
+      }
+    },
+    {
+      "id": "MENU-03",
+      "elapsedMs": 1347,
+      "result": {
+        "minimizedState": "窗口已最小化 · 最近页面：系统",
+        "hiddenState": "窗口已关闭 · 最近页面：系统",
+        "finalRestore": {
+          "menus": true,
+          "page": "系统",
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "MENU-04",
+      "elapsedMs": 2050,
+      "result": {
+        "rightMenu": "打开声流\n设置…\n快捷键：Fn\n退出声流",
+        "menuDismissed": {
+          "focus": "status-icon",
+          "hidden": true,
+          "page": "系统"
+        },
+        "menus": {
+          "file": "导入配置…\n导出配置…\n关闭窗口\n⌘W",
+          "edit": "撤销\n⌘Z\n重做\n⇧⌘Z\n剪切\n⌘X\n拷贝\n⌘C\n粘贴\n⌘V\n全选\n⌘A",
+          "view": "主页\n词典\n历史\n模型\n录音与输入\n✓\n系统\n隐藏侧栏\n⌃⌘S",
+          "window": "最小化\n⌘M\n缩放\n将所有窗口置于前面\n✓\n声流",
+          "help": "声流使用说明\n在 Finder 中显示诊断日志"
+        }
+      }
+    },
+    {
+      "id": "MENU-05",
+      "elapsedMs": 1440,
+      "result": {
+        "busyCommands": {
+          "exportDisabled": false,
+          "importDisabled": true,
+          "processingVisible": true,
+          "review": "主窗口已打开 · 主页 · 1 个主窗口 · 改写仍在进行"
+        },
+        "quitDialog": "退出声流？\n\n当前输入尚未完成。退出会取消本次输入。\n\n取消\n退出声流",
+        "afterCancel": {
+          "dialogHidden": true,
+          "processingVisible": true,
+          "windowVisible": true
+        }
+      }
+    },
+    {
+      "id": "MENU-06",
+      "elapsedMs": 1091,
+      "result": {
+        "captureSettingsDisabled": true,
+        "retainedCapture": true,
+        "captureClosed": true
+      }
+    },
+    {
+      "id": "MENU-07",
+      "elapsedMs": 4311,
+      "result": {
+        "cutDOM": "",
+        "pasteDOM": "FlowTerm",
+        "undoDOM": "",
+        "redoDOM": "FlowTerm",
+        "disabledCommands": true,
+        "clipboard": "prototype memory only"
+      }
+    },
+    {
+      "id": "MENU-08",
+      "elapsedMs": 1899,
+      "result": {
+        "importState": "导入配置\n\n导入将替换已保存的模型、API Key 和系统提示词。\n\n本稿演示已有导入流程，不读取文件。\n\n取消\n替换并导入",
+        "exportState": "导出配置\n\n只导出已保存的模型、API Key 和系统提示词。\n\n文件包含明文 API Key。\nmodel-config.json\n取消\n导出文件…",
+        "exportName": "model-config.json",
+        "modelsIntact": "模型\n语音识别 ASR\n模型\n豆包流式语音识别模型 2.0 · 小时版\nvolc.seedasr.sauc.duration\nAPI Key\n••••••••••••••••\n已保存\n验证连接\n保存\n轻量改写 LLM\n模型\n豆包 Seed 2.0 Mini\ndoubao-seed-2-0-mini-260428\nAPI Key\n••••••••••••••••\n已保存\n验证连接\n保存"
+      }
+    },
+    {
+      "id": "MENU-09-keyboard",
+      "elapsedMs": 2221,
+      "result": {
+        "nextMenuItem": "导出配置…",
+        "afterMenuEscape": {
+          "focus": "file",
+          "hidden": true
+        },
+        "focusCycle": {
+          "focus": "word-input"
+        },
+        "readonlyEditDisabled": true
+      }
+    },
+    {
+      "id": "MENU-10",
+      "elapsedMs": 296,
+      "result": {
+        "compatibilityURLFields": 0,
+        "dotColor": "rgb(230, 71, 71)",
+        "page": "系统",
+        "reason": "辅助功能尚未允许，无法自动输入",
+        "status": "未配置",
+        "textColor": "rgb(115, 115, 120)"
+      }
+    },
+    {
+      "id": "MENU-09-layout",
+      "elapsedMs": 1702,
+      "result": {
+        "layoutMenu980": {
+          "page": "系统",
+          "viewport": [
+            980,
+            752
+          ],
+          "width": 980
+        },
+        "layoutMenu320": {
+          "popupLeft": 49.4453125,
+          "popupRight": 289.4453125,
+          "sideVisibility": "hidden",
+          "viewport": [
+            320,
+            740
+          ],
+          "width": 320
+        }
+      }
+    },
+    {
+      "id": "MENU-04-closed",
+      "elapsedMs": 554,
+      "result": {
+        "closedRight": {
+          "appMenusHidden": true,
+          "menuVisible": true,
+          "windowHidden": true
+        },
+        "initialSettingsPage": "模型"
+      }
+    },
+    {
+      "id": "MENU-06-restore",
+      "elapsedMs": 1350,
+      "result": {
+        "hiddenDraftStatus": "窗口已隐藏 · 最近页面：词典",
+        "preservedDraft": {
+          "dialogVisible": true,
+          "page": "词典",
+          "value": "保留这份草稿",
+          "windowCount": 1
+        }
+      }
+    },
+    {
+      "id": "MENU-05-confirm",
+      "elapsedMs": 274,
+      "result": {
+        "iconHidden": true,
+        "processingHidden": true,
+        "review": "已退出演示应用",
+        "windowHidden": true
+      }
+    }
+  ],
+  "errors": [],
+  "finalState": {
+    "menu": "导入配置…导出配置…关闭窗口⌘W",
+    "page": "系统",
+    "scenario": "open",
+    "viewport": [
+      1280,
+      720
+    ],
+    "visibleWindows": 1
+  }
+}

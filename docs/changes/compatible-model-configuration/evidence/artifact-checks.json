@@ -1,0 +1,46 @@
+{
+  "images": [
+    {
+      "file": "evidence/01-default-light.jpg",
+      "exit": 0,
+      "size": [
+        "  pixelWidth: 1280",
+        "  pixelHeight: 720"
+      ]
+    },
+    {
+      "file": "evidence/06-custom-llm.jpg",
+      "exit": 0,
+      "size": [
+        "  pixelWidth: 1280",
+        "  pixelHeight: 720"
+      ]
+    },
+    {
+      "file": "evidence/03-asr-file.jpg",
+      "exit": 0,
+      "size": [
+        "  pixelWidth: 1280",
+        "  pixelHeight: 720"
+      ]
+    },
+    {
+      "file": "evidence/04-dark-missing.jpg",
+      "exit": 0,
+      "size": [
+        "  pixelWidth: 1280",
+        "  pixelHeight: 720"
+      ]
+    },
+    {
+      "file": "evidence/05-narrow-dark.jpg",
+      "exit": 0,
+      "size": [
+        "  pixelWidth: 320",
+        "  pixelHeight: 1090"
+      ]
+    }
+  ],
+  "no_external_assets_or_API_calls": true,
+  "screenshot_format": "JPEG"
+}

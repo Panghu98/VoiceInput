@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-11-03T16:32:24.158Z",
+  "cases": [
+    {
+      "case": "SPLIT-01/02 initial",
+      "ms": 697
+    },
+    {
+      "case": "SPLIT-01/02",
+      "ms": 921
+    },
+    {
+      "case": "SPLIT-03",
+      "ms": 1639
+    },
+    {
+      "case": "SPLIT-04 system/about",
+      "ms": 300
+    },
+    {
+      "case": "SPLIT-05",
+      "ms": 42832
+    },
+    {
+      "case": "SPLIT-06",
+      "ms": 10600
+    },
+    {
+      "case": "SPLIT-07",
+      "ms": 342
+    },
+    {
+      "case": "SPLIT-08",
+      "ms": 1377
+    },
+    {
+      "case": "SPLIT-09",
+      "ms": 14794
+    },
+    {
+      "case": "SPLIT-07 checkbox followup",
+      "ms": 2167
+    },
+    {
+      "case": "SPLIT-01/08 closed window/history followup",
+      "ms": 1432
+    }
+  ],
+  "final": {
+    "dotColor": "rgb(80, 146, 89)",
+    "mainNav": [
+      "主页",
+      "词典",
+      "历史"
+    ],
+    "overflow": false,
+    "settingsHidden": true,
+    "statusColor": "rgb(111, 112, 116)",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    },
+    "windows": 1
+  },
+  "totalWallMs": 381177,
+  "consoleErrors": []
+}

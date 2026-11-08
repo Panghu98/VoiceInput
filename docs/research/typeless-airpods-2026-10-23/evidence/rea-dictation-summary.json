@@ -1,0 +1,90 @@
+{
+  "evidence_id": "ev_3d283918def96ea56c3901220ad7ffd74a3b8469ab9f8ff2d0d5df638ecfbb80",
+  "operation": "analyze_javascript_application",
+  "authority": "shipped-artifact",
+  "confidence": "derived",
+  "limitations": [
+    "Artifact integrity metadata contradicts observed bytes at node_modules/better-sqlite3/build/Release/better_sqlite3.node; the observed bytes are untrusted.",
+    "Artifact integrity metadata contradicts observed bytes at node_modules/koffi/build/koffi/darwin_arm64/koffi.node; the observed bytes are untrusted.",
+    "Caller-selected source analysis leaves 10494 inventoried files outside analysis scope. Inventory identity covers the complete artifact; relationships through unselected sources remain unknown.",
+    "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+    "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+    "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+    "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+    "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+    "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+  ],
+  "environment": null,
+  "root_artifact_sha256": "cec2ab389224e3e3fd018c6f7c5f3ea978ec6ddb18c21ae07cba0e4ea3db0236",
+  "source_selection": {
+    "requested_paths": [
+      "package.json",
+      "dist/renderer/floating-bar.html",
+      "dist/renderer/static/js/juYOhWy9.mjs",
+      "dist/renderer/static/js/BUWw_RCU.mjs"
+    ],
+    "unselected_files": 10494
+  },
+  "statistics": {
+    "relevant_files": 10498,
+    "nested_asar_containers": 0,
+    "text_bytes_read": 243656,
+    "invalid_utf8_files": 0,
+    "parsed_javascript_files": 2,
+    "skipped_javascript_files": 0,
+    "visited_ast_nodes": 40971,
+    "findings": 162,
+    "modules": 0,
+    "parse_failures": 0
+  },
+  "integrity_contradictions": [
+    {
+      "contradiction_id": "ic_c71cf65f62f72a3db2346f31b91182ffa2ab1f7ccdeb0e5c80c98033b36d4b50",
+      "occurrence_id": "occ_65f32a2ab7c931283d94f3ae4ab9eed1b9192c0f4946f10deb0c67a3cf6dbb4e",
+      "parent_artifact_id": "art_ed15a7a978e7ef71ca7102fd2964348ae6aa166788dac6f421a77a36dec82413",
+      "logical_path": "node_modules/better-sqlite3/build/Release/better_sqlite3.node",
+      "declared_sha256": "4c79e15889405bf635a16889b1f1c6945b4b2b65502919c8788ccc654c402bdd",
+      "observed_sha256": "88f4a7052ef36a3349e4323e61d6b6c618872e92d0a59f1cb015abd5c83b68a7",
+      "entry_kind": "file",
+      "unpacked": true,
+      "trust": "observed-untrusted",
+      "provenance": "container-integrity-metadata-versus-observed-bytes",
+      "limitations": [
+        "Observed bytes contradict declared integrity metadata and cannot support equivalence."
+      ]
+    },
+    {
+      "contradiction_id": "ic_2f2f5c099526fe9594ac42b3d49895f2c25010ab12042f74d7b656b8a2aaeb15",
+      "occurrence_id": "occ_780911073d72286184a2fa75d877ac8699c0d32bd0029333f22efc8ae04a2ee0",
+      "parent_artifact_id": "art_6c69a60228d4c46c8aa744d37d18213592bb4543df1920d0950b3dbdaf7fb557",
+      "logical_path": "node_modules/koffi/build/koffi/darwin_arm64/koffi.node",
+      "declared_sha256": "5026553cce305549fa7d4c03079dbc8f6e5179aab9e3ba9dfde9eeaaa96fb1ec",
+      "observed_sha256": "9a47db7571084c5bb5364a60baabdda31bd8eaa2ac98decc6ed760e1d544f3e2",
+      "entry_kind": "file",
+      "unpacked": true,
+      "trust": "observed-untrusted",
+      "provenance": "container-integrity-metadata-versus-observed-bytes",
+      "limitations": [
+        "Observed bytes contradict declared integrity metadata and cannot support equivalence."
+      ]
+    }
+  ],
+  "semantic_coverage": {
+    "status": "partial",
+    "truncated": true,
+    "limits": [
+      {
+        "name": "semantic_graph_file_node_ceiling",
+        "value": 20000,
+        "unit": "items"
+      },
+      {
+        "name": "semantic_graph_node_ceiling",
+        "value": 100000,
+        "unit": "items"
+      }
+    ]
+  },
+  "raw_evidence_path": "/tmp/typeless-rea-20261023/rea-dictation-evidence.json",
+  "raw_evidence_sha256": "de71232beae2013413e89990588670df371d5702b3fe0f36a76bd9f015417788"
+}

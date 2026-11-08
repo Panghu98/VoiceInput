@@ -1,0 +1,37 @@
+sequenceDiagram
+        autonumber
+        actor U as 用户 / 蓝色按键
+        participant S as StickS3
+        participant M as Mac · VoiceInput
+        participant A as 识别与改写
+        U->>S: 按住
+        alt 已连接待机
+          S->>S: 恢复采音，建立新会话
+        else 深睡眠
+          S->>S: GPIO11 唤醒，检查仍按住
+          S->>S: 启动采音缓存，同时重连
+          opt 超时或缓存不足
+            S-->>U: 提示失败，取消本次会话
+            S->>S: 停采音，待松手后休眠
+          end
+        end
+        opt 会话有效且连接就绪
+          S->>M: START，再发送有序音频帧
+          M->>A: 流式送入音频，未就绪则缓冲
+          U->>S: 松开
+          S->>S: 停采音，取出最后音频
+          S->>M: 尾帧 + END（最后序号）
+          opt 缺帧或 ACK 超时
+            S->>M: 限时补发 / 重试
+          end
+          alt Mac 完整接收，设备收到 ACK
+            M-->>S: ACK（同会话只处理一次）
+            S->>S: 关闭外设，进入所选待机
+            M->>A: 送完尾帧，请求最终结果
+            A-->>M: 识别与改写结果
+            M-->>U: 插入文字；失败则提示并保留结果
+          else 仍未收到完整交付确认
+            S-->>U: 提示未确认送达，不自动重录
+            S->>S: 结束重试，进入待机
+          end
+        end

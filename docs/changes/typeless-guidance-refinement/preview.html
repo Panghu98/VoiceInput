@@ -1,0 +1,324 @@
+<div id="voice-guidance-preview" aria-label="声流交互稿">
+  <div class="review-strip">
+    <span>交互稿</span>
+    <label>场景 <select id="vg-scene" class="cursor-interaction"><option value="new">首次使用</option><option value="existing">已配置用户</option><option value="unconfigured">模型未配置</option><option value="revoked">完成后撤销麦克风权限</option></select></label>
+    <button class="control cursor-interaction" data-action="reopen-preview">模拟再次打开</button>
+    <span class="review-note">配置、授权和数据均为模拟 · 不录音</span>
+    <div id="vg-permission-simulation" class="permission-simulation" hidden><span id="vg-permission-simulation-label">模拟系统授权结果</span><button class="control cursor-interaction" data-action="permission-allow">允许</button><button class="control cursor-interaction" data-action="permission-deny">不允许</button></div>
+  </div>
+  <div class="mac-window">
+    <div id="vg-welcome-chrome" class="window-controls welcome-chrome" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+    <aside class="sidebar" aria-label="声流导航">
+      <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span><i data-lucide="panel-left"></i></div>
+      <div class="side-group">输入</div>
+      <button class="side-item selected cursor-interaction" data-nav="home"><i data-lucide="house" aria-hidden="true"></i>主页</button>
+      <button class="side-item" disabled><i data-lucide="book-open" aria-hidden="true"></i>词典</button>
+      <button class="side-item cursor-interaction" data-nav="history"><i data-lucide="history" aria-hidden="true"></i>历史</button>
+      <div class="side-group second">设置</div>
+      <button class="side-item cursor-interaction" data-nav="model"><i data-lucide="cpu" aria-hidden="true"></i>模型</button>
+      <button class="side-item cursor-interaction" data-nav="audio"><i data-lucide="audio-lines" aria-hidden="true"></i>录音与输入</button>
+      <button class="side-item" disabled><i data-lucide="hand" aria-hidden="true"></i>数据与隐私</button>
+      <button class="side-item cursor-interaction" data-nav="system"><i data-lucide="settings" aria-hidden="true"></i>系统</button>
+      <div class="side-bottom"><button id="vg-side-status" class="status-entry cursor-interaction" data-action="status-settings"><span class="status-light" aria-hidden="true"></span><span id="vg-status-label">已配置</span><i data-lucide="chevron-right" aria-hidden="true"></i></button></div>
+    </aside>
+    <main id="vg-content"></main>
+  </div>
+  <section id="vg-stage" class="practice-stage" aria-label="外部输入流程示意" hidden>
+    <div class="stage-heading"><span>目标应用 · 预览用输入框</span><span>请用下方按钮模拟快捷键</span></div>
+    <div class="target-app">
+      <div class="target-toolbar"><i data-lucide="file-text" aria-hidden="true"></i><strong>会议记录</strong><span>示例文档</span></div>
+      <div id="vg-target" class="target-text" role="textbox" aria-label="模拟目标输入框" aria-readonly="true"><span class="placeholder">文字会输入到这里。</span><span class="caret" aria-hidden="true"></span></div>
+    </div>
+    <div class="simulation-controls">
+      <button id="vg-trigger" class="control primary cursor-interaction">模拟按下 ⌘ =</button>
+      <button id="vg-cancel" class="control cursor-interaction" hidden>取消本次演示</button>
+      <label>结果 <select id="vg-outcome" class="cursor-interaction"><option value="success">自动输入成功</option><option value="paste">已复制，待粘贴</option><option value="silence">未检测到声音</option><option value="model-error">识别连接失败</option><option value="fallback">改写失败，输入原声</option></select></label>
+    </div>
+    <div id="vg-simulation-status" class="simulation-status" aria-live="polite">示例不会触发系统快捷键或修改剪贴板。</div>
+  </section>
+  <div id="vg-live" class="sr-status" aria-live="polite"></div>
+</div>
+<style>
+#voice-guidance-preview { --vg-bg:light-dark(#fff,#232325); --vg-sidebar:light-dark(#f0f0f1,#2b2b2e); --vg-soft:light-dark(#f6f6f7,#303033); --vg-text:light-dark(#262629,#efeff2); --vg-muted:light-dark(#68686e,#b0b0b8); --vg-line:light-dark(#dedee2,#48484d); --vg-select:light-dark(#dedee1,#48484e); --vg-blue:light-dark(#0068dd,#348dff); --vg-green:light-dark(#238a45,#49b56b); --vg-orange:light-dark(#9a6000,#f2b34d); --vg-red:light-dark(#c63032,#ff696b); color:var(--vg-text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif; color-scheme:light dark; width:100%; }
+#voice-guidance-preview * { box-sizing:border-box; }
+#voice-guidance-preview [hidden] { display:none !important; }
+#voice-guidance-preview button,#voice-guidance-preview select { font:inherit; color:inherit; }
+#voice-guidance-preview button { touch-action:manipulation; }
+#voice-guidance-preview button:disabled { opacity:.48; }
+#voice-guidance-preview .review-strip { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:4px 100px 12px 0; font-size:12px; color:var(--vg-muted); }
+#voice-guidance-preview .review-strip>span:first-child { color:var(--vg-text); font-weight:600; }
+#voice-guidance-preview select { max-width:100%; padding:4px 7px; border:1px solid var(--vg-line); border-radius:6px; background:var(--vg-bg); }
+#voice-guidance-preview .review-note { margin-left:auto; }
+#voice-guidance-preview .permission-simulation { display:flex; align-items:center; flex-wrap:wrap; gap:10px; flex-basis:100%; padding-top:4px; }
+#voice-guidance-preview .mac-window { display:grid; grid-template-columns:225px minmax(0,1fr); background:var(--vg-bg); border:1px solid var(--vg-line); border-radius:13px; min-height:690px; }
+#voice-guidance-preview .mac-window.welcoming { display:block; }
+#voice-guidance-preview .mac-window.welcoming main { padding-top:12px; }
+#voice-guidance-preview .welcome-chrome { height:48px; padding:0 20px; }
+#voice-guidance-preview .welcome-body { max-width:560px; margin:0 auto; padding:8px 0 12px; }
+#voice-guidance-preview .welcome-heading { text-align:center; margin-bottom:30px; }
+#voice-guidance-preview .welcome-heading>svg { display:block; width:38px; height:38px; color:var(--vg-blue); margin:0 auto 14px; }
+#voice-guidance-preview .welcome-heading p { margin:10px auto 0; max-width:390px; }
+#voice-guidance-preview .welcome-footer { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:12px; padding-top:4px; }
+#voice-guidance-preview .welcome-footer .text-control { margin-right:auto; }
+#voice-guidance-preview .welcome-note { text-align:center; margin-top:16px; }
+#voice-guidance-preview .permission-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+#voice-guidance-preview .setup-row>.permission-actions { flex:0 0 auto; min-width:0; }
+#voice-guidance-preview .sidebar { border-radius:12px 0 0 12px; background:var(--vg-sidebar); padding:0 12px 18px; border-right:1px solid var(--vg-line); display:flex; flex-direction:column; }
+#voice-guidance-preview .window-controls { height:66px; display:flex; align-items:center; gap:8px; padding:0 8px; }
+#voice-guidance-preview .window-controls span { width:12px; height:12px; border-radius:50%; background:#ff5f57; border:1px solid #df4c45; }
+#voice-guidance-preview .window-controls span:nth-child(2) { background:#ffbd2e; border-color:#dfa324; }
+#voice-guidance-preview .window-controls span:nth-child(3) { background:#28c840; border-color:#20ad35; }
+#voice-guidance-preview .window-controls svg { margin-left:auto; width:19px; height:19px; color:var(--vg-muted); }
+#voice-guidance-preview .side-group { font-size:12px; font-weight:600; padding:8px 10px 5px; color:var(--vg-muted); }
+#voice-guidance-preview .side-group.second { padding-top:24px; }
+#voice-guidance-preview .side-item { display:flex; align-items:center; gap:10px; min-height:37px; padding:7px 10px; border:0; border-radius:6px; background:transparent; text-align:left; white-space:nowrap; }
+#voice-guidance-preview .side-item svg { width:19px; height:19px; }
+#voice-guidance-preview .side-item.selected { background:var(--vg-select); }
+#voice-guidance-preview .side-item:disabled { opacity:.6; }
+#voice-guidance-preview .side-bottom { margin-top:auto; padding:35px 2px 0; color:var(--vg-muted); font-size:12px; }
+#voice-guidance-preview .status-entry { display:flex; align-items:center; gap:8px; width:100%; min-height:34px; padding:7px 8px; border:0; border-radius:6px; background:transparent; text-align:left; }
+#voice-guidance-preview .status-entry:hover { background:var(--vg-select); }
+#voice-guidance-preview .status-entry[data-tone="error"] { color:var(--vg-red); }
+#voice-guidance-preview .status-entry[data-tone="warning"] { color:var(--vg-orange); }
+#voice-guidance-preview .status-light { width:8px; height:8px; border-radius:50%; background:currentColor; flex-shrink:0; }
+#voice-guidance-preview .status-entry svg { width:13px; height:13px; flex-shrink:0; margin-left:auto; }
+#voice-guidance-preview main { padding:28px 28px 32px; min-width:0; }
+#voice-guidance-preview .page-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:24px; }
+#voice-guidance-preview h1 { font-size:24px; font-weight:600; line-height:1.3; margin:0; letter-spacing:0; }
+#voice-guidance-preview h2 { font-size:16px; font-weight:600; line-height:1.4; margin:0 0 12px; }
+#voice-guidance-preview h3 { font-size:14px; font-weight:600; line-height:1.5; margin:0; }
+#voice-guidance-preview p { margin:5px 0 0; }
+#voice-guidance-preview .muted { color:var(--vg-muted); font-size:13px; }
+#voice-guidance-preview .control { padding:4px 12px; min-height:29px; border:1px solid var(--vg-line); border-radius:6px; background:var(--vg-bg); white-space:normal; }
+#voice-guidance-preview .control.primary { border-color:var(--vg-blue); background:var(--vg-blue); color:#fff; }
+#voice-guidance-preview .control:active:not(:disabled) { filter:brightness(.92); }
+#voice-guidance-preview .text-control { border:0; background:transparent; color:var(--vg-blue); padding:3px 0; font-size:13px; }
+#voice-guidance-preview .text-control:active { opacity:.7; }
+#voice-guidance-preview .stats { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--vg-line); border-radius:10px; padding:16px 0; margin-bottom:24px; }
+#voice-guidance-preview .stat { padding:0 16px; }
+#voice-guidance-preview .stat+.stat { border-left:1px solid var(--vg-line); }
+#voice-guidance-preview .stat-value { display:flex; align-items:baseline; gap:7px; margin:3px 0; }
+#voice-guidance-preview .stat-value strong { font-size:28px; font-weight:400; font-variant-numeric:tabular-nums; }
+#voice-guidance-preview .stat-value span { font-size:13px; color:var(--vg-muted); }
+#voice-guidance-preview .record-group { border:1px solid var(--vg-line); border-radius:10px; padding:16px; margin-bottom:24px; }
+#voice-guidance-preview .record-main { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+#voice-guidance-preview .record-main>div { min-width:0; }
+#voice-guidance-preview .record-main .control { flex-shrink:0; }
+#voice-guidance-preview .record-main h2 { margin:0 0 4px; }
+#voice-guidance-preview .record-foot { display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:12px; }
+#voice-guidance-preview .record-foot span { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--vg-muted); }
+#voice-guidance-preview .record-foot svg { width:14px; height:14px; }
+#voice-guidance-preview .guide { border-top:1px solid var(--vg-line); margin-top:14px; padding-top:15px; }
+#voice-guidance-preview .guide-header { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+#voice-guidance-preview .guide ol { margin:10px 0 12px; padding-left:20px; }
+#voice-guidance-preview .guide li { padding:4px 0; }
+#voice-guidance-preview kbd { display:inline-block; font:500 13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif; background:var(--vg-soft); border:1px solid var(--vg-line); border-radius:4px; padding:1px 6px; margin:0 2px; }
+#voice-guidance-preview .guide-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; }
+#voice-guidance-preview .feedback { display:flex; align-items:flex-start; gap:9px; margin-top:12px; }
+#voice-guidance-preview .feedback svg { flex-shrink:0; width:18px; height:18px; margin-top:2px; }
+#voice-guidance-preview .feedback.good svg { color:var(--vg-green); }
+#voice-guidance-preview .feedback.warning svg { color:var(--vg-orange); }
+#voice-guidance-preview .feedback.error svg { color:var(--vg-red); }
+#voice-guidance-preview .segment { display:flex; gap:2px; background:var(--vg-soft); padding:3px; border:1px solid var(--vg-line); border-radius:7px; }
+#voice-guidance-preview .segment button { border:0; border-radius:4px; padding:4px 10px; background:transparent; min-width:0; flex:1; font-size:13px; }
+#voice-guidance-preview .segment button[aria-pressed="true"] { background:var(--vg-bg); box-shadow:0 1px 3px light-dark(#0002,#0005); }
+#voice-guidance-preview .divider { border:0; border-top:1px solid var(--vg-line); margin:24px 0; }
+#voice-guidance-preview .result-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+#voice-guidance-preview .result-top h2 { margin:0; }
+#voice-guidance-preview .result-actions { display:flex; gap:7px; }
+#voice-guidance-preview .result-tools { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; }
+#voice-guidance-preview .result-tools .segment { width:180px; }
+#voice-guidance-preview .result-text { background:var(--vg-soft); border:1px solid var(--vg-line); border-radius:10px; padding:16px; min-height:72px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#voice-guidance-preview .empty-result { color:var(--vg-muted); }
+#voice-guidance-preview .setup-intro { margin-bottom:16px; }
+#voice-guidance-preview .setup-group { border:1px solid var(--vg-line); border-radius:10px; margin-bottom:20px; padding:0 16px; }
+#voice-guidance-preview .setup-row { display:flex; align-items:center; gap:12px; padding:16px 0; }
+#voice-guidance-preview .setup-row+.setup-row { border-top:1px solid var(--vg-line); }
+#voice-guidance-preview .setup-row>svg { width:20px; height:20px; flex-shrink:0; color:var(--vg-muted); }
+#voice-guidance-preview .setup-row>div { flex:1; min-width:0; }
+#voice-guidance-preview .setup-row .status-done { color:var(--vg-muted); font-size:13px; white-space:nowrap; }
+#voice-guidance-preview .setup-row .status-done svg { width:14px; height:14px; color:var(--vg-green); vertical-align:middle; margin-right:3px; }
+#voice-guidance-preview .minor-detail { margin-top:12px; padding-top:12px; border-top:1px solid var(--vg-line); }
+#voice-guidance-preview details summary { color:var(--vg-blue); font-size:13px; }
+#voice-guidance-preview .micro-meter { display:flex; align-items:center; gap:4px; height:16px; margin-top:8px; }
+#voice-guidance-preview .micro-meter b { display:block; height:6px; width:22px; border-radius:2px; background:var(--vg-line); }
+#voice-guidance-preview .micro-meter.checked b:nth-child(-n+5) { background:var(--vg-blue); }
+#voice-guidance-preview .practice-stage { padding-top:18px; }
+#voice-guidance-preview .stage-heading { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--vg-muted); font-size:12px; margin-bottom:8px; }
+#voice-guidance-preview .target-app { position:relative; background:var(--vg-bg); border:1px solid var(--vg-line); border-radius:10px; }
+#voice-guidance-preview .target-toolbar { display:flex; align-items:center; gap:8px; background:var(--vg-soft); border-radius:9px 9px 0 0; padding:8px 14px; border-bottom:1px solid var(--vg-line); font-size:12px; }
+#voice-guidance-preview .target-toolbar svg { width:15px; height:15px; }
+#voice-guidance-preview .target-toolbar strong { font-weight:500; }
+#voice-guidance-preview .target-toolbar>span { margin-left:auto; color:var(--vg-muted); }
+#voice-guidance-preview .target-text { padding:15px 20px 12px; min-height:68px; overflow-wrap:anywhere; white-space:pre-wrap; }
+#voice-guidance-preview .placeholder { color:var(--vg-muted); }
+#voice-guidance-preview .caret { width:1.5px; height:18px; background:var(--vg-blue); display:inline-block; vertical-align:middle; margin-left:3px; }
+#voice-guidance-preview .simulation-controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding-top:12px; }
+#voice-guidance-preview .simulation-controls label { font-size:12px; color:var(--vg-muted); display:flex; align-items:center; gap:6px; }
+#voice-guidance-preview .simulation-status { min-height:22px; margin-top:8px; font-size:12px; color:var(--vg-muted); }
+#voice-guidance-preview .sr-status { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media(max-width:760px) { #voice-guidance-preview .mac-window { grid-template-columns:180px minmax(0,1fr); } #voice-guidance-preview main { padding:24px 20px; } #voice-guidance-preview .record-main { align-items:flex-start; flex-wrap:wrap; } #voice-guidance-preview .review-note { margin-left:0; } }
+@media(max-width:560px) { #voice-guidance-preview .mac-window { display:block; min-height:0; } #voice-guidance-preview .sidebar { flex-direction:row; flex-wrap:wrap; padding:10px; gap:5px; border-right:0; border-bottom:1px solid var(--vg-line); border-radius:12px 12px 0 0; } #voice-guidance-preview .window-controls,#voice-guidance-preview .side-group,#voice-guidance-preview .side-bottom { display:none; } #voice-guidance-preview .side-item { min-height:32px; font-size:12px; gap:5px; } #voice-guidance-preview .side-item:disabled { display:none; } #voice-guidance-preview .side-item svg { width:15px; height:15px; } #voice-guidance-preview main { padding:20px 16px; } #voice-guidance-preview .setup-row { flex-wrap:wrap; gap:8px; } #voice-guidance-preview .setup-row>div { min-width:160px; } #voice-guidance-preview .stat { padding:0 12px; } #voice-guidance-preview .stat-value { flex-wrap:wrap; gap:3px; } #voice-guidance-preview .stat-value strong { font-size:26px; } #voice-guidance-preview .page-heading { gap:10px; } #voice-guidance-preview .review-strip { padding-right:0; } #voice-guidance-preview .review-note { flex-basis:100%; } }
+@media(pointer:coarse) { #voice-guidance-preview .control,#voice-guidance-preview .text-control,#voice-guidance-preview .side-item,#voice-guidance-preview select,#voice-guidance-preview .segment button { min-height:44px; } }
+@media(max-width:560px) { #voice-guidance-preview .side-bottom { display:block; flex-basis:100%; margin-top:0; padding:6px 2px 0; } }
+@media(pointer:coarse) { #voice-guidance-preview .status-entry { min-height:44px; } }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('voice-guidance-preview');
+  const $ = s => root.querySelector(s);
+  const $$ = s => Array.from(root.querySelectorAll(s));
+  const state = { scene:'unconfigured', page:'home', initialized:true, manualPasteAccepted:false, guide:false, stage:false, phase:'idle', outcome:'success', mode:'rewrite', result:'', target:'', resultView:'final', practiceDone:false, ready:{mic:true,ax:true,model:false,device:true}, permissionDenied:{mic:false,ax:false}, pendingPermission:'', permissionCheck:'', tested:false, notice:'', generation:0, counted:false, sampleChars:1280, sampleSeconds:480, sampleSpeed:160, missingText:false };
+  const sample = { raw:'那个帮我把明天下午的会议改到三点吧。', final:'请把明天下午的会议改到三点。' };
+  const timers = new Set();
+  let lastSavedSignature='';
+  const icon = name => '<i data-lucide="'+name+'" aria-hidden="true"></i>';
+  const button = (action,label,primary=false,disabled=false) => '<button class="control '+(primary?'primary ':'')+'cursor-interaction" data-action="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
+  const link = (action,label) => '<button class="text-control cursor-interaction" data-action="'+action+'"'+(action==='guide'?' aria-expanded="'+state.guide+'"'+(isBusy()?' disabled':''):'')+'>'+label+'</button>';
+  const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function icons(){ if(globalThis.lucide) globalThis.lucide.createIcons({root,attrs:{width:18,height:18,'stroke-width':1.7}}); }
+  function persist(){const snapshot={modelContent:{preview:'voice-guidance',revision:3,scene:state.scene,outcome:state.outcome},privateContent:{page:state.page,guide:state.guide,initialized:state.initialized,manualPasteAccepted:state.manualPasteAccepted,ready:{...state.ready},permissionDenied:{...state.permissionDenied}}};lastSavedSignature=JSON.stringify(snapshot);if(window.openai?.setWidgetState)window.openai.setWidgetState(snapshot).catch(()=>{});}
+  function announce(text){ $('#vg-live').textContent=text; }
+  function later(fn,ms){ const g=state.generation; const t=setTimeout(()=>{timers.delete(t);if(g===state.generation)fn();},ms);timers.add(t); }
+  function clearRun(){ state.generation++;timers.forEach(clearTimeout);timers.clear();state.permissionCheck='';state.pendingPermission=''; }
+  function isBusy(){ return ['preparing','listening','processing','rewriting'].includes(state.phase); }
+  function isReady(){ return state.ready.mic && state.ready.model && state.ready.device; }
+  function configurationStatus(){
+    const issues=[];
+    if(!state.ready.model)issues.push({label:'模型未配置',page:'model'});
+    if(!state.ready.mic)issues.push({label:'麦克风未授权',page:'system'});
+    if(!state.ready.device)issues.push({label:'输入设备不可用',page:'audio'});
+    if(!state.ready.ax&&!state.manualPasteAccepted)issues.push({label:'自动输入未授权',page:'system'});
+    if(issues.length)return {tone:'error',label:issues[0].label,page:issues[0].page,detail:issues.map(i=>i.label).join('；')+'。点击处理当前问题。'};
+    if(!state.ready.ax)return {tone:'warning',label:'需手动粘贴',page:'system',detail:'辅助功能未授权，当前使用手动粘贴。点击查看权限。'};
+    return {tone:'normal',label:'已配置',page:'model',detail:'本机所需权限和配置已齐全；不代表云端连接已验证。点击查看模型设置。'};
+  }
+  function heading(title,action='guide',label='练习快捷键'){ return '<div class="page-heading"><h1>'+title+'</h1>'+(action?link(action,label):'')+'</div>'; }
+  function permissionRow(key,name,description,welcome=false){const yes=state.ready[key],checking=state.permissionCheck===key,waiting=state.pendingPermission===key;return '<div class="setup-row">'+icon(key==='mic'?'mic':'keyboard')+'<div><h3>'+name+'</h3><p class="muted">'+description+'</p>'+(!yes||checking?'<p class="muted">'+(checking?'正在检查…':waiting?'等待系统授权':state.permissionDenied[key]?'未允许，请在系统设置中开启。':'未授权')+'</p>':'')+'</div><div class="permission-actions">'+(yes?'<span class="status-done">'+icon('check')+'已允许</span>':button('request-permission-'+key,welcome&&!state.permissionDenied[key]?(key==='mic'?'允许麦克风':'授权辅助功能'):'打开系统设置',false,!!state.pendingPermission))+(!welcome?button('recheck-'+key,checking?'检查中…':'重新检查',false,!!state.permissionCheck||!!state.pendingPermission):'')+'</div></div>';}
+  function welcome(){return '<div class="welcome-body"><div class="welcome-heading">'+icon('mic')+'<h1>欢迎使用声流</h1><p class="muted">说话，文字就会输入到你正在使用的 App。<br>先完成下面的准备。</p></div><h2>允许必要权限</h2><div class="setup-group">'+permissionRow('mic','麦克风','用于接收你的声音。',true)+permissionRow('ax','辅助功能','用于把文字输入到其他 App。',true)+'</div><h2>语音识别</h2><div class="setup-group"><div class="setup-row">'+icon('cpu')+'<div><h3>'+(state.ready.model?'识别配置已保存':'配置识别模型')+'</h3><p class="muted">'+(state.ready.model?'连接状态可在模型设置中单独验证。':'连接你使用的识别服务，将声音转换为文字。')+'</p></div>'+(state.ready.model?'<span class="status-done">'+icon('check')+'已配置</span>':button('configure-model','前往配置'))+'</div></div><div class="welcome-footer">'+(isReady()&&!state.ready.ax?link('welcome-manual','先使用手动粘贴'):'')+button('welcome-finish','开始使用声流',true,!isReady()||!state.ready.ax)+'</div><p class="muted welcome-note">完成后不再显示。以后可在设置中查看和重新检查。</p></div>';}
+  function feedback(){
+    if(state.missingText)return '<div class="feedback warning">'+icon('text-cursor-input')+'<div><h3>没有看到文字？</h3><p class="muted">结果仍在“最近一次输入”。把光标放进普通输入框，再粘贴；密码框不支持自动输入。</p></div></div><div class="guide-actions">'+button('copy','复制结果',true)+link('system','检查辅助功能')+link('retry','重新练习')+'</div>';
+    if(state.phase==='success')return '<div class="feedback good">'+icon('circle-check')+'<div><h3>输入完成</h3><p class="muted">请确认文字已经出现在目标输入框。</p></div></div><div class="guide-actions">'+button('confirm','我已看到文字',true)+link('missing-text','没有看到文字')+link('retry','再试一次')+'</div>';
+    if(state.phase==='paste')return '<div class="feedback warning">'+icon('clipboard')+'<div><h3>结果已复制，请手动粘贴</h3><p class="muted">文字已保留。回到目标输入框，按 ⌘ V。</p></div></div><div class="guide-actions">'+button('confirm','已粘贴，结束练习')+link('retry','重新尝试自动输入')+link('system','检查辅助功能')+'</div>';
+    if(state.phase==='fallback')return '<div class="feedback warning">'+icon('circle-alert')+'<div><h3>已输入原声</h3><p class="muted">本次改写不可用，原声文字已保留。</p></div></div><div class="guide-actions">'+button('confirm','我已看到文字',true)+link('model','检查改写模型')+'</div>';
+    if(state.phase==='silence')return '<div class="feedback error">'+icon('mic-off')+'<div><h3>未检测到声音</h3><p class="muted">检查当前麦克风是否有输入，再试一次。</p></div></div><div class="guide-actions">'+button('audio','检测麦克风',true)+link('retry','重新练习')+'</div>';
+    if(state.phase==='model-error')return '<div class="feedback error">'+icon('cloud-off')+'<div><h3>暂时无法连接语音识别服务</h3><p class="muted">检查网络和模型配置后重试。</p></div></div><div class="guide-actions">'+button('model','检查模型',true)+link('retry','重新练习')+'</div>';
+    if(state.phase==='cancelled')return '<p class="muted">本次练习已取消，之前的设置和结果仍然保留。</p><div class="guide-actions">'+button('retry','重新练习',true)+'</div>';
+    if(state.phase==='preparing')return '<div class="feedback">'+icon('mic')+'<div><h3>正在准备</h3><p class="muted">看到“正在听”后再开始说话。</p></div></div>';
+    if(state.phase==='listening')return '<div class="feedback">'+icon('audio-lines')+'<div><h3>正在听</h3><p class="muted">说完后，再按一次当前快捷键。</p></div></div>';
+    if(state.phase==='processing'||state.phase==='rewriting')return '<div class="feedback">'+icon('ellipsis')+'<div><h3>'+(state.phase==='rewriting'?'正在改写':'正在处理')+'</h3><p class="muted">可以按 Esc 取消。'+(state.ready.ax?'结果准备好后会尝试自动输入。':'结果生成后，请手动粘贴到目标输入框。')+'</p></div></div>';
+    return '<ol><li>把光标放到常用 App 的普通输入框。</li><li>按 <kbd>⌘</kbd><kbd>=</kbd>，看到“正在听”后说话。</li><li>'+(state.ready.ax?'说完再按一次，文字会回到刚才的输入位置。':'说完再按一次，生成后手动粘贴到目标输入框。')+'</li></ol><p class="muted">可以试着说：“请把明天下午的会议改到三点。”</p><div class="guide-actions">'+button('show-target','查看输入示意',true)+link('shortcut-help','快捷键没反应')+link('leave-guide','稍后练习')+'</div>';
+  }
+  function guide(){return '<div class="guide"><div class="guide-header"><h3>试一次语音输入</h3>'+link('leave-guide','收起')+'</div>'+feedback()+'</div>';}
+  function home(){
+    const active=isBusy();const label=state.phase==='listening'?'结束录音':state.phase==='preparing'?'取消准备':active?'正在处理':'开始录音';
+    let html=heading('主页',null)+'<div class="stats"><div class="stat"><div>今日输入</div><div class="stat-value"><strong>'+state.sampleChars.toLocaleString()+'</strong><span>字</span></div><div class="muted">按生成文字统计</div></div><div class="stat"><div>今日平均速度</div><div class="stat-value"><strong>'+(state.sampleSpeed||'—')+'</strong><span>字/分钟</span></div><div class="muted">'+(state.sampleSpeed?'按录音时长计算':'完成一次输入后显示')+'</div></div></div>';
+    html+='<section class="record-group"><div class="record-main"><div><h2>语音输入</h2><p class="muted">按 ⌘ = 开始，再按一次完成。</p></div>'+button('home-trigger',label,true,['processing','rewriting'].includes(state.phase))+'</div><div class="record-foot"><span>'+icon(state.ready.mic?'headphones':'mic-off')+(state.ready.mic?'系统当前输入设备':'麦克风未授权')+'</span>'+(state.ready.mic?link('guide',state.practiceDone?'再练习一次':'练习快捷键'):link('system','前往权限设置'))+'</div>'+(state.guide?guide():'')+'</section>';
+    html+='<h2>输出模式</h2><div class="segment" aria-label="输出模式"><button data-action="mode-raw" aria-pressed="'+(state.mode==='raw')+'" class="cursor-interaction"'+(active?' disabled':'')+'>原声转写</button><button data-action="mode-rewrite" aria-pressed="'+(state.mode==='rewrite')+'" class="cursor-interaction"'+(active?' disabled':'')+'>轻量改写</button></div><hr class="divider"><div class="result-top"><h2>最近一次输入</h2><div class="result-actions">'+button('copy','复制',false,!state.result)+button('history','查看历史')+'</div></div>';
+    if(state.result)html+='<div class="result-tools"><span class="muted">刚刚</span><div class="segment" aria-label="结果文本"><button data-action="view-final" aria-pressed="'+(state.resultView==='final')+'" class="cursor-interaction">最终结果</button><button data-action="view-raw" aria-pressed="'+(state.resultView==='raw')+'" class="cursor-interaction">原声</button></div></div><div class="result-text">'+escape(state.resultView==='raw'?sample.raw:state.result)+'</div><p class="muted">'+(state.phase==='paste'?'文字已生成，等待手动粘贴。':'内容仅保存在本机；是否保留历史由你的设置决定。')+'</p>';
+    else html+='<div class="result-text empty-result">完成语音输入后，结果会显示在这里。</div>';
+    if(state.notice)html+='<p class="muted" role="status">'+escape(state.notice)+'</p>';
+    return html;
+  }
+  function settings(){
+    const backLabel=!state.initialized?'返回欢迎页':state.guide?'返回练习':'返回主页';
+    if(state.page==='audio')return heading('录音与输入','settings-back',backLabel)+'<h2>麦克风</h2><div class="setup-group"><div class="setup-row">'+icon('headphones')+'<div><h3>系统当前输入设备</h3><p class="muted">'+(state.tested?'已检测到声音':'尚未检测声音')+'</p><div class="micro-meter '+(state.tested?'checked':'')+'" aria-hidden="true">'+Array(8).fill('<b></b>').join('')+'</div></div>'+button('test-mic',state.tested?'重新检测':'检测麦克风')+'</div></div><h2>快捷键</h2><div class="setup-group"><div class="setup-row"><div><h3>按键切换</h3><p class="muted">按一次开始，再按一次结束。</p></div><kbd>⌘</kbd><kbd>=</kbd></div></div>'+(state.shortcutHelp?'<div class="feedback"><div><h3>先确认当前按键</h3><p class="muted">使用这里显示的快捷键；若被其他 App 占用，修改快捷键后再回到普通输入框练习。</p></div></div>':'');
+    if(state.page==='model')return heading('模型','settings-back',backLabel)+'<h2>语音识别</h2><div class="setup-group"><div class="setup-row"><div><h3>当前识别配置</h3><p class="muted">'+(state.ready.model?'已保存配置':'尚未配置')+'。连接状态需主动验证。</p></div>'+button('save-model','保存配置')+'</div></div><h2>轻量改写</h2><p class="muted">改写可稍后配置，也可以先使用原声转写。</p><div class="guide-actions">'+button('settings-back',backLabel,true)+(state.initialized?link('use-raw','使用原声继续'):'')+'</div>'+(state.notice?'<p class="muted" role="status">'+escape(state.notice)+'</p>':'');
+    if(state.page==='system')return heading('系统','settings-back',backLabel)+'<h2>权限</h2><div class="setup-group">'+permissionRow('mic','麦克风','用于接收你的声音。')+permissionRow('ax','辅助功能','用于把文字输入到其他 App。')+'</div><p class="muted">可随时重新检查授权。权限变化不会重新开启欢迎页。</p>'+(state.notice?'<p class="muted" role="status">'+escape(state.notice)+'</p>':'');
+    if(state.page==='history')return heading('历史','home','返回主页')+(state.result?'<div class="result-text">'+escape(state.result)+'</div><p class="muted">本次演示结果，查看和复制不会重复计数。</p><div class="guide-actions">'+button('copy','复制结果')+'</div>':'<p class="muted">暂无历史记录。开启保存历史后，新的结果会出现在这里。</p>')+(state.notice?'<p class="muted" role="status">'+escape(state.notice)+'</p>':'');
+    return '';
+  }
+  function render(){
+    const focused=root.contains(document.activeElement)?document.activeElement:null;
+    const focusAction=focused?.dataset?.action;
+    $('.mac-window').classList.toggle('welcoming',!state.initialized);
+    $('.sidebar').hidden=!state.initialized;
+    $('#vg-welcome-chrome').hidden=state.initialized;
+    $('#vg-content').innerHTML=state.page==='welcome'?welcome():state.page==='home'?home():settings();
+    $('#vg-permission-simulation').hidden=!state.pendingPermission;
+    $('#vg-permission-simulation-label').textContent='模拟系统授权结果：'+(state.pendingPermission==='mic'?'麦克风':'辅助功能');
+    $$('.side-item[data-nav]').forEach(b=>{b.classList.toggle('selected',b.dataset.nav===state.page);if(b.dataset.nav===state.page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    const status=configurationStatus(),statusButton=$('#vg-side-status');
+    statusButton.dataset.tone=status.tone;
+    statusButton.dataset.tooltip=status.detail;
+    statusButton.setAttribute('aria-label',status.label+'。'+status.detail);
+    statusButton.disabled=isBusy();
+    $('#vg-status-label').textContent=status.label;
+    $('#vg-stage').hidden=!state.stage;
+    $('#vg-scene').value=state.scene;$('#vg-outcome').value=state.outcome;
+    $('#vg-outcome').disabled=isBusy();
+    $('#vg-trigger').textContent=state.phase==='listening'?'模拟再次按下 ⌘ =':state.phase==='preparing'?'正在准备…':['processing','rewriting'].includes(state.phase)?'正在处理…':'模拟按下 ⌘ =';
+    $('#vg-trigger').disabled=['preparing','processing','rewriting'].includes(state.phase);
+    $('#vg-cancel').hidden=!isBusy();
+    $('#vg-target').innerHTML=state.target?escape(state.target)+'<span class="caret" aria-hidden="true"></span>':'<span class="placeholder">文字会输入到这里。</span><span class="caret" aria-hidden="true"></span>';
+    icons();
+    if(focusAction){const actions=$$('[data-action]').filter(b=>!b.disabled&&!b.closest('[hidden]'));let replacement=actions.find(b=>b.dataset.action===focusAction);if(!replacement&&['leave-guide','confirm','welcome-finish','welcome-manual'].includes(focusAction))replacement=actions.find(b=>b.dataset.action==='home-trigger');if(!replacement&&focusAction.startsWith('request-permission-'))replacement=actions.find(b=>b.dataset.action==='permission-allow');if(!replacement&&['permission-allow','permission-deny'].includes(focusAction))replacement=actions.find(b=>b.dataset.action.startsWith('request-permission-'))||actions.find(b=>['configure-model','welcome-finish'].includes(b.dataset.action));if(replacement)replacement.focus({preventScroll:true});}
+  }
+  const phaseLabels={preparing:'正在准备',listening:'正在听',processing:'正在处理',rewriting:'正在改写',success:'输入完成',paste:'结果已复制，请手动粘贴',fallback:'已输入原声 · 改写不可用',silence:'未检测到声音', 'model-error':'识别连接失败',cancelled:'已取消'};
+  function paintPhase(){ $('#vg-simulation-status').textContent=phaseLabels[state.phase]?'演示状态：'+phaseLabels[state.phase]:'示例不会触发系统快捷键或修改剪贴板。'; }
+  function setPhase(phase){state.phase=phase;render();paintPhase();announce(phaseLabels[phase]||'可以开始');}
+  function start(){
+    if(isBusy())return;
+    if(!isReady()){go(!state.initialized?'welcome':!state.ready.mic?'system':!state.ready.model?'model':'audio');return;}
+    clearRun();state.counted=false;state.stage=true;state.notice='';state.missingText=false;setPhase('preparing');
+    $('#vg-simulation-status').textContent='正在演示准备阶段；真实应用以麦克风和输入位置就绪事件为准。';
+    later(()=>{setPhase('listening');$('#vg-simulation-status').textContent='示例正在听。点击“模拟再次按下 ⌘ =”结束。';},600);
+  }
+  function finish(){
+    if(state.phase!=='listening')return;
+    setPhase('processing');$('#vg-simulation-status').textContent='正在演示识别与改写；等待时长为示例，不代表真实模型速度。';
+    if(['silence','model-error'].includes(state.outcome)){later(()=>complete(state.outcome),800);return;}
+    later(()=>{if(state.mode==='raw')complete();else{setPhase('rewriting');later(()=>complete(),1100);}},700);
+  }
+  function complete(forced){
+    const outcome=forced||(!state.ready.ax?'paste':state.outcome);
+    if(!['silence','model-error'].includes(outcome)){
+      state.result=(outcome==='fallback'||state.mode==='raw')?sample.raw:sample.final;
+      if(outcome!=='paste')state.target+=(state.target?'\n':'')+state.result;
+      if(!state.counted){state.sampleChars+=Array.from(state.result).length;state.sampleSeconds+=8;state.sampleSpeed=Math.round(state.sampleChars/state.sampleSeconds*60);state.counted=true;}
+    }
+    setPhase(outcome);
+    $('#vg-simulation-status').textContent=outcome==='success'?'文字已进入示例输入框。':outcome==='paste'?'示例仅复制，需要自行粘贴。':outcome==='fallback'?'示例保留原声，并说明改写暂时不可用。':'示例保留失败原因和对应恢复入口。';
+  }
+  function cancel(){if(!isBusy())return;clearRun();setPhase('cancelled');$('#vg-simulation-status').textContent='演示已取消，没有新增结果。';}
+  function resetScene(scene,save=true){clearRun();Object.assign(state,{scene,page:scene==='new'?'welcome':'home',initialized:scene!=='new',manualPasteAccepted:false,guide:false,stage:false,phase:'idle',result:'',target:'',resultView:'final',practiceDone:false,tested:false,notice:'',missingText:false,shortcutHelp:false,permissionDenied:{mic:scene==='revoked',ax:false},sampleChars:scene==='new'?0:1280,sampleSeconds:scene==='new'?0:480,sampleSpeed:scene==='new'?0:160,ready:{mic:!['new','revoked'].includes(scene),ax:scene!=='new',model:!['new','unconfigured'].includes(scene),device:true}});render();paintPhase();if(save)persist();}
+  function go(page){clearRun();state.phase='idle';state.page=page;state.notice='';render();paintPhase();}
+  function action(name){
+    if(name.startsWith('request-permission-')){const key=name.slice(19);if(!['mic','ax'].includes(key))return;state.pendingPermission=key;render();announce('请在上方预览工具区选择模拟系统授权结果。');}
+    else if(name==='permission-allow'||name==='permission-deny'){const key=state.pendingPermission;if(!key)return;const allowed=name==='permission-allow';state.ready[key]=allowed;state.permissionDenied[key]=!allowed;if(key==='ax')state.manualPasteAccepted=false;state.pendingPermission='';render();announce((key==='mic'?'麦克风':'辅助功能')+(allowed?'已允许。':'未允许。'));}
+    else if(name==='guide'){if(isBusy())return;if(!isReady()){go(!state.initialized?'welcome':!state.ready.mic?'system':!state.ready.model?'model':'audio');return;}state.page='home';state.guide=true;state.stage=true;render();}
+    else if(name==='show-target'){state.stage=true;render();announce('输入示意已展开，使用预览下方按钮模拟快捷键。');}
+    else if(name==='leave-guide'){clearRun();state.phase='idle';state.guide=false;state.stage=false;state.missingText=false;render();}
+    else if(name==='welcome-finish'||name==='welcome-manual'){if(!isReady()||(name==='welcome-finish'&&!state.ready.ax))return;state.initialized=true;state.manualPasteAccepted=name==='welcome-manual';state.guide=false;state.stage=false;go('home');}
+    else if(name==='status-settings'){if(isBusy())return;go(configurationStatus().page);}
+    else if(name==='configure-model'){go('model');}
+    else if(name==='settings-back'){go(!state.initialized?'welcome':'home');state.stage=state.guide&&state.initialized;render();}
+    else if(name==='reopen-preview'){clearRun();state.guide=false;state.stage=false;go(state.initialized?'home':'welcome');}
+    else if(name==='home-trigger'){if(state.phase==='listening')finish();else if(state.phase==='preparing')cancel();else start();}
+    else if(name==='retry'){clearRun();state.phase='idle';state.missingText=false;state.guide=true;state.stage=true;state.outcome='success';state.page='home';render();paintPhase();}
+    else if(name==='confirm'){clearRun();state.practiceDone=true;state.guide=false;state.stage=false;state.phase='idle';state.notice='练习完成。以后可以在普通输入框使用当前快捷键。';render();paintPhase();}
+    else if(name==='missing-text'){clearRun();state.missingText=true;render();}
+    else if(name==='shortcut-help'){state.shortcutHelp=true;go('audio');}
+    else if(name==='return'){clearRun();state.page='home';state.guide=true;state.stage=true;state.phase='idle';state.missingText=false;render();paintPhase();}
+    else if(['model','audio','system','history','home'].includes(name))go(name);
+    else if(name==='test-mic'){if(!state.ready.mic){go('system');return;}state.tested=true;render();announce('示例检测到声音。');}
+    else if(name==='save-model'){state.ready.model=true;state.notice='示例配置已保存，尚未验证真实连接。';render();}
+    else if(name.startsWith('recheck-')){const key=name.slice(8);if(!['mic','ax'].includes(key)||state.permissionCheck)return;state.permissionCheck=key;state.notice='';render();later(()=>{state.permissionCheck='';state.notice=(key==='mic'?'麦克风':'辅助功能')+'：'+(state.ready[key]?'已允许。':'未授权，请在系统设置中允许访问。');render();announce(state.notice);},450);}
+    else if(name==='use-raw'){state.mode='raw';state.page='home';state.guide=true;state.stage=true;render();}
+    else if(name==='copy'){state.notice='演示：已复制当前显示的文字。未修改系统剪贴板。';render();announce(state.notice);}
+    else if(name.startsWith('mode-')&&!isBusy()){state.mode=name.slice(5);render();}
+    else if(name.startsWith('view-')){state.resultView=name.slice(5);render();}
+    persist();
+  }
+  root.addEventListener('click',e=>{const a=e.target.closest('[data-action]');if(a&&!a.disabled)action(a.dataset.action);const n=e.target.closest('[data-nav]');if(n&&!n.disabled){go(n.dataset.nav);persist();}});
+  $('#vg-trigger').addEventListener('click',()=>{if(state.phase==='listening')finish();else start();});
+  $('#vg-cancel').addEventListener('click',cancel);
+  $('#vg-scene').addEventListener('change',e=>resetScene(e.target.value));
+  $('#vg-outcome').addEventListener('change',e=>{if(isBusy())return;clearRun();state.outcome=e.target.value;state.phase='idle';state.missingText=false;render();paintPhase();persist();});
+  root.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(isBusy()){e.preventDefault();cancel();}else if(state.guide){e.preventDefault();action('leave-guide');}});
+  function restore(saved){const m=saved?.modelContent||{};if(m.preview!=='voice-guidance'||m.revision!==3)return;lastSavedSignature=JSON.stringify(saved);state.outcome=['success','paste','silence','model-error','fallback'].includes(m.outcome)?m.outcome:'success';resetScene(['existing','new','unconfigured','revoked'].includes(m.scene)?m.scene:'unconfigured',false);const p=saved.privateContent||{};state.initialized=typeof p.initialized==='boolean'?p.initialized:state.initialized;state.manualPasteAccepted=p.manualPasteAccepted===true;if(p.ready&&['mic','ax','model','device'].every(k=>typeof p.ready[k]==='boolean'))state.ready={...p.ready};if(p.permissionDenied&&['mic','ax'].every(k=>typeof p.permissionDenied[k]==='boolean'))state.permissionDenied={...p.permissionDenied};state.page=state.initialized?'home':'welcome';if(state.initialized&&['home','audio','model','system','history'].includes(p.page))state.page=p.page;if(!state.initialized&&p.page==='model')state.page='model';state.guide=state.initialized&&!!p.guide&&isReady();state.stage=state.guide;}
+  restore(window.openai?.widgetState);
+  render();paintPhase();
+  window.addEventListener('openai:set_globals',e=>{const saved=e.detail?.globals?.widgetState;if(!saved||JSON.stringify(saved)===lastSavedSignature)return;restore(saved);render();paintPhase();});
+})();
+</script>

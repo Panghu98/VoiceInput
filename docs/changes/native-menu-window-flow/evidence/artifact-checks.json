@@ -1,0 +1,28 @@
+{
+  "syntaxExitCode": 0,
+  "selfContained": true,
+  "networkAndStorageCalls": false,
+  "images": {
+    "evidence/01-open-window.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 992
+    },
+    "evidence/02-right-click-menu.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 992
+    },
+    "evidence/03-file-menu-system.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 992
+    },
+    "evidence/04-busy-quit.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 992
+    },
+    "evidence/05-narrow-dark-menu.jpg": {
+      "pixelWidth": 320,
+      "pixelHeight": 1063
+    }
+  },
+  "previewSHA256": "f9da59dafad3aff43d0b7e74a34746e8b0068d76558f47cdbeabf5d1d5ad28dc"
+}

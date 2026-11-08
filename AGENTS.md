@@ -1,5 +1,11 @@
 # VoiceInput 项目指令
 
+## 项目级设计 Skills
+
+- Impeccable 与 Emil 的 Skills 安装在本仓库 `.agents/skills/`，仅在本项目使用。不得将它们复制或链接到用户级 Skills 目录，也不安装对应插件或全局 hooks。
+- Impeccable 本项目采用直接读取现有设计资料与 `reference/` 的文档流程。不运行会默认下载到 `~/.impeccable/` 的 launcher；后续若确需运行组件，先确保全部文件与缓存位于项目内。
+- 优化声流时保留当前原生 macOS 视觉规范。Web 示例、字体与动效建议须转译为适用的 Mac 行为；用户指定的交互与已批准设计优先。
+
 ## 交付、打包与版本硬约束
 
 - 每次用户要求的功能、修复或配置变更完成后，都必须递增 `CFBundleShortVersionString` 与 `CFBundleVersion`，重新构建 Release `VoiceInput.app`，生成带新版本号的 ZIP，并把同一构建安装到 `/Applications/VoiceInput.app`；未完成打包、安装和一致性校验时不得宣称任务完成。

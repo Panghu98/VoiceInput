@@ -1,0 +1,42 @@
+{
+  "startedAt": "2026-09-19T06:08:55.485Z",
+  "endedAt": "2026-09-19T06:12:12.154Z",
+  "elapsedSeconds": 197,
+  "cases": [
+    {
+      "case": "P02/P03",
+      "result": "pass",
+      "elapsedSeconds": 36
+    },
+    {
+      "case": "P04",
+      "result": "pass",
+      "elapsedSeconds": 2
+    },
+    {
+      "case": "P05/P06",
+      "result": "pass",
+      "elapsedSeconds": 9
+    },
+    {
+      "case": "P07",
+      "result": "pass",
+      "elapsedSeconds": 2
+    },
+    {
+      "case": "P08",
+      "result": "pass",
+      "elapsedSeconds": 2
+    },
+    {
+      "case": "P09",
+      "result": "pass",
+      "elapsedSeconds": 2
+    },
+    {
+      "case": "P09-dialogs",
+      "result": "pass"
+    }
+  ],
+  "consoleErrors": []
+}

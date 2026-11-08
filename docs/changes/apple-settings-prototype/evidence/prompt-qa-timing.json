@@ -1,0 +1,34 @@
+{
+  "total": 178213,
+  "steps": [
+    {
+      "case": "P01/P02",
+      "pass": true,
+      "elapsed": 8286
+    },
+    {
+      "case": "P03/P04",
+      "elapsed": 1568
+    },
+    {
+      "case": "P05/P07",
+      "elapsed": 3100
+    },
+    {
+      "case": "P06/P08",
+      "elapsed": 2352
+    },
+    {
+      "case": "P09",
+      "elapsed": 2360
+    },
+    {
+      "case": "P02-P04 post-cleanup",
+      "elapsed": 2438
+    },
+    {
+      "case": "P10",
+      "elapsed": 178213
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "path": "package.json",
+    "bytes": 1394,
+    "sha256": "b7a4ddf14d8f29d54fd37bd38c4ea638b4c2bd8c288cd57e7f2844e96e2eb30c",
+    "declared_sha256": "b7a4ddf14d8f29d54fd37bd38c4ea638b4c2bd8c288cd57e7f2844e96e2eb30c",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/static/js/1uHho0F_.js",
+    "bytes": 405255,
+    "sha256": "0ccac3f314379f0d3a084561c91e076b20c63f3f581e2e03badf5519751d7d68",
+    "declared_sha256": "0ccac3f314379f0d3a084561c91e076b20c63f3f581e2e03badf5519751d7d68",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/static/js/C7lI2ZxR.js",
+    "bytes": 3206,
+    "sha256": "16b410cfb49a6230243117417c87a4fe754e0b6b08db5dc83918ca54fd75d558",
+    "declared_sha256": "16b410cfb49a6230243117417c87a4fe754e0b6b08db5dc83918ca54fd75d558",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/static/js/CSQqv-L0.js",
+    "bytes": 347,
+    "sha256": "b9d3c8cc027ab0cfe292f888363c0d4e7c909c7fc0700c3eb987926069d1c3d5",
+    "declared_sha256": "b9d3c8cc027ab0cfe292f888363c0d4e7c909c7fc0700c3eb987926069d1c3d5",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/static/js/BiP8Ve7n.js",
+    "bytes": 294817,
+    "sha256": "200b3526d35e50bf40809d6d4e981c8f7339fa132a76e905a142a0bf17f403af",
+    "declared_sha256": "200b3526d35e50bf40809d6d4e981c8f7339fa132a76e905a142a0bf17f403af",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/static/js/juYOhWy9.mjs",
+    "bytes": 224917,
+    "sha256": "912d3b691496bc982b9ac4f94343c5cb1cff97dcf53c3d9cf5a3fe07ab9b9028",
+    "declared_sha256": "912d3b691496bc982b9ac4f94343c5cb1cff97dcf53c3d9cf5a3fe07ab9b9028",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/static/js/BUWw_RCU.mjs",
+    "bytes": 15692,
+    "sha256": "3633ad232ed3fafb37403d0e7189c5d2baaa126cd38ccdf8ae97a697331fcac3",
+    "declared_sha256": "3633ad232ed3fafb37403d0e7189c5d2baaa126cd38ccdf8ae97a697331fcac3",
+    "integrity_match": true,
+    "extracted_match": true
+  },
+  {
+    "path": "dist/renderer/floating-bar.html",
+    "bytes": 1653,
+    "sha256": "9f339ce372a546df5532ee42cd8660beb62b2e648f328e71a2059621327b95f1",
+    "declared_sha256": "9f339ce372a546df5532ee42cd8660beb62b2e648f328e71a2059621327b95f1",
+    "integrity_match": true,
+    "extracted_match": true
+  }
+]

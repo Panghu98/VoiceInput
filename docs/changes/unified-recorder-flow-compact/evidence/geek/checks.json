@@ -1,0 +1,405 @@
+{
+  "dimensions": [
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "glyphX": 235,
+      "glyphY": 90,
+      "height": 80,
+      "radius": "10px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "terminal",
+      "state": "recording",
+      "width": 288,
+      "x": 208,
+      "y": 86
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "glyphX": 319,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "10px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "terminal",
+      "state": "rewriting",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "glyphX": 319,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "10px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "terminal",
+      "state": "completed",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "glyphX": 319,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "10px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "terminal",
+      "state": "cancelled",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "glyphX": 244,
+      "glyphY": 90,
+      "height": 80,
+      "radius": "18px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "matrix",
+      "state": "recording",
+      "width": 288,
+      "x": 208,
+      "y": 86
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "glyphX": 328,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "18px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "matrix",
+      "state": "rewriting",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "glyphX": 328,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "18px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "matrix",
+      "state": "completed",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "glyphX": 328,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "18px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "matrix",
+      "state": "cancelled",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "glyphX": 216,
+      "glyphY": 90,
+      "height": 80,
+      "radius": "13px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "pipeline",
+      "state": "recording",
+      "width": 288,
+      "x": 208,
+      "y": 86
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "glyphX": 300,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "13px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "pipeline",
+      "state": "rewriting",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "glyphX": 300,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "13px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "pipeline",
+      "state": "completed",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "glyphX": 300,
+      "glyphY": 96,
+      "height": 36,
+      "radius": "13px",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "skin": "pipeline",
+      "state": "cancelled",
+      "width": 120,
+      "x": 292,
+      "y": 92
+    }
+  ],
+  "success": [
+    {
+      "skin": "terminal",
+      "scenario": "success",
+      "elapsedMs": 4480,
+      "outputAtCompletion": "明天下午三点开会。",
+      "result": "明天下午三点开会。",
+      "time": "4100"
+    },
+    {
+      "skin": "matrix",
+      "scenario": "success",
+      "elapsedMs": 4441,
+      "outputAtCompletion": "明天下午三点开会。",
+      "result": "明天下午三点开会。",
+      "time": "4100"
+    },
+    {
+      "skin": "pipeline",
+      "scenario": "success",
+      "elapsedMs": 4313,
+      "outputAtCompletion": "明天下午三点开会。",
+      "result": "明天下午三点开会。",
+      "time": "4100"
+    }
+  ],
+  "cancellations": [
+    {
+      "skin": "pipeline",
+      "scenario": "cancel-recording",
+      "elapsedMs": 1689,
+      "result": "尚未输入文字",
+      "time": "1400"
+    },
+    {
+      "skin": "pipeline",
+      "scenario": "cancel-rewriting",
+      "elapsedMs": 3390,
+      "result": "尚未输入文字",
+      "time": "3200"
+    },
+    {
+      "skin": "pipeline",
+      "scenario": "actual-cancel-button",
+      "result": "尚未输入文字"
+    },
+    {
+      "skin": "matrix",
+      "scenario": "cancel-recording",
+      "elapsedMs": 1649,
+      "result": "尚未输入文字",
+      "time": "1400"
+    },
+    {
+      "skin": "matrix",
+      "scenario": "cancel-rewriting",
+      "elapsedMs": 3308,
+      "result": "尚未输入文字",
+      "time": "3200"
+    },
+    {
+      "skin": "matrix",
+      "scenario": "actual-cancel-button",
+      "result": "尚未输入文字"
+    },
+    {
+      "skin": "terminal",
+      "scenario": "cancel-recording",
+      "elapsedMs": 1515,
+      "result": "尚未输入文字",
+      "time": "1400"
+    },
+    {
+      "skin": "terminal",
+      "scenario": "cancel-rewriting",
+      "elapsedMs": 3355,
+      "result": "尚未输入文字",
+      "time": "3200"
+    },
+    {
+      "skin": "terminal",
+      "scenario": "actual-cancel-button",
+      "result": "尚未输入文字"
+    }
+  ],
+  "appearance": [
+    {
+      "background": "rgb(48, 48, 51)",
+      "glyphTransition": "0s",
+      "height": 36,
+      "ink": "rgb(242, 242, 244)",
+      "rootWidth": 288,
+      "scrollWidth": 288,
+      "shellTransition": "0s",
+      "skin": "terminal",
+      "width": 120
+    },
+    {
+      "case": "narrow-recording",
+      "rootWidth": 288,
+      "scrollWidth": 288,
+      "skin": "terminal",
+      "width": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "glyphTransition": "0s",
+      "height": 36,
+      "ink": "rgb(242, 242, 244)",
+      "rootWidth": 288,
+      "scrollWidth": 288,
+      "shellTransition": "0s",
+      "skin": "matrix",
+      "width": 120
+    },
+    {
+      "case": "narrow-recording",
+      "rootWidth": 288,
+      "scrollWidth": 288,
+      "skin": "matrix",
+      "width": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "glyphTransition": "0s",
+      "height": 36,
+      "ink": "rgb(242, 242, 244)",
+      "rootWidth": 288,
+      "scrollWidth": 288,
+      "shellTransition": "0s",
+      "skin": "pipeline",
+      "width": 120
+    },
+    {
+      "case": "narrow-recording",
+      "rootWidth": 288,
+      "scrollWidth": 288,
+      "skin": "pipeline",
+      "width": 288
+    }
+  ],
+  "edges": [
+    {
+      "case": "switch-does-not-autoplay",
+      "matrixRunning": "false",
+      "pipelineRunning": "false",
+      "pipelinePosition": "253"
+    },
+    {
+      "case": "paused-position-preserved",
+      "before": "253",
+      "after": "253"
+    },
+    {
+      "case": "resume-then-escape",
+      "result": "尚未输入文字"
+    },
+    {
+      "case": "new-session-interrupts-cancel",
+      "phase": "rewriting"
+    },
+    {
+      "case": "reduced-matrix-stays-static",
+      "before": [
+        "0.64",
+        "0.3",
+        "0.13",
+        "0.13",
+        "1",
+        "1",
+        "0.64",
+        "0.3",
+        "0.13",
+        "0.13",
+        "0.13",
+        "1",
+        "0.64",
+        "0.3",
+        "0.13",
+        "0.13",
+        "0.13",
+        "1",
+        "0.64",
+        "0.3",
+        "0.3",
+        "0.13",
+        "0.13",
+        "1",
+        "0.64"
+      ],
+      "after": [
+        "0.64",
+        "0.3",
+        "0.13",
+        "0.13",
+        "1",
+        "1",
+        "0.64",
+        "0.3",
+        "0.13",
+        "0.13",
+        "0.13",
+        "1",
+        "0.64",
+        "0.3",
+        "0.13",
+        "0.13",
+        "0.13",
+        "1",
+        "0.64",
+        "0.3",
+        "0.3",
+        "0.13",
+        "0.13",
+        "1",
+        "0.64"
+      ],
+      "equal": true
+    }
+  ],
+  "errors": []
+}

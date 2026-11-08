@@ -1,0 +1,340 @@
+[
+  {
+    "timestamp": "2026-10-23T15:36:17.194Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:36:17.362Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 166,
+    "generation": 1
+  },
+  {
+    "timestamp": "2026-10-23T15:36:17.400Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 0.25,
+    "capture_to_callback_ms": 22.36,
+    "channels": 1,
+    "elapsed_ms": 203,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:36:17.401Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 203
+  },
+  {
+    "timestamp": "2026-10-23T15:36:17.401Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 204,
+    "generation": 1
+  },
+  {
+    "timestamp": "2026-10-23T15:36:17.451Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 254
+  },
+  {
+    "timestamp": "2026-10-23T15:36:18.962Z",
+    "event": "capture.first_signal",
+    "elapsed_ms": 1764
+  },
+  {
+    "timestamp": "2026-10-23T15:36:20.727Z",
+    "event": "transcript.first_nonempty",
+    "characters": 3,
+    "duration_ms": 3530
+  },
+  {
+    "timestamp": "2026-10-23T15:41:09.526Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:41:09.615Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 87,
+    "generation": 3
+  },
+  {
+    "timestamp": "2026-10-23T15:41:09.634Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 1.13,
+    "capture_to_callback_ms": 20.67,
+    "channels": 1,
+    "elapsed_ms": 104,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:41:09.634Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 105
+  },
+  {
+    "timestamp": "2026-10-23T15:41:09.634Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 106,
+    "generation": 3
+  },
+  {
+    "timestamp": "2026-10-23T15:41:09.769Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 240
+  },
+  {
+    "timestamp": "2026-10-23T15:41:11.156Z",
+    "event": "capture.first_signal",
+    "elapsed_ms": 1627
+  },
+  {
+    "timestamp": "2026-10-23T15:41:12.277Z",
+    "event": "transcript.first_nonempty",
+    "characters": 1,
+    "duration_ms": 2748
+  },
+  {
+    "timestamp": "2026-10-23T15:41:17.972Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:41:18.068Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 93,
+    "generation": 5
+  },
+  {
+    "timestamp": "2026-10-23T15:41:18.089Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 1.17,
+    "capture_to_callback_ms": 21.41,
+    "channels": 1,
+    "elapsed_ms": 113,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:41:18.089Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 114
+  },
+  {
+    "timestamp": "2026-10-23T15:41:18.089Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 114,
+    "generation": 5
+  },
+  {
+    "timestamp": "2026-10-23T15:41:18.204Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 229
+  },
+  {
+    "timestamp": "2026-10-23T15:41:19.549Z",
+    "event": "capture.first_signal",
+    "elapsed_ms": 1574
+  },
+  {
+    "timestamp": "2026-10-23T15:41:21.281Z",
+    "event": "transcript.first_nonempty",
+    "characters": 2,
+    "duration_ms": 3306
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.069Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.159Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 88,
+    "generation": 7
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.180Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 1.68,
+    "capture_to_callback_ms": 21.13,
+    "channels": 1,
+    "elapsed_ms": 109,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.181Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 109
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.181Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 109,
+    "generation": 7
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.360Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 288
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.568Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.629Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 60,
+    "generation": 10
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.649Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 1.83,
+    "capture_to_callback_ms": 20.59,
+    "channels": 1,
+    "elapsed_ms": 80,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.650Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 80
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.650Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 81,
+    "generation": 10
+  },
+  {
+    "timestamp": "2026-10-23T15:46:08.846Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 277
+  },
+  {
+    "timestamp": "2026-10-23T15:46:10.378Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:46:10.461Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 81,
+    "generation": 13
+  },
+  {
+    "timestamp": "2026-10-23T15:46:10.481Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 1.65,
+    "capture_to_callback_ms": 20.69,
+    "channels": 1,
+    "elapsed_ms": 100,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:46:10.481Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 101
+  },
+  {
+    "timestamp": "2026-10-23T15:46:10.482Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 101,
+    "generation": 13
+  },
+  {
+    "timestamp": "2026-10-23T15:46:10.671Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 291
+  },
+  {
+    "timestamp": "2026-10-23T15:46:27.899Z",
+    "event": "recording.requested"
+  },
+  {
+    "timestamp": "2026-10-23T15:46:27.982Z",
+    "event": "capture.engine_started",
+    "attempt": 1,
+    "elapsed_ms": 81,
+    "generation": 16
+  },
+  {
+    "timestamp": "2026-10-23T15:46:28.000Z",
+    "event": "capture.first_hardware_buffer",
+    "buffer_ms": 20.0,
+    "callback_to_worker_ms": 0.48,
+    "capture_to_callback_ms": 20.66,
+    "channels": 1,
+    "elapsed_ms": 98,
+    "frames": 480,
+    "sample_rate": 24000.0
+  },
+  {
+    "timestamp": "2026-10-23T15:46:28.000Z",
+    "event": "audio.first_appended",
+    "bytes": 618,
+    "duration_ms": 98
+  },
+  {
+    "timestamp": "2026-10-23T15:46:28.001Z",
+    "event": "capture.first_pcm",
+    "attempt": 1,
+    "bytes": 618,
+    "elapsed_ms": 99,
+    "generation": 16
+  },
+  {
+    "timestamp": "2026-10-23T15:46:28.178Z",
+    "event": "audio.first_send_completed",
+    "bytes": 618,
+    "duration_ms": 277
+  },
+  {
+    "timestamp": "2026-10-23T15:46:29.481Z",
+    "event": "capture.first_signal",
+    "elapsed_ms": 1579
+  },
+  {
+    "timestamp": "2026-10-23T15:46:30.890Z",
+    "event": "transcript.first_nonempty",
+    "characters": 2,
+    "duration_ms": 2988
+  }
+]
