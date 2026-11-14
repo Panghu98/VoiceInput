@@ -34,21 +34,24 @@ struct DailyModelUsageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 18) {
+            HStack(alignment: .top, spacing: 12) {
                 usageColumn(.asr, title: "今日 ASR 识别时长")
                 usageColumn(.llm, title: "今日 LLM 用量")
             }
+            .fixedSize(horizontal: false, vertical: true)
             if let notice { Text(notice).font(AppTypography.secondary).foregroundStyle(.secondary) }
         }.accessibilityIdentifier("daily-model-usage")
     }
 
     private func usageColumn(_ stage: ModelUsageStage, title: String) -> some View {
         let summary = stage == .asr ? snapshot?.asr : snapshot?.llm
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(AppTypography.primary).foregroundStyle(.secondary)
-            Text(summary.map(UsagePresentation.value) ?? "—")
-                .font(.system(size: 27, weight: .medium)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.6)
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(AppTypography.secondary).foregroundStyle(.secondary)
+                Text(summary.map(UsagePresentation.value) ?? "—")
+                    .font(.system(size: 20, weight: .semibold)).monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let summary {
                 if stage == .llm, summary.knownRequests > 0 {
                     Text("输入 \(summary.inputTokens.formatted()) · 输出 \(summary.outputTokens.formatted())")
@@ -58,15 +61,14 @@ struct DailyModelUsageView: View {
                     Text("今天暂无用量").font(AppTypography.secondary).foregroundStyle(.secondary)
                 }
                 ForEach((snapshot?.models ?? []).filter { $0.stage == stage }.sorted { $0.id < $1.id }) { model in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(alignment: .top, spacing: 7) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
                             RoundedRectangle(cornerRadius: 2).fill(UsagePresentation.color(model))
-                                .frame(width: 7, height: 7).padding(.top, 4).accessibilityHidden(true)
-                            Text(model.modelID).font(.system(size: 11, design: .monospaced))
+                                .frame(width: 6, height: 6).accessibilityHidden(true)
+                            Text(model.modelID).font(.system(size: 10, design: .monospaced))
                                 .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                        }
+                        Spacer(minLength: 0)
                         Text(UsagePresentation.value(model)).font(AppTypography.secondary).foregroundStyle(.secondary)
-                            .padding(.leading, 14)
+                            .fixedSize()
                     }.accessibilityElement(children: .combine)
                 }
                 if summary.unknownRequests > 0 {
@@ -77,9 +79,9 @@ struct DailyModelUsageView: View {
                 Text("暂时无法读取").font(AppTypography.secondary).foregroundStyle(.secondary)
             }
         }
-        .padding(20)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(minHeight: 190, alignment: .topLeading)
-        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+        .frame(minHeight: 94, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
     }
 }

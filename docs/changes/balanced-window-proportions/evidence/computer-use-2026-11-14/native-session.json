@@ -1,0 +1,49 @@
+{
+  "case": "UI-02",
+  "result": "通过",
+  "date": "2026-11-14",
+  "application": "/Applications/VoiceInput.app",
+  "oldVersion": "0.1.79 (79)",
+  "observedVersion": "0.1.80 (80)",
+  "restartPerformed": true,
+  "quitConfirmedNotRunning": true,
+  "authorization": "用户在知悉操作限制后明确要求本项自动重启验收，不再确认",
+  "mainWindowReopened": true,
+  "statistics": {
+    "defaultScreenshot": "statistics-default.jpg",
+    "llmAndAsrSwitchVerified": true,
+    "clickedDate": "2026-11-13",
+    "leftKeyDate": "2026-11-12",
+    "homeKeyDate": "2026-08-15",
+    "endKeyDate": "2026-11-14",
+    "rightKeyReturnDate": "2026-11-14",
+    "keyboardFocusEstablishedWithTab": true,
+    "expandedExplanationScrollValue": 1,
+    "returnedStage": "LLM token",
+    "returnedDate": "2026-11-14"
+  },
+  "inputSettings": {
+    "screenshot": "settings-input-default.jpg",
+    "lastRowVisible": true,
+    "scrollAttempted": true,
+    "overflowInObservedState": false,
+    "sensitivityMenuOpenedAndDismissed": true,
+    "sensitivityBefore": "标准",
+    "sensitivityAfter": "标准",
+    "completionSoundBefore": "on",
+    "completionSoundAfter": "on",
+    "tabFocusVerified": true,
+    "microphoneAvailable": false
+  },
+  "systemVersionScreenshot": "settings-system-version.jpg",
+  "escapeClosedSettings": true,
+  "finalPage": "统计",
+  "productionSettingsChanged": false,
+  "recordingTested": false,
+  "totalElapsedSeconds": 457.258,
+  "notes": [
+    "首次未聚焦图表时方向键不改变选日；Tab聚焦图表后通过",
+    "展开说明后滚动容器AX名称格式变化，定位器调整后完成滚动",
+    "未测试手动拖动窗口尺寸再重启；该行为仍只有此前隐藏窗口测试证据"
+  ]
+}

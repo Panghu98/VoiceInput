@@ -6,6 +6,7 @@ struct UsageHistoryChart: View {
     let notice: String?
     @State private var stage = ModelUsageStage.llm
     @State private var selectedID: String?
+    private let plotHeight: CGFloat = 180
 
     private var selected: ModelUsageDay? { days.first { $0.id == selectedID } ?? days.last }
     private var models: [ModelUsageSummary] {
@@ -28,9 +29,9 @@ struct UsageHistoryChart: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("每日用量").font(AppTypography.sectionTitle)
                     Text("最近 3 个月" + rangeDescription)
                         .font(AppTypography.secondary).foregroundStyle(.secondary)
@@ -43,7 +44,7 @@ struct UsageHistoryChart: View {
             }
             if days.isEmpty {
                 ContentUnavailableView("暂时无法读取用量", systemImage: "chart.bar", description: Text(notice ?? "重新打开统计页以刷新。"))
-                    .frame(height: 240)
+                    .frame(height: 170)
             } else {
                 Text(stage == .asr ? "分钟" : "千 token").font(.system(size: 11)).foregroundStyle(.secondary)
                 plot
@@ -57,25 +58,29 @@ struct UsageHistoryChart: View {
                 if models.isEmpty {
                     Text("这段时间暂无用量").font(AppTypography.secondary).foregroundStyle(.secondary)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), alignment: .leading)], alignment: .leading, spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), alignment: .leading)], alignment: .leading, spacing: 8) {
                         ForEach(models) { item in modelLabel(item) }
                     }.padding(.leading, 38)
                 }
                 Divider()
                 if let selected {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(selected.date, format: .dateTime.year().month().day())
                             Spacer()
                             Text("合计 " + UsagePresentation.value(summary(selected)))
                         }.font(AppTypography.secondary)
-                        ForEach(selected.usage.models.filter { $0.stage == stage }.sorted { $0.id < $1.id }) { item in
-                            HStack(alignment: .top) {
-                                modelLabel(item)
-                                Spacer()
-                                Text(UsagePresentation.value(item)).font(AppTypography.secondary).monospacedDigit()
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 16) {
+                                ForEach(selected.usage.models.filter { $0.stage == stage }.sorted { $0.id < $1.id }) { item in
+                                    HStack(spacing: 6) {
+                                        modelLabel(item)
+                                        Text(UsagePresentation.value(item)).font(AppTypography.secondary).monospacedDigit()
+                                    }.fixedSize(horizontal: true, vertical: false)
+                                }
                             }
-                        }
+                        }.scrollIndicators(.hidden)
+                            .frame(height: selected.usage.models.contains(where: { $0.stage == stage }) ? 22 : 0)
                         if summary(selected).unknownRequests > 0 {
                             Text("\(summary(selected).unknownRequests) 次请求未返回用量，仅展示已知部分。")
                                 .font(AppTypography.secondary).foregroundStyle(.secondary)
@@ -84,6 +89,9 @@ struct UsageHistoryChart: View {
                 }
             }
         }
+        .padding(14)
+        .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
     }
 
     private var rangeDescription: String {
@@ -99,7 +107,7 @@ struct UsageHistoryChart: View {
                 Text(axisValue(maximum / 2))
                 Spacer()
                 Text("0")
-            }.font(.system(size: 10)).foregroundStyle(.secondary).frame(width: 30, height: 196, alignment: .trailing)
+            }.font(.system(size: 10)).foregroundStyle(.secondary).frame(width: 30, height: plotHeight, alignment: .trailing)
             GeometryReader { geometry in
                 let height = geometry.size.height
                 HStack(alignment: .bottom, spacing: 2) {
@@ -111,7 +119,7 @@ struct UsageHistoryChart: View {
                 .background(alignment: .top) { Divider() }
                 .background(alignment: .center) { Divider() }
                 .background(alignment: .bottom) { Divider() }
-            }.frame(height: 200)
+            }.frame(height: plotHeight)
         }
         .focusable()
         .onMoveCommand { direction in

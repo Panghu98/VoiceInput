@@ -8,7 +8,7 @@ struct MicrophoneSettingsView: View {
     let permissionAction: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Picker("输入设备", selection: Binding<String?>(
                 get: { microphone.selectedUID }, set: { microphone.select($0) }
             )) {
@@ -30,10 +30,6 @@ struct MicrophoneSettingsView: View {
                 .font(AppTypography.secondary)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if microphone.selectedUID == nil {
-                Text("自动检测跟随 macOS 默认输入设备。")
-                    .font(AppTypography.secondary).foregroundStyle(.secondary)
-            }
             Divider()
             ProgressView(value: microphone.level, total: 1)
                 .progressViewStyle(.linear)

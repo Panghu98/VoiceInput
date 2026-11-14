@@ -14,7 +14,8 @@ struct ContentView: View {
             }
         }
         .font(AppTypography.primary)
-        .frame(minWidth: 980, minHeight: 700)
+        .frame(minWidth: model.isWelcomePresented ? 980 : WorkbenchLayout.mainWidth,
+               minHeight: model.isWelcomePresented ? 700 : WorkbenchLayout.mainHeight)
         .overlay(alignment: .top) {
             if !model.feedbackMessage.isEmpty {
                 Text(model.feedbackMessage)
@@ -69,20 +70,20 @@ struct ContentView: View {
 
     private var applicationContent: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 16) {
                 Label("声流", systemImage: "waveform")
-                    .font(.system(size: 23, weight: .semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.top, 38)
+                    .font(.system(size: 18, weight: .semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.top, 25)
                 VStack(spacing: 4) {
                     ForEach([AppPage.home, .statistics, .dictionary, .history]) { page in
                         Button { model.selectedPage = page } label: {
                             Label(page.title, systemImage: page.systemImage)
-                                .font(.system(size: 14, weight: model.selectedPage == page ? .medium : .regular))
+                                .font(.system(size: 13, weight: model.selectedPage == page ? .medium : .regular))
                                 .foregroundStyle(Color.primary.opacity(model.selectedPage == page ? 1 : 0.82))
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 14)
-                                .frame(height: 42)
+                                .padding(.horizontal, 12)
+                                .frame(height: 34)
                                 .background(model.selectedPage == page
                                             ? Color.primary.opacity(0.075) : .clear,
                                             in: RoundedRectangle(cornerRadius: 9))
@@ -117,10 +118,10 @@ struct ContentView: View {
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
             }
-            .padding(.horizontal, 10)
-            .frame(width: 205)
-            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
-            .padding(10)
+            .padding(.horizontal, 8)
+            .frame(width: WorkbenchLayout.sidebarWidth - 12)
+            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+            .padding(6)
             mainPage
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -183,47 +184,56 @@ struct SettingsPanelView: View {
                 ForEach(SettingsPage.allCases) { page in
                     Button { model.showSettings(page) } label: {
                         Label(page.title, systemImage: AppPage(rawValue: page.rawValue)!.systemImage)
-                            .font(.system(size: 14))
+                            .font(AppTypography.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 14)
-                            .frame(height: 42)
-                            .foregroundStyle(model.settingsPage == page ? Color.primary : Color.secondary)
+                            .padding(.horizontal, 10)
+                            .frame(height: 34)
+                            .foregroundStyle(Color.primary.opacity(model.settingsPage == page ? 1 : 0.82))
                             .background(model.settingsPage == page ? Color.primary.opacity(0.075) : .clear,
                                         in: RoundedRectangle(cornerRadius: 9))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("settings-" + page.rawValue)
+                    .accessibilityAddTraits(model.settingsPage == page ? .isSelected : [])
                 }
                 Spacer()
-                HStack(spacing: 7) {
-                    Circle().fill(model.configurationIssues.isEmpty ? Color.green : .red)
-                        .frame(width: 7, height: 7).accessibilityHidden(true)
-                    Text(model.configurationIssues.isEmpty ? "已配置" : "未配置")
-                        .font(AppTypography.secondary).foregroundStyle(.secondary)
-                    Spacer()
-                }.padding(14)
             }
-            .padding(.horizontal, 12).padding(.top, 36).padding(.bottom, 12)
-            .frame(width: 182)
+            .padding(.horizontal, 8).padding(.top, 44).padding(.bottom, 12)
+            .frame(width: WorkbenchLayout.settingsSidebarWidth)
             .background(Color.primary.opacity(0.035))
-            SettingsView(page: model.settingsPage, showsStatusFooter: false)
-                .id(model.settingsPage)
-                .padding(.top, 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(width: 920, height: 620)
-        .background(Color(nsColor: .textBackgroundColor))
-        .overlay(alignment: .topTrailing) {
-            Button { model.closeSettings() } label: {
-                Image(systemName: "xmark").frame(width: 28, height: 28)
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Spacer()
+                    Button { model.showOnboardingSettings(model.configurationDestination) } label: {
+                        HStack(spacing: 5) {
+                            Circle().fill(model.configurationIssues.isEmpty ? Color.green : .red)
+                                .frame(width: 6, height: 6).accessibilityHidden(true)
+                            Text(model.configurationIssues.isEmpty ? "已配置" : "未配置")
+                        }
+                        .font(AppTypography.secondary)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(Color.primary.opacity(0.035), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help(model.configurationStatusDetail)
+                    .accessibilityLabel(model.configurationStatusTitle + "，" + model.configurationStatusDetail)
+                    Button { model.closeSettings() } label: {
+                        Image(systemName: "xmark").frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("关闭设置")
+                    .accessibilityIdentifier("close-settings")
+                }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 14).padding(.top, 6)
+                SettingsView(page: model.settingsPage, showsStatusFooter: false)
+                    .id(model.settingsPage)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .padding(12)
-            .accessibilityLabel("关闭设置")
-            .accessibilityIdentifier("close-settings")
         }
+        .frame(width: WorkbenchLayout.settingsWidth, height: WorkbenchLayout.settingsHeight)
+        .background(Color(nsColor: .textBackgroundColor))
         .onExitCommand { model.closeSettings() }
         .accessibilityIdentifier("settings-panel")
     }

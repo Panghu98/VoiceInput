@@ -2338,6 +2338,7 @@ try testSetupReadiness(&tests)
 try testModelUsage(&tests)
 try testUsageHistoryRetention(&tests)
 try testManualModels(&tests)
+try testCompactWorkbench(&tests)
 
 print("\n结果：\(tests.passed) 通过，\(tests.failed) 失败")
 if tests.failed > 0 { exit(1) }

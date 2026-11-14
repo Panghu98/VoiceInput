@@ -1,0 +1,129 @@
+[0/1] Planning build
+Building for debugging...
+[0/5] Write sources
+[1/5] Write swift-version--1AB21518FC5DEDBE.txt
+[3/8] Compiling VoiceInputCoreTests main.swift
+[4/8] Emitting module VoiceInputCoreTests
+[5/8] Compiling VoiceInputCoreTests CompactWorkbenchTests.swift
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:9:24: error: value of type 'InputHistoryEntry' has no member 'writingMode'
+ 7 |     """
+ 8 |     let legacy = try JSONDecoder().decode(InputHistoryEntry.self, from: Data(legacyJSON.utf8))
+ 9 |     tests.check(legacy.writingMode == nil, "UT-301 旧记录没有模式时仍可读取且不猜测")
+   |                        `- error: value of type 'InputHistoryEntry' has no member 'writingMode'
+10 |     let raw = SpeechResultFactory.make(rawText: "VoiceInput 原声", rewriteResult: nil, writingMode: .verbatim)
+11 |     let rewrite = SpeechResultFactory.make(rawText: "安排会议", rewriteResult: .init(
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:14:21: error: value of type 'InputHistoryEntry' has no member 'writingMode'
+12 |         rewrittenText: "安排会议", removedTokens: [], grammarValid: true, grammarIssues: []), writingMode: .rewrite)
+13 |     let fallback = SpeechResultFactory.make(rawText: "回退输入", rewriteResult: nil, writingMode: .rewrite)
+14 |     tests.check(raw.writingMode == .verbatim && rewrite.writingMode == .rewrite && fallback.writingMode == .rewrite,
+   |                     `- error: value of type 'InputHistoryEntry' has no member 'writingMode'
+15 |                 "UT-303 工厂按所选模式标记原声、改写与回退记录")
+16 |     let decoded = try JSONDecoder().decode(InputHistoryEntry.self, from: JSONEncoder().encode(rewrite))
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:14:57: error: value of type 'InputHistoryEntry' has no member 'writingMode'
+12 |         rewrittenText: "安排会议", removedTokens: [], grammarValid: true, grammarIssues: []), writingMode: .rewrite)
+13 |     let fallback = SpeechResultFactory.make(rawText: "回退输入", rewriteResult: nil, writingMode: .rewrite)
+14 |     tests.check(raw.writingMode == .verbatim && rewrite.writingMode == .rewrite && fallback.writingMode == .rewrite,
+   |                                                         `- error: value of type 'InputHistoryEntry' has no member 'writingMode'
+15 |                 "UT-303 工厂按所选模式标记原声、改写与回退记录")
+16 |     let decoded = try JSONDecoder().decode(InputHistoryEntry.self, from: JSONEncoder().encode(rewrite))
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:14:93: error: value of type 'InputHistoryEntry' has no member 'writingMode'
+12 |         rewrittenText: "安排会议", removedTokens: [], grammarValid: true, grammarIssues: []), writingMode: .rewrite)
+13 |     let fallback = SpeechResultFactory.make(rawText: "回退输入", rewriteResult: nil, writingMode: .rewrite)
+14 |     tests.check(raw.writingMode == .verbatim && rewrite.writingMode == .rewrite && fallback.writingMode == .rewrite,
+   |                                                                                             `- error: value of type 'InputHistoryEntry' has no member 'writingMode'
+15 |                 "UT-303 工厂按所选模式标记原声、改写与回退记录")
+16 |     let decoded = try JSONDecoder().decode(InputHistoryEntry.self, from: JSONEncoder().encode(rewrite))
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:14:37: error: cannot infer contextual base in reference to member 'verbatim'
+12 |         rewrittenText: "安排会议", removedTokens: [], grammarValid: true, grammarIssues: []), writingMode: .rewrite)
+13 |     let fallback = SpeechResultFactory.make(rawText: "回退输入", rewriteResult: nil, writingMode: .rewrite)
+14 |     tests.check(raw.writingMode == .verbatim && rewrite.writingMode == .rewrite && fallback.writingMode == .rewrite,
+   |                                     `- error: cannot infer contextual base in reference to member 'verbatim'
+15 |                 "UT-303 工厂按所选模式标记原声、改写与回退记录")
+16 |     let decoded = try JSONDecoder().decode(InputHistoryEntry.self, from: JSONEncoder().encode(rewrite))
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:14:73: error: cannot infer contextual base in reference to member 'rewrite'
+12 |         rewrittenText: "安排会议", removedTokens: [], grammarValid: true, grammarIssues: []), writingMode: .rewrite)
+13 |     let fallback = SpeechResultFactory.make(rawText: "回退输入", rewriteResult: nil, writingMode: .rewrite)
+14 |     tests.check(raw.writingMode == .verbatim && rewrite.writingMode == .rewrite && fallback.writingMode == .rewrite,
+   |                                                                         `- error: cannot infer contextual base in reference to member 'rewrite'
+15 |                 "UT-303 工厂按所选模式标记原声、改写与回退记录")
+16 |     let decoded = try JSONDecoder().decode(InputHistoryEntry.self, from: JSONEncoder().encode(rewrite))
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:14:109: error: cannot infer contextual base in reference to member 'rewrite'
+12 |         rewrittenText: "安排会议", removedTokens: [], grammarValid: true, grammarIssues: []), writingMode: .rewrite)
+13 |     let fallback = SpeechResultFactory.make(rawText: "回退输入", rewriteResult: nil, writingMode: .rewrite)
+14 |     tests.check(raw.writingMode == .verbatim && rewrite.writingMode == .rewrite && fallback.writingMode == .rewrite,
+   |                                                                                                             `- error: cannot infer contextual base in reference to member 'rewrite'
+15 |                 "UT-303 工厂按所选模式标记原声、改写与回退记录")
+16 |     let decoded = try JSONDecoder().decode(InputHistoryEntry.self, from: JSONEncoder().encode(rewrite))
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:19:17: error: cannot find 'InputHistoryFilter' in scope
+17 |     tests.check(decoded == rewrite, "UT-301 新模式字段编解码往返不丢失")
+18 |     let entries = [legacy, raw, rewrite, fallback]
+19 |     tests.check(InputHistoryFilter.all.entries(in: entries).count == 4, "UT-302 全部包含旧记录")
+   |                 `- error: cannot find 'InputHistoryFilter' in scope
+20 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries).map(\.id) == [rewrite.id, fallback.id],
+21 |                 "UT-302 文字相同或回退仍按已记录的改写模式筛选")
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:20:17: error: cannot find 'InputHistoryFilter' in scope
+18 |     let entries = [legacy, raw, rewrite, fallback]
+19 |     tests.check(InputHistoryFilter.all.entries(in: entries).count == 4, "UT-302 全部包含旧记录")
+20 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries).map(\.id) == [rewrite.id, fallback.id],
+   |                 `- error: cannot find 'InputHistoryFilter' in scope
+21 |                 "UT-302 文字相同或回退仍按已记录的改写模式筛选")
+22 |     tests.check(InputHistoryFilter.verbatim.entries(in: entries, matching: " voiceinput ").map(\.id) == [raw.id],
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:20:69: error: cannot infer key path type from context; consider explicitly specifying a root type
+18 |     let entries = [legacy, raw, rewrite, fallback]
+19 |     tests.check(InputHistoryFilter.all.entries(in: entries).count == 4, "UT-302 全部包含旧记录")
+20 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries).map(\.id) == [rewrite.id, fallback.id],
+   |                                                                     `- error: cannot infer key path type from context; consider explicitly specifying a root type
+21 |                 "UT-302 文字相同或回退仍按已记录的改写模式筛选")
+22 |     tests.check(InputHistoryFilter.verbatim.entries(in: entries, matching: " voiceinput ").map(\.id) == [raw.id],
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:22:17: error: cannot find 'InputHistoryFilter' in scope
+20 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries).map(\.id) == [rewrite.id, fallback.id],
+21 |                 "UT-302 文字相同或回退仍按已记录的改写模式筛选")
+22 |     tests.check(InputHistoryFilter.verbatim.entries(in: entries, matching: " voiceinput ").map(\.id) == [raw.id],
+   |                 `- error: cannot find 'InputHistoryFilter' in scope
+23 |                 "UT-302 模式与忽略大小写及首尾空格的搜索组合")
+24 |     tests.check(InputHistoryFilter.all.entries(in: entries, matching: "嗯").map(\.id) == [legacy.id],
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:22:96: error: cannot infer key path type from context; consider explicitly specifying a root type
+20 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries).map(\.id) == [rewrite.id, fallback.id],
+21 |                 "UT-302 文字相同或回退仍按已记录的改写模式筛选")
+22 |     tests.check(InputHistoryFilter.verbatim.entries(in: entries, matching: " voiceinput ").map(\.id) == [raw.id],
+   |                                                                                                `- error: cannot infer key path type from context; consider explicitly specifying a root type
+23 |                 "UT-302 模式与忽略大小写及首尾空格的搜索组合")
+24 |     tests.check(InputHistoryFilter.all.entries(in: entries, matching: "嗯").map(\.id) == [legacy.id],
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:24:17: error: cannot find 'InputHistoryFilter' in scope
+22 |     tests.check(InputHistoryFilter.verbatim.entries(in: entries, matching: " voiceinput ").map(\.id) == [raw.id],
+23 |                 "UT-302 模式与忽略大小写及首尾空格的搜索组合")
+24 |     tests.check(InputHistoryFilter.all.entries(in: entries, matching: "嗯").map(\.id) == [legacy.id],
+   |                 `- error: cannot find 'InputHistoryFilter' in scope
+25 |                 "UT-302 原声内容可搜索")
+26 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries, matching: "不存在").isEmpty,
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:24:82: error: cannot infer key path type from context; consider explicitly specifying a root type
+22 |     tests.check(InputHistoryFilter.verbatim.entries(in: entries, matching: " voiceinput ").map(\.id) == [raw.id],
+23 |                 "UT-302 模式与忽略大小写及首尾空格的搜索组合")
+24 |     tests.check(InputHistoryFilter.all.entries(in: entries, matching: "嗯").map(\.id) == [legacy.id],
+   |                                                                                `- error: cannot infer key path type from context; consider explicitly specifying a root type
+25 |                 "UT-302 原声内容可搜索")
+26 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries, matching: "不存在").isEmpty,
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Tests/VoiceInputCoreTests/CompactWorkbenchTests.swift:26:17: error: cannot find 'InputHistoryFilter' in scope
+24 |     tests.check(InputHistoryFilter.all.entries(in: entries, matching: "嗯").map(\.id) == [legacy.id],
+25 |                 "UT-302 原声内容可搜索")
+26 |     tests.check(InputHistoryFilter.rewrite.entries(in: entries, matching: "不存在").isEmpty,
+   |                 `- error: cannot find 'InputHistoryFilter' in scope
+27 |                 "UT-302 无匹配返回空列表")
+28 |
+[6/11] Compiling VoiceInputCoreTests ModelUsageTests.swift
+[7/11] Compiling VoiceInputCoreTests UsageHistoryRetentionTests.swift
+[8/11] Compiling VoiceInputCoreTests ManualModelTests.swift

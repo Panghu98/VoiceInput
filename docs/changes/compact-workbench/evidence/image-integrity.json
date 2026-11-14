@@ -1,0 +1,144 @@
+{
+  "images": [
+    {
+      "file": "dark-dictionary.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-history.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-home.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-settings-about.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-settings-input.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-settings-models.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-settings-system.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "dark-statistics.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "empty-dictionary.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "empty-history.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "empty-home.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "empty-statistics.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-dictionary.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-history.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-home.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-settings-about.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-settings-input.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-settings-models.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-settings-system.png",
+      "width": 1480,
+      "height": 884,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "light-statistics.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "long-dictionary.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "long-history.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    },
+    {
+      "file": "long-home.png",
+      "width": 1800,
+      "height": 1000,
+      "synthetic_fixture": true
+    }
+  ],
+  "count": 23,
+  "passed": true
+}

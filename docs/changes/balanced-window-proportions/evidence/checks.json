@@ -1,0 +1,239 @@
+[
+  {
+    "case": "compile-window-test",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "mac-app/Sources/VoiceInput/WorkbenchLayout.swift",
+      "mac-app/Sources/VoiceInput/MainWindowSizeMigration.swift",
+      "mac-app/scripts/test-main-window-size.swift",
+      "-o",
+      "mac-app/.build/test-main-window-size"
+    ],
+    "seconds": 1.081,
+    "exit": 0
+  },
+  {
+    "case": "window-test",
+    "command": [
+      "mac-app/.build/test-main-window-size"
+    ],
+    "seconds": 1.042,
+    "exit": 0
+  },
+  {
+    "case": "core",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "VoiceInputCoreTests"
+    ],
+    "seconds": 1.225,
+    "exit": 0
+  },
+  {
+    "case": "release-build",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "seconds": 14.729,
+    "exit": 0
+  },
+  {
+    "case": "render",
+    "command": [
+      "zsh",
+      "mac-app/scripts/render-compact-workbench.sh",
+      "/Users/panghu/work/voice-input-compact-workbench/docs/changes/balanced-window-proportions/evidence/rendered"
+    ],
+    "seconds": 17.412,
+    "exit": 0
+  },
+  {
+    "case": "compile-window-test-final",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "mac-app/Sources/VoiceInput/WorkbenchLayout.swift",
+      "mac-app/Sources/VoiceInput/MainWindowSizeMigration.swift",
+      "mac-app/scripts/test-main-window-size.swift",
+      "-o",
+      "mac-app/.build/test-main-window-size"
+    ],
+    "seconds": 0.721,
+    "exit": 0
+  },
+  {
+    "case": "window-test-final",
+    "command": [
+      "mac-app/.build/test-main-window-size"
+    ],
+    "seconds": 3.117,
+    "exit": 0
+  },
+  {
+    "case": "core-final",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "VoiceInputCoreTests"
+    ],
+    "seconds": 0.934,
+    "exit": 0
+  },
+  {
+    "case": "release-build-final",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "seconds": 13.534,
+    "exit": 0
+  },
+  {
+    "case": "render-final",
+    "command": [
+      "zsh",
+      "mac-app/scripts/render-compact-workbench.sh",
+      "/Users/panghu/work/voice-input-compact-workbench/docs/changes/balanced-window-proportions/evidence/rendered"
+    ],
+    "seconds": 16.633,
+    "exit": 0
+  },
+  {
+    "case": "signing-policy",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "seconds": 0.067,
+    "exit": 0
+  },
+  {
+    "case": "verify-dist",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app"
+    ],
+    "seconds": 0.116,
+    "exit": 0
+  },
+  {
+    "case": "zip-create",
+    "command": [
+      "/usr/bin/ditto",
+      "-c",
+      "-k",
+      "--sequesterRsrc",
+      "--keepParent",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.80-80-macOS.zip"
+    ],
+    "seconds": 0.116,
+    "exit": 0
+  },
+  {
+    "case": "zip-integrity",
+    "command": [
+      "/usr/bin/unzip",
+      "-t",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.80-80-macOS.zip"
+    ],
+    "seconds": 0.033,
+    "exit": 0
+  },
+  {
+    "case": "zip-extract",
+    "command": [
+      "/usr/bin/ditto",
+      "-x",
+      "-k",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.80-80-macOS.zip",
+      "/Applications/.VoiceInput-install-0.1.80-15cs_s69.noindex"
+    ],
+    "seconds": 0.013,
+    "exit": 0
+  },
+  {
+    "case": "verify-unpacked",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-install-0.1.80-15cs_s69.noindex/VoiceInput.app"
+    ],
+    "seconds": 0.107,
+    "exit": 0
+  },
+  {
+    "case": "verify-installed",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/VoiceInput.app"
+    ],
+    "seconds": 0.108,
+    "exit": 0
+  },
+  {
+    "case": "core-after-package",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "VoiceInputCoreTests"
+    ],
+    "seconds": 0.927,
+    "exit": 0
+  },
+  {
+    "case": "image-check",
+    "command": [
+      "swift",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/.build/check-balanced-images.swift",
+      "/Users/panghu/work/voice-input-compact-workbench/docs/changes/balanced-window-proportions/evidence/rendered"
+    ],
+    "seconds": 0.671,
+    "exit": 0
+  },
+  {
+    "case": "unregister-dist",
+    "command": [
+      "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+      "-u",
+      "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app"
+    ],
+    "seconds": 0.008,
+    "exit": 0
+  },
+  {
+    "case": "unregister-backup",
+    "command": [
+      "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+      "-u",
+      "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.79-79-20261113-235819.app"
+    ],
+    "seconds": 0.008,
+    "exit": 0
+  },
+  {
+    "case": "register-installed",
+    "command": [
+      "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+      "-f",
+      "/Applications/VoiceInput.app"
+    ],
+    "seconds": 0.016,
+    "exit": 0
+  }
+]

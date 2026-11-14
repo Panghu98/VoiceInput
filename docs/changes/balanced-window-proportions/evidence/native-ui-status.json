@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-11-14T18:27:53+08:00",
+  "case": "UI-02",
+  "result": "通过",
+  "installed_version": "0.1.80 (80)",
+  "running_window_version_observed": "0.1.80 (80)",
+  "computer_use_available": true,
+  "native_ui_verified": true,
+  "app_restarted_by_assistant": true,
+  "authorization": "用户在知悉前述操作限制后，明确要求本次自动重启验收，不再确认；不推广为其他任务的前台操作授权",
+  "foreground_input_attempted": true,
+  "background_only_guaranteed": false,
+  "final_page": "统计",
+  "production_recording_or_model_preferences_changed": false,
+  "screenshots": [
+    "computer-use-2026-11-14/settings-input-default.jpg",
+    "computer-use-2026-11-14/settings-input-sensitivity-menu.jpg",
+    "computer-use-2026-11-14/settings-system-version.jpg",
+    "computer-use-2026-11-14/statistics-asr.jpg",
+    "computer-use-2026-11-14/statistics-default.jpg",
+    "computer-use-2026-11-14/statistics-expanded-scrolled.jpg",
+    "computer-use-2026-11-14/statistics-return.jpg"
+  ],
+  "observed_microphone_state": "未检测到可用麦克风；系统页麦克风权限已允许",
+  "recording_tested": false,
+  "manual_resize_then_restart_tested": false,
+  "not_covered": [
+    "真实录音和云端识别/改写",
+    "手动拖动窗口尺寸后再次重启；此前仅隐藏窗口集成测试覆盖"
+  ],
+  "session_evidence": "computer-use-2026-11-14/native-session.json"
+}

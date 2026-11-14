@@ -20,6 +20,13 @@ final class VoiceInputAppCoordinator: ObservableObject {
     private var openMainWindow: (() -> Void)?
     weak var mainWindow: NSWindow?
 
+    func applyMainWindowSizeIfNeeded() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window = self.mainWindow else { return }
+            MainWindowSizeMigration.applyIfNeeded(to: window, isWelcomePresented: self.model.isWelcomePresented)
+        }
+    }
+
     func start(openWindow: @escaping () -> Void) {
         openMainWindow = openWindow
         if appearanceSubscription == nil {
@@ -65,7 +72,7 @@ struct VoiceInputApp: App {
         Window("声流", id: "main") {
             MainApplicationView(coordinator: coordinator, delegate: delegate)
         }
-        .defaultSize(width: 1120, height: 750)
+        .defaultSize(width: WorkbenchLayout.mainWidth, height: WorkbenchLayout.mainHeight)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .commands { VoiceInputCommands(coordinator: coordinator) }
@@ -83,7 +90,11 @@ private struct MainApplicationView: View {
                 coordinator.mainWindow = window
                 window.identifier = NSUserInterfaceItemIdentifier("VoiceInput.main")
                 window.tabbingMode = .disallowed
+                coordinator.applyMainWindowSizeIfNeeded()
             })
+            .onReceive(coordinator.model.$hasCompletedOnboarding.removeDuplicates()) { hasCompletedOnboarding in
+                if hasCompletedOnboarding { coordinator.applyMainWindowSizeIfNeeded() }
+            }
             .onAppear {
                 coordinator.start { openWindow(id: "main") }
                 delegate.reopen = { coordinator.show(.home) }

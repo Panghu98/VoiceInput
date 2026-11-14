@@ -1,0 +1,11 @@
+{
+  "spotlight_matches": [
+    "/Applications/VoiceInput.app"
+  ],
+  "launch_services_bundle_id": "com.panghu.voiceinput",
+  "launch_services_resolved_path": "/Applications/VoiceInput.app",
+  "current_release_preserved": true,
+  "dist_storage": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/.release-apps.noindex/VoiceInput-0.1.80-80.app",
+  "dist_symlink": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app",
+  "dock_restarted": false
+}

@@ -1,0 +1,15 @@
+/Users/panghu/work/voice-input-compact-workbench/mac-app/scripts/render-compact-workbench.swift:41:56: error: missing argument for parameter 'through' in call
+ 39 |         try statistics.record(characterCount: 1248, audioDurationSeconds: 402)
+ 40 |         let usage = LocalDailyModelUsageStore(fileURL: root.appendingPathComponent("usage.json"))
+ 41 |         for (index, date) in ModelUsageDay.recentDates().enumerated() {
+    |                                                        `- error: missing argument for parameter 'through' in call
+ 42 |             guard index % 13 != 0 else { continue }
+ 43 |             try usage.record(stage: .asr, modelID: config.asr.model.rawValue, audioSeconds: Double(80 + index * 4), at: date)
+
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Sources/VoiceInputCore/ModelUsage.swift:126:24: note: 'recentDates(through:calendar:)' declared here
+124 |     }
+125 |
+126 |     public static func recentDates(through date: Date, calendar: Calendar = .autoupdatingCurrent) -> [Date] {
+    |                        `- note: 'recentDates(through:calendar:)' declared here
+127 |         let end = calendar.startOfDay(for: date)
+128 |         guard let threeMonthsAgo = calendar.date(byAdding: .month, value: -3, to: end),

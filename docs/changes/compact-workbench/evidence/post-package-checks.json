@@ -1,0 +1,6 @@
+{
+  "case": "core-after-package",
+  "command": "swift run --package-path mac-app VoiceInputCoreTests",
+  "seconds": 1.825,
+  "exit": 0
+}

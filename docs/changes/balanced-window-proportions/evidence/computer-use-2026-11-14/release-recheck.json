@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "case": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "seconds": 0.152,
+      "exit": 0
+    },
+    {
+      "case": "zip-integrity",
+      "command": [
+        "/usr/bin/unzip",
+        "-t",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.80-80-macOS.zip"
+      ],
+      "seconds": 0.042,
+      "exit": 0
+    }
+  ],
+  "apps": [
+    {
+      "path": "/Applications/VoiceInput.app",
+      "version": "0.1.80",
+      "build": "80",
+      "sha256": "96827f9721ebbd9915b6c667f101b86c8839a326ecbee8e58ec0e784b47ff0b7"
+    },
+    {
+      "path": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app",
+      "version": "0.1.80",
+      "build": "80",
+      "sha256": "96827f9721ebbd9915b6c667f101b86c8839a326ecbee8e58ec0e784b47ff0b7"
+    }
+  ],
+  "before_pid": 78620,
+  "after_pid": 39769,
+  "process_path": "/Applications/VoiceInput.app/Contents/MacOS/VoiceInput"
+}

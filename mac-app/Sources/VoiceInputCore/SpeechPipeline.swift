@@ -511,7 +511,8 @@ public enum SpeechResultFactory {
             timestamp: timestamp,
             rewrittenText: finalText,
             rawText: trimmedRaw,
-            removedTokens: removedTokens
+            removedTokens: removedTokens,
+            writingMode: writingMode
         )
     }
 }

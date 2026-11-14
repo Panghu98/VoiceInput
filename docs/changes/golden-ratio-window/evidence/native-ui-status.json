@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "read_only_running_version_before_install": "0.1.77 (77)",
+  "native_accessibility_read_succeeded": true,
+  "installed_version_after_install": "0.1.78 (78)",
+  "installed_system_version_ui_verified": false,
+  "background_native_input_guaranteed": false,
+  "app_restarted": false,
+  "foreground_interaction_attempted": false,
+  "reason": "原生点击、拖动及重启缺少不抢占前台的保证；仅后台只读确认旧实例。"
+}

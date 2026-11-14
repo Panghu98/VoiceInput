@@ -1,0 +1,58 @@
+[0/1] Planning build
+Building for debugging...
+[0/6] Write sources
+[0/7] Write VoiceInput-entitlement.plist
+[2/7] Write swift-version--1AB21518FC5DEDBE.txt
+[3/7] Compiling VoiceInputAudioRing VoiceInputAudioRing.c
+[5/52] Compiling VoiceInput MicrophoneDevices.swift
+[6/52] Compiling VoiceInput MicrophoneErrorCard.swift
+[7/52] Compiling VoiceInput MicrophoneSettingsModel.swift
+[8/52] Compiling VoiceInput RecorderEngineCache.swift
+[9/52] Compiling VoiceInput RecorderOverlayWindowController.swift
+[10/52] Compiling VoiceInput RecorderPCMConverter.swift
+[11/52] Emitting module VoiceInput
+[12/52] Compiling VoiceInput HomeView.swift
+[13/52] Compiling VoiceInput HostedWindowCloseObserver.swift
+[14/52] Compiling VoiceInput LiveWaveform.swift
+[15/52] Compiling VoiceInput CrossApplicationTextInputClient.swift
+[16/52] Compiling VoiceInput DailyModelUsageView.swift
+[17/52] Compiling VoiceInput DictionaryView.swift
+[18/52] Compiling VoiceInput MicrophoneSettingsView.swift
+[19/52] Compiling VoiceInput ModelConfigurationClipboard.swift
+[20/52] Compiling VoiceInput ModelConfigurationTransferView.swift
+[21/55] Compiling VoiceInput FluidRecorderCard.swift
+[22/55] Compiling VoiceInput GlobalHotKeyController.swift
+[23/55] Compiling VoiceInput HistoryView.swift
+[24/55] Compiling VoiceInput AudioRecorder.swift
+[25/55] Compiling VoiceInput CompletionSoundPlayer.swift
+[26/55] Compiling VoiceInput ConfigurationStatusFooter.swift
+[27/55] Compiling VoiceInput ContentView.swift
+[28/55] Compiling VoiceInput RecorderPanel.swift
+[29/55] Compiling VoiceInput RecorderSinkBridge.swift
+[30/55] Compiling VoiceInput RecordingAudioDeliveryGate.swift
+[31/55] Compiling VoiceInput ModelConnectionValidator.swift
+[32/55] Compiling VoiceInput ModesView.swift
+[33/55] Compiling VoiceInput RecorderCaptureState.swift
+[34/55] Compiling VoiceInput SidebarSelectionAppearance.swift
+[35/55] Compiling VoiceInput SpeechPipelineClients.swift
+[36/55] Compiling VoiceInput StatisticsView.swift
+[37/55] Compiling VoiceInput StatusBarController.swift
+[38/55] Compiling VoiceInput SystemClients.swift
+[39/55] Compiling VoiceInput UsageHistoryChart.swift
+[40/55] Compiling VoiceInput VoiceInputApp.swift
+[41/55] Compiling VoiceInput WelcomeView.swift
+[42/55] Compiling VoiceInput WorkbenchLayout.swift
+[43/55] Compiling VoiceInput AboutView.swift
+[44/55] Compiling VoiceInput AppModels.swift
+[45/55] Compiling VoiceInput AppTypography.swift
+[46/55] Compiling VoiceInput ApplicationModel.swift
+[47/55] Compiling VoiceInput RecordingEscapeMonitor.swift
+[48/55] Compiling VoiceInput RewriteStatusContent.swift
+[49/55] Compiling VoiceInput SerialAudioRecorderLifecycle.swift
+[50/55] Compiling VoiceInput SettingsControlStyles.swift
+[51/55] Compiling VoiceInput SettingsView.swift
+[52/55] Compiling VoiceInput ShortcutCaptureView.swift
+[52/55] Write Objects.LinkFileList
+[53/55] Linking VoiceInput
+[54/55] Applying VoiceInput
+Build of product 'VoiceInput' complete! (15.83s)

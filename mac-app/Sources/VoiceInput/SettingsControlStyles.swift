@@ -21,8 +21,8 @@ private struct SettingsActionButtonBody: View {
         configuration.label
             .font(AppTypography.primary)
             .foregroundStyle(foregroundColor)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
             .background(backgroundColor, in: RoundedRectangle(cornerRadius: 8))
             .overlay {
                 if contrast == .increased {

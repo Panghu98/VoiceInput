@@ -1,0 +1,21 @@
+[
+  {
+    "case": "release-build",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "seconds": 14.865,
+    "exit": 0
+  },
+  {
+    "case": "render",
+    "command": [
+      "zsh",
+      "mac-app/scripts/render-compact-workbench.sh",
+      "/Users/panghu/work/voice-input-compact-workbench/docs/changes/relaxed-statistics-input/evidence/rendered"
+    ],
+    "seconds": 17.341,
+    "exit": 0
+  }
+]

@@ -355,7 +355,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         hotKey: GlobalHotKeyController = GlobalHotKeyController(),
         recordingEscapeMonitor: RecordingEscapeMonitor = RecordingEscapeMonitor(),
         textInputClient: CrossApplicationTextInputClient = CrossApplicationTextInputClient(),
-        diagnosticLog: DiagnosticLog = .shared
+        diagnosticLog: DiagnosticLog = .shared,
+        startsSystemMonitoring: Bool = true
     ) {
         self.localModelStore = localModelStore
         self.historyStore = historyStore
@@ -540,6 +541,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             ]
         )
 
+        // Offscreen rendering injects isolated stores and skips global input listeners.
+        guard startsSystemMonitoring else { return }
         microphoneObservation = microphoneSettings.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }

@@ -1,0 +1,10 @@
+{
+  "status": "pending",
+  "provided_before_screenshots_version": "0.1.78 (78)",
+  "installed_version": "0.1.79 (79)",
+  "installed_version_ui_verified": false,
+  "native_scroll_verified": false,
+  "native_background_input_guaranteed": false,
+  "app_restarted": false,
+  "reason": "当前原生点击、滚动和重启未确认不会干扰前台，保留真实交互验收。"
+}

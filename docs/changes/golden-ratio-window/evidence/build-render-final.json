@@ -1,0 +1,21 @@
+[
+  {
+    "case": "release-build-final",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "seconds": 17.25,
+    "exit": 0
+  },
+  {
+    "case": "render",
+    "command": [
+      "zsh",
+      "mac-app/scripts/render-compact-workbench.sh",
+      "/Users/panghu/work/voice-input-compact-workbench/docs/changes/golden-ratio-window/evidence/rendered"
+    ],
+    "seconds": 16.361,
+    "exit": 0
+  }
+]

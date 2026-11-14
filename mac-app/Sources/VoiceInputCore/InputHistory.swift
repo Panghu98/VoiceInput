@@ -19,24 +19,53 @@ public struct InputHistoryEntry: Codable, Equatable, Identifiable, Sendable {
     public var rewrittenText: String
     public var rawText: String
     public var removedTokens: [String]
+    /// Nil for legacy records; never infer the mode from whether the text changed.
+    public var writingMode: WritingMode?
 
     public init(
         id: UUID = UUID(),
         timestamp: Date = Date(),
         rewrittenText: String,
         rawText: String,
-        removedTokens: [String]
+        removedTokens: [String],
+        writingMode: WritingMode? = nil
     ) {
         self.id = id
         self.timestamp = timestamp
         self.rewrittenText = rewrittenText
         self.rawText = rawText
         self.removedTokens = removedTokens
+        self.writingMode = writingMode
     }
 
     public var isEmpty: Bool {
         rewrittenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+public enum InputHistoryFilter: String, CaseIterable, Identifiable, Sendable {
+    case all, rewrite, verbatim
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .all: "全部"
+        case .rewrite: "轻量改写"
+        case .verbatim: "原声"
+        }
+    }
+
+    public func entries(in entries: [InputHistoryEntry], matching search: String = "") -> [InputHistoryEntry] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return entries.filter { entry in
+            let matchesMode = self == .all
+                || (self == .rewrite && entry.writingMode == .rewrite)
+                || (self == .verbatim && entry.writingMode == .verbatim)
+            return matchesMode && (query.isEmpty
+                || entry.rewrittenText.localizedCaseInsensitiveContains(query)
+                || entry.rawText.localizedCaseInsensitiveContains(query))
+        }
     }
 }
 

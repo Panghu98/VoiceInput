@@ -1,0 +1,17 @@
+{
+  "version": "0.1.80",
+  "build": "80",
+  "dist": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app",
+  "zip": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.80-80-macOS.zip",
+  "installed": "/Applications/VoiceInput.app",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.79-79-20261113-235819.app",
+  "staging": "/Applications/.VoiceInput-install-0.1.80-15cs_s69.noindex",
+  "sha256_dist": "96827f9721ebbd9915b6c667f101b86c8839a326ecbee8e58ec0e784b47ff0b7",
+  "sha256_unpacked_before_install": "96827f9721ebbd9915b6c667f101b86c8839a326ecbee8e58ec0e784b47ff0b7",
+  "sha256_installed": "96827f9721ebbd9915b6c667f101b86c8839a326ecbee8e58ec0e784b47ff0b7",
+  "app_restarted": false,
+  "native_ui_verified": false,
+  "dist_artifact_storage": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/.release-apps.noindex/VoiceInput-0.1.80-80.app",
+  "dist_path_is_symlink": true,
+  "index_cleanup": "保留当前发布副本于不索引目录，原dist路径为符号链接；旧安装备份在不索引目录，未启动或重启任何界面进程"
+}
