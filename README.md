@@ -135,6 +135,11 @@ API Key 当前保存在权限收紧的本地 JSON 文件中，而不是 macOS Ke
 npm --prefix prototype ci
 python3 scripts/run-regression.py --output mac-app/.build/regression
 
+# 可选真实云端检查：使用已确认的本机模型配置；不输出密钥或正文
+# --live-config <model-config.json>：当前 ASR / LLM 客户端各一次
+# 同时添加 --live-env <.env.integration.local>：追加现有豆包流式与改写专项
+# 真实原生窗口、物理按键、采音和跨应用输入仍需独立验收
+
 # Swift 核心回归
 swift run --package-path mac-app -c release VoiceInputCoreTests
 

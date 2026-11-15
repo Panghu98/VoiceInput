@@ -47,11 +47,35 @@ class RegressionRun:
             self.check(name, [str(binary)])
 
 
-def main():
+def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--live-config", type=Path, help="Opt in to one existing ASR + LLM fixture request; credentials are never printed.")
+    parser.add_argument("--live-env", type=Path, help="Also run the existing ASR and rewrite fixture matrix using this local environment file.")
     args = parser.parse_args()
+    if args.live_env and not args.live_config:
+        parser.error("--live-env requires --live-config")
+    return args
+
+
+def run_live_regressions(run, args):
+    if args.live_config:
+        run.check("live-models", ["zsh", "mac-app/scripts/test-model-usage-clients.sh", "--live", "--config", str(args.live_config.resolve())])
+    if not args.live_env:
+        return
+    run.check("integration-tools-build", ["swift", "build", "--package-path", "mac-app", "-c", "release"])
+    build = ROOT / "mac-app/.build/arm64-apple-macosx/release"
+    run.check("live-asr-streaming", [str(build / "VoiceInputDoubaoASRIntegrationTests"), "--config", str(args.live_config.resolve())])
+    command = [str(build / "VoiceInputRewriteIntegrationTests"), "--config", str(args.live_config.resolve()),
+               "--env", str(args.live_env.resolve()), "--expected-model", "doubao-seed-2-0-mini-260428"]
+    for name, flags in [("live-rewrite", []), ("live-formatting", ["--formatting-cases"]),
+                        ("live-custom-prompt", ["--settings-prompt-case"]),
+                        ("live-configuration-transfer", ["--settings-config-transfer-case"])]:
+        run.check(name, command + flags)
+
+
+def main():
+    args = parse_arguments()
     run = RegressionRun(args.output)
     run.check("core", ["swift", "run", "--package-path", "mac-app", "-c", "release", "VoiceInputCoreTests"])
     run.check("app-build", ["swift", "build", "--package-path", "mac-app", "-c", "release", "--product", "VoiceInput"])
@@ -78,10 +102,10 @@ def main():
                                 + [f"mac-app/scripts/test-{script_name}.swift"], directory, linked_core=core)
     for task in ["build", "test"]:
         run.check("web-" + task, ["npm", "run", task], cwd=ROOT / "prototype")
-    if args.live_config:
-        run.check("live-models", ["zsh", "mac-app/scripts/test-model-usage-clients.sh", "--live", "--config", str(args.live_config.resolve())])
+    run_live_regressions(run, args)
     pending = ["Native installed UI navigation/version/save/reopen", "Physical Fn and microphone capture",
-               "Cross-app text insertion", "Audible completion-sound playback"]
+               "Cross-app text insertion", "Audible completion-sound playback",
+               "Other providers, mixed-language/lightweight fixtures and sustained live latency"]
     (run.output / "pending.json").write_text(json.dumps(pending, indent=2) + "\n")
     failures = sum(item["exit"] != 0 for item in run.results)
     print(f"{len(run.results) - failures}/{len(run.results)} commands passed; native UI/hardware acceptance is separate.")
