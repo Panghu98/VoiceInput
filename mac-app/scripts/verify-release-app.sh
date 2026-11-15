@@ -25,8 +25,10 @@ bundle_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST_PAT
 multiple_instances=$(/usr/libexec/PlistBuddy -c 'Print :LSMultipleInstancesProhibited' "$PLIST_PATH" 2>/dev/null || true)
 icon_file=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$PLIST_PATH" 2>/dev/null || true)
 
-[[ "$short_version" == "0.1.80" ]] || fail "CFBundleShortVersionString 不是 0.1.80"
-[[ "$bundle_version" == "80" ]] || fail "CFBundleVersion 不是 80"
+expected_short_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_ROOT/Resources/Info.plist")
+expected_bundle_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_ROOT/Resources/Info.plist")
+[[ "$short_version" == "$expected_short_version" ]] || fail "CFBundleShortVersionString 不是 $expected_short_version"
+[[ "$bundle_version" == "$expected_bundle_version" ]] || fail "CFBundleVersion 不是 $expected_bundle_version"
 [[ "${short_version##*.}" == "$bundle_version" ]] || fail "对外版本号末段与构建号不一致"
 cmp -s "$APP_ROOT/Resources/Completion.wav" "$APP_PATH/Contents/Resources/Completion.wav" || fail "提示音资源缺失或与选定源文件不一致"
 pass "选定轻快双音资源完整"
@@ -42,7 +44,9 @@ fill_count=$(rg -o 'fill="#[0-9A-Fa-f]{6}"' "$SVG_PATH" | sort -u | wc -l | tr -
 [[ "$fill_count" == "2" ]] || fail "图标源文件不是恰好两种平面颜色"
 pass "图标源文件为两色无渐变设计"
 
-iconset_dir=$(mktemp -d)/VoiceInput.iconset
+iconset_root=$(mktemp -d)
+trap 'rm -rf "$iconset_root"' EXIT
+iconset_dir="$iconset_root/VoiceInput.iconset"
 /usr/bin/iconutil -c iconset "$ICON_PATH" -o "$iconset_dir"
 for filename in icon_16x16.png icon_16x16@2x.png icon_32x32.png icon_32x32@2x.png icon_128x128.png icon_128x128@2x.png icon_256x256.png icon_256x256@2x.png icon_512x512.png icon_512x512@2x.png; do
   [[ -f "$iconset_dir/$filename" ]] || fail "图标缺少 $filename"
