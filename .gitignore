@@ -50,3 +50,10 @@ pnpm-debug.log*
 *.swp
 *.swo
 *~
+
+# Local quality snapshots and mutation workers.
+.metrics/
+target/mutation-workers/
+target/mutator-backup/
+__pycache__/
+*.py[cod]

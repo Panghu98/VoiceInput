@@ -122,7 +122,7 @@ ad-hoc 签名不适合作为日常安装包：重新构建后 macOS 可能要求
 | 数据 | 默认行为 | 本地位置 |
 | --- | --- | --- |
 | 模型配置与 API Key | 保存在本机，目录权限 `0700`、文件权限 `0600` | `~/Library/Application Support/VoiceInput/model-config.json` |
-| 完整输入历史 | 默认关闭；开启后只保存成功结果 | `~/Library/Application Support/VoiceInput/input-history.json` |
+| 完整输入历史 | 新安装默认保留 7 天，可选 1/7/30 天或关闭；保留已有用户的关闭选择 | `~/Library/Application Support/VoiceInput/input-history.json` |
 | 每日字符统计 | 只保存日期与聚合字符数，不保存正文 | `~/Library/Application Support/VoiceInput/daily-character-statistics.json` |
 | 诊断日志 | 记录阶段、事件、耗时和脱敏错误，不记录 API Key、音频或输入正文 | `~/Library/Logs/VoiceInput/voice-input.log` |
 
@@ -131,6 +131,10 @@ API Key 当前保存在权限收紧的本地 JSON 文件中，而不是 macOS Ke
 ## 开发与验证
 
 ```bash
+# 后台回归，逐项保存结果和耗时；先安装 prototype 的锁定依赖
+npm --prefix prototype ci
+python3 scripts/run-regression.py --output mac-app/.build/regression
+
 # Swift 核心回归
 swift run --package-path mac-app -c release VoiceInputCoreTests
 
