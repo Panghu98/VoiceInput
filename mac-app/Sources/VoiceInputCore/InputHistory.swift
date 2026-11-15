@@ -90,6 +90,7 @@ private struct InputHistoryFile: Codable, Equatable, Sendable {
 public final class LocalInputHistoryStore: @unchecked Sendable {
     public let fileURL: URL
     public let maximumEntries: Int
+    private let lock = NSLock()
 
     public init(
         fileURL: URL = LocalInputHistoryStore.productionFileURL,
@@ -122,6 +123,10 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
     }
 
     public func load() throws -> [InputHistoryEntry] {
+        try lock.withLock { try loadUnlocked() }
+    }
+
+    private func loadUnlocked() throws -> [InputHistoryEntry] {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
         let data = try Data(contentsOf: fileURL)
         let history = try JSONDecoder().decode(InputHistoryFile.self, from: data)
@@ -131,26 +136,32 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
 
     public func append(_ entry: InputHistoryEntry) throws {
         guard !entry.isEmpty else { throw LocalInputHistoryError.emptyEntry }
-        var entries = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var entries = try loadUnlocked()
         entries.removeAll { $0.id == entry.id }
         entries.append(entry)
         try save(entries)
     }
 
     public func remove(id: UUID) throws {
-        var entries = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var entries = try loadUnlocked()
         entries.removeAll { $0.id == id }
         try save(entries)
     }
 
     public func removeAll() throws {
-        try save([])
+        try lock.withLock { try save([]) }
     }
 
     @discardableResult
     public func prune(retention: HistoryRetention, now: Date = Date(),
                       calendar: Calendar = .autoupdatingCurrent) throws -> [InputHistoryEntry] {
-        let entries = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        let entries = try loadUnlocked()
         let cutoff = retention.cutoff(at: now, calendar: calendar)
         let retained = entries.filter { $0.timestamp >= cutoff }
         if retained.count != entries.count { try save(retained) }
@@ -158,19 +169,7 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
     }
 
     private func save(_ entries: [InputHistoryEntry]) throws {
-        let directoryURL = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: directoryURL,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directoryURL.path)
-
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let data = try encoder.encode(InputHistoryFile(version: 1, entries: normalized(entries)))
-        try data.write(to: fileURL, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        try PrivateFile.saveJSON(InputHistoryFile(version: 1, entries: normalized(entries)), to: fileURL)
     }
 
     private func normalized(_ entries: [InputHistoryEntry]) -> [InputHistoryEntry] {

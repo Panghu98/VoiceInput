@@ -227,13 +227,7 @@ public final class LocalDailyModelUsageStore: @unchecked Sendable {
     }
 
     private func save(_ file: File) throws {
-        let directory = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                                attributes: [.posixPermissions: 0o700])
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(file).write(to: fileURL, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        try PrivateFile.saveJSON(file, to: fileURL)
     }
 
     private func load() throws -> File {

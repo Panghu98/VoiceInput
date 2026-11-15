@@ -1,5 +1,4 @@
 import Foundation
-import Darwin
 
 public struct ASRModelConnectionConfiguration: Codable, Equatable, Sendable {
     public var model: ASRModel
@@ -116,6 +115,7 @@ public enum RewriteModelSwitchPolicy {
 
 public final class LocalModelConfigurationStore: @unchecked Sendable {
     public let fileURL: URL
+    private let lock = NSLock()
 
     public init(fileURL: URL = LocalModelConfigurationStore.productionFileURL) {
         self.fileURL = fileURL.standardizedFileURL
@@ -144,6 +144,10 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
     }
 
     public func load() throws -> LocalModelConfiguration {
+        try lock.withLock { try loadUnlocked() }
+    }
+
+    private func loadUnlocked() throws -> LocalModelConfiguration {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return .default }
         let data = try Data(contentsOf: fileURL)
         let configuration = try JSONDecoder().decode(LocalModelConfiguration.self, from: data)
@@ -152,26 +156,25 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
     }
 
     public func save(_ configuration: LocalModelConfiguration) throws {
+        try lock.withLock { try saveUnlocked(configuration) }
+    }
+
+    private func saveUnlocked(_ configuration: LocalModelConfiguration) throws {
         let normalized = try normalized(configuration)
-        let directoryURL = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: directoryURL,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directoryURL.path)
-        try writeConfiguration(normalized, to: fileURL)
+        try PrivateFile.saveJSON(normalized, to: fileURL)
     }
 
     /// Migrates only a missing field. An explicit JSON prompt always takes precedence.
     @discardableResult
     public func migrateLegacySystemPrompt(_ legacyPrompt: String?) throws -> LocalModelConfiguration {
-        var configuration = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var configuration = try loadUnlocked()
         guard configuration.rewrite.systemPrompt == nil else { return configuration }
         configuration.rewrite.systemPrompt = RewritePromptConfiguration.normalized(legacyPrompt)
             ?? RewritePromptConfiguration.defaultText
         let normalized = try normalized(configuration)
-        try save(normalized)
+        try saveUnlocked(normalized)
         return normalized
     }
 
@@ -214,7 +217,7 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
         let data = Data(json.utf8)
         _ = try decodeImport(data: data)
         // The export directory belongs to the user; never change its permissions.
-        try writeData(data, to: url)
+        try PrivateFile.write(data, to: url)
     }
 
     private func normalized(
@@ -234,57 +237,42 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
         return normalized
     }
 
-    private func writeConfiguration(_ configuration: LocalModelConfiguration, to destination: URL) throws {
-        try writeData(encoded(configuration), to: destination)
-    }
-
     private func encoded(_ configuration: LocalModelConfiguration) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(configuration)
     }
 
-    private func writeData(_ data: Data, to destination: URL) throws {
-        let temporary = destination.deletingLastPathComponent()
-            .appendingPathComponent(".voiceinput-config-\(UUID().uuidString).tmp")
-        let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL, mode_t(0o600))
-        guard descriptor >= 0 else { throw CocoaError(.fileWriteUnknown) }
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        defer {
-            try? handle.close()
-            try? FileManager.default.removeItem(at: temporary)
-        }
-        guard fchmod(descriptor, mode_t(0o600)) == 0 else { throw CocoaError(.fileWriteNoPermission) }
-        try handle.write(contentsOf: data)
-        try handle.close()
-        // Rename commits a fully written, private file without a readable intermediate export.
-        guard rename(temporary.path, destination.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
-    }
-
     @discardableResult
     public func save(asr configuration: ASRModelConnectionConfiguration) throws -> LocalModelConfiguration {
-        var persistedConfiguration = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var persistedConfiguration = try loadUnlocked()
         persistedConfiguration.asr = configuration
-        try save(persistedConfiguration)
-        return try load()
+        try saveUnlocked(persistedConfiguration)
+        return try loadUnlocked()
     }
 
     @discardableResult
     public func save(rewrite configuration: RewriteModelConnectionConfiguration) throws -> LocalModelConfiguration {
-        var persistedConfiguration = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var persistedConfiguration = try loadUnlocked()
         var rewrite = configuration
         if rewrite.systemPrompt == nil { rewrite.systemPrompt = persistedConfiguration.rewrite.systemPrompt }
         persistedConfiguration.rewrite = rewrite
-        try save(persistedConfiguration)
-        return try load()
+        try saveUnlocked(persistedConfiguration)
+        return try loadUnlocked()
     }
 
     @discardableResult
     public func removeAPIKey(for stage: ModelStage) throws -> LocalModelConfiguration {
-        var configuration = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var configuration = try loadUnlocked()
         if stage == .asr { configuration.asr.apiKey = "" }
         else { configuration.rewrite.apiKey = "" }
-        try save(configuration)
+        try saveUnlocked(configuration)
         return configuration
     }
 

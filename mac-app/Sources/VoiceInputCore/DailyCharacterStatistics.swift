@@ -145,6 +145,7 @@ public enum DailyCharacterStatisticsStoreError: LocalizedError, Equatable {
 
 public final class LocalDailyCharacterStatisticsStore: @unchecked Sendable {
     public let fileURL: URL
+    private let lock = NSLock()
 
     public init(fileURL: URL = LocalDailyCharacterStatisticsStore.productionFileURL) {
         self.fileURL = fileURL.standardizedFileURL
@@ -185,7 +186,7 @@ public final class LocalDailyCharacterStatisticsStore: @unchecked Sendable {
         for date: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> DailyStatisticsSnapshot {
-        try load().snapshot(for: DailyCharacterDay.key(for: date, calendar: calendar))
+        try lock.withLock { try load().snapshot(for: DailyCharacterDay.key(for: date, calendar: calendar)) }
     }
 
     @discardableResult
@@ -206,6 +207,8 @@ public final class LocalDailyCharacterStatisticsStore: @unchecked Sendable {
         calendar: Calendar = .autoupdatingCurrent
     ) throws -> DailyStatisticsSnapshot {
         guard characterCount > 0 else { throw DailyCharacterStatisticsStoreError.invalidCharacterCount }
+        lock.lock()
+        defer { lock.unlock() }
         var statistics = try load()
         let dayKey = DailyCharacterDay.key(for: date, calendar: calendar)
         let updated = try statistics.snapshot(for: dayKey)
@@ -239,23 +242,6 @@ public final class LocalDailyCharacterStatisticsStore: @unchecked Sendable {
     }
 
     private func save(_ statistics: DailyCharacterStatisticsFile) throws {
-        let directoryURL = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: directoryURL,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        try FileManager.default.setAttributes(
-            [.posixPermissions: 0o700],
-            ofItemAtPath: directoryURL.path
-        )
-
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try encoder.encode(statistics).write(to: fileURL, options: .atomic)
-        try FileManager.default.setAttributes(
-            [.posixPermissions: 0o600],
-            ofItemAtPath: fileURL.path
-        )
+        try PrivateFile.saveJSON(statistics, to: fileURL)
     }
 }
