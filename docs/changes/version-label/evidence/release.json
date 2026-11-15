@@ -1,0 +1,11 @@
+{
+  "version": "0.1.82",
+  "build": "82",
+  "installed": "/Applications/VoiceInput.app",
+  "zip": "/Users/panghu/work/voice-input-version-label/mac-app/dist/VoiceInput-0.1.82-82-macOS.zip",
+  "sha256": "4449a0c44a5c0a4857eff4ee640ae1484afc330df7ed1bccac8f8ebcd2ef0dc7",
+  "dist_unpacked_installed_match": true,
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.81-81-20261115-164054.app",
+  "retained_empty_staging": "/Applications/.VoiceInput-install-0.1.82-9f_cq4b3.noindex",
+  "restarted": false
+}

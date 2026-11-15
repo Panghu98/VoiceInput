@@ -14,29 +14,11 @@ public struct ApplicationVersion: Equatable, Sendable {
     }
 
     public var displayName: String {
-        switch (shortVersion, buildNumber) {
-        case let (shortVersion?, buildNumber?):
-            return "\(shortVersion) (\(buildNumber))"
-        case let (shortVersion?, nil):
-            return shortVersion
-        case let (nil, buildNumber?):
-            return "构建 \(buildNumber)"
-        case (nil, nil):
-            return "开发构建"
-        }
+        shortVersion ?? "开发构建"
     }
 
     public var accessibilityDescription: String {
-        switch (shortVersion, buildNumber) {
-        case let (shortVersion?, buildNumber?):
-            return "应用版本 \(shortVersion)，构建 \(buildNumber)"
-        case let (shortVersion?, nil):
-            return "应用版本 \(shortVersion)"
-        case let (nil, buildNumber?):
-            return "应用构建 \(buildNumber)"
-        case (nil, nil):
-            return "应用版本 开发构建"
-        }
+        "应用版本 \(displayName)"
     }
 
     private static func nonEmptyValue(_ value: String?) -> String? {

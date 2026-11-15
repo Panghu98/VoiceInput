@@ -1488,12 +1488,12 @@ let releaseVersion = ApplicationVersion(infoDictionary: [
     "CFBundleVersion": "6",
 ])
 tests.check(
-    releaseVersion.displayName == "0.1.5 (6)",
-    "UT-033 完整 Bundle 版本包含构建号"
+    releaseVersion.displayName == "0.1.5",
+    "UT-033 完整 Bundle 只展示版本号，不附加构建号或括号"
 )
 tests.check(
-    releaseVersion.accessibilityDescription == "应用版本 0.1.5，构建 6",
-    "UT-033 完整 Bundle 版本提供无障碍描述"
+    releaseVersion.accessibilityDescription == "应用版本 0.1.5",
+    "UT-033 无障碍描述与可见版本号一致"
 )
 
 let shortOnlyVersion = ApplicationVersion(infoDictionary: [

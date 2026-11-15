@@ -17,10 +17,9 @@ struct AboutView: View {
                 }
             }
             Divider()
-            versionRow("当前版本", value: version.displayName)
+            versionRow("版本号", value: version.displayName)
+                .accessibilityLabel(version.accessibilityDescription)
                 .accessibilityIdentifier("about-version")
-            versionRow("版本号", value: version.shortVersion ?? "开发构建")
-            versionRow("构建号", value: version.buildNumber ?? "—")
             Divider()
             Link("查看发布版本…", destination: URL(string: "https://github.com/Panghu98/VoiceInput/releases")!)
                 .help("在浏览器中打开声流的 GitHub 发布页")

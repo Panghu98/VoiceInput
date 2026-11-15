@@ -16,7 +16,7 @@
 ## 交付、打包与版本硬约束
 
 - 每次用户要求的功能、修复或配置变更完成后，都必须递增 `CFBundleShortVersionString` 与 `CFBundleVersion`，重新构建 Release `VoiceInput.app`，生成带新版本号的 ZIP，并把同一构建安装到 `/Applications/VoiceInput.app`；未完成打包、安装和一致性校验时不得宣称任务完成。
-- 应用“设置 → 系统”必须只读展示当前运行 Bundle 的版本号与构建号，格式为 `<CFBundleShortVersionString> (<CFBundleVersion>)`。每次交付必须使用真实安装包打开设置页，确认界面版本、`Info.plist` 版本、发布验证脚本期望值和 ZIP 文件名完全一致。
+- 应用“关于”页只保留一行“版本号”；所有面向用户的版本展示只读使用当前运行 Bundle 的 `CFBundleShortVersionString`，不附加构建号或括号。`CFBundleVersion` 仍须递增并参与发布校验。每次交付必须使用真实安装包打开设置页，确认界面版本、`Info.plist` 短版本、发布验证脚本期望值和 ZIP 文件名中的版本一致，并单独核对内部构建号。
 - 打包后至少执行核心测试、Release 构建、`mac-app/scripts/verify-release-app.sh`、ZIP 完整性检查，以及 `dist` 与 `/Applications` 主二进制 SHA-256 一致性检查；任何失败或因环境阻塞的真实 UI 验收都必须写入对应 `test-report.md`，不得用旧包或先前测试结果代替。
 
 ## 集成测试硬约束

@@ -1,0 +1,90 @@
+[
+  {
+    "name": "zip-create",
+    "command": [
+      "ditto",
+      "-c",
+      "-k",
+      "--sequesterRsrc",
+      "--keepParent",
+      "/Users/panghu/work/voice-input-version-label/mac-app/dist/VoiceInput.app",
+      "/Users/panghu/work/voice-input-version-label/mac-app/dist/VoiceInput-0.1.82-82-macOS.zip"
+    ],
+    "exit": 0,
+    "seconds": 0.132
+  },
+  {
+    "name": "zip-integrity",
+    "command": [
+      "unzip",
+      "-t",
+      "/Users/panghu/work/voice-input-version-label/mac-app/dist/VoiceInput-0.1.82-82-macOS.zip"
+    ],
+    "exit": 0,
+    "seconds": 0.032
+  },
+  {
+    "name": "zip-extract",
+    "command": [
+      "ditto",
+      "-x",
+      "-k",
+      "/Users/panghu/work/voice-input-version-label/mac-app/dist/VoiceInput-0.1.82-82-macOS.zip",
+      "/Applications/.VoiceInput-install-0.1.82-9f_cq4b3.noindex"
+    ],
+    "exit": 0,
+    "seconds": 0.011
+  },
+  {
+    "name": "verify-unpacked",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-install-0.1.82-9f_cq4b3.noindex/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 0.104
+  },
+  {
+    "name": "verify-installed",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 0.102
+  },
+  {
+    "name": "register-installed",
+    "command": [
+      "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+      "-f",
+      "/Applications/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 0.014
+  },
+  {
+    "name": "bundle-probe-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "mac-app/Sources/VoiceInputCore/ApplicationVersion.swift",
+      "mac-app/.build/version-label-bundle-probe.swift",
+      "-o",
+      "mac-app/.build/version-label-bundle-probe"
+    ],
+    "exit": 0,
+    "seconds": 0.356
+  },
+  {
+    "name": "bundle-probe",
+    "command": [
+      "mac-app/.build/version-label-bundle-probe",
+      "/Applications/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 1.533
+  }
+]
