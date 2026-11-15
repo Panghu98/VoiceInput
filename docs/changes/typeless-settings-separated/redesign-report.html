@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声流 VoiceInput · 紧凑化交互重构诊断与对比报告 (v4)</title>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --surface-sub: #f1f1ee;
+    --ink: #171716;
+    --sub: #585854;
+    --muted: #868680;
+    --line: #e4e4df;
+    --accent: #0066cc;
+    --good: #1f7a3f;
+    --good-bg: #eaf6ee;
+    --bad: #b8332a;
+    --bad-bg: #fceceb;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 22px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .topbar p {
+    margin: 4px 0 0;
+    color: var(--sub);
+    font-size: 13px;
+  }
+  .nav-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn.primary {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .hero-infographic {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 24px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+  }
+  .hero-infographic img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+  }
+  .hero-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--sub);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--sub);
+    font-weight: 600;
+  }
+  .kpi-val {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-family: var(--mono);
+  }
+  .kpi-sub {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--good);
+    font-weight: 500;
+  }
+  h2.sec-title {
+    margin: 32px 0 14px;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+  .diag-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .diag-table th, .diag-table td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  .diag-table th {
+    background: var(--surface-sub);
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .diag-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); }
+  .tag.good { background: var(--good-bg); color: var(--good); }
+  .compare-block {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .compare-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .compare-head h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .compare-head p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .shot-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    background: var(--surface-sub);
+  }
+  .shot-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+  }
+  .shot-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .shot-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--sub);
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-sub);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  @media (max-width: 860px) {
+    .kpi-grid, .compare-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div>
+      <h1>声流 VoiceInput · 交互紧凑化与模块重构报告 (v4)</h1>
+      <p>结论先行：收紧窗口画布 33%、消除主页右侧 380px 空白与设置页底部裁切，全部 8 个视图达到一屏零溢出。</p>
+    </div>
+    <nav class="nav-links">
+      <a class="btn primary" href="preview.html">打开 v4 交互原型 (preview.html) →</a>
+      <a class="btn" href="interaction.md">交互规范 (interaction.md)</a>
+      <a class="btn" href="test-report.md">验收报告 (test-report.md)</a>
+    </nav>
+  </header>
+
+  <section class="hero-infographic" aria-label="架构对比信息图">
+    <img src="evidence-v4/redesign-infographic.jpg" alt="声流 v3 松散布局与 v4 紧凑高密度工作台架构对比信息图">
+    <div class="hero-caption">
+      <span>图 1：声流 v3（左）与 v4 紧凑高密度架构（右）在空间利用率、主页分区平衡与设置面板分组上的核心差异</span>
+      <span>遵循 macOS Human Interface Guidelines 紧凑工具窗口规范</span>
+    </div>
+  </section>
+
+  <section class="kpi-grid" aria-label="核心重构指标">
+    <div class="kpi-card">
+      <div class="kpi-label">日常主窗口尺寸</div>
+      <div class="kpi-val">900 × 500 px</div>
+      <div class="kpi-sub">原 1120×750 · 画布面积精简 46%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">独立设置面板尺寸</div>
+      <div class="kpi-val">740 × 442 px</div>
+      <div class="kpi-sub">原 950×638 · 消除底部裁切与横向空洞</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">一屏完整率 (scrollHeight === clientHeight)</div>
+      <div class="kpi-val">8 / 8 视图 (100%)</div>
+      <div class="kpi-sub">主窗口 486===486 · 设置面板 440===440</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">词典添加操作步数</div>
+      <div class="kpi-val">4 步 → 1 步</div>
+      <div class="kpi-sub">新增行内回车快添 + 常用词一键胶囊</div>
+    </div>
+  </section>
+
+  <h2 class="sec-title">一、原版（v3）三大核心问题诊断与重构策略</h2>
+  <table class="diag-table">
+    <thead>
+      <tr>
+        <th style="width:15%">分析维度</th>
+        <th style="width:42%">上一版（v3）的具体问题与根因</th>
+        <th style="width:43%">v4 紧凑高密度版的改进方案</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. 空间密度与留白</strong><br><span class="tag bad">画布虚胖</span></td>
+        <td>
+          主窗口高达 <code>1120×750 px</code>，正文内边距 <code>35px 36px</code>，标题 <code>36 px</code>，卡片间距 <code>25–30 px</code>。声流作为轻量常驻菜单栏工具，控件数量少却使用了大型文档编辑器级别的窗口尺度，造成满屏空旷感。
+        </td>
+        <td>
+          <span class="tag good">收紧网格</span> 主窗口收敛为 <code>900×500 px</code>（侧栏 <code>162 px</code>，内边距 <code>15px 20px</code>），设置面板收敛为 <code>740×442 px</code>（侧栏 <code>144 px</code>）。字号与行高贴合原生 macOS 工具面板（标题 <code>18–20 px</code>，表单行高 <code>32 px</code>）。
+        </td>
+      </tr>
+      <tr>
+        <td><strong>2. 主页布局失衡</strong><br><span class="tag bad">右下 380px 空洞</span></td>
+        <td>
+          主页采用 <code>1fr + 220px</code> 左右分栏：左侧堆叠了 3 张大卡片，而右侧仅放 2 个数字，导致右下方出现近 <strong>380 px 高的空白区域</strong>；右下角的版本号悬空孤立，且缺乏当前麦克风设备和原声对照感知。
+        </td>
+        <td>
+          <span class="tag good">三层对称工作台</span> ① 顶部标题右侧显示当前麦克风胶囊（<code>跟随系统默认</code>），下方紧接 <strong>3 列等高指标带</strong>（今日输入、平均速度、用量与趋势入口）；② 中部为 <strong>双列对称控制行</strong>（语音输入 <code>Fn</code> + 输出模式与实时说明）；③ 底部为 <strong>最近一次输入 + 原声对照</strong>，底栏左右对称放置本机保留说明与版本号。
+        </td>
+      </tr>
+      <tr>
+        <td><strong>3. 设置面板同时出现“横向空旷”与“纵向裁切”</strong><br><span class="tag bad">分组碎片化</span></td>
+        <td>
+          ① 打开设置时，主窗口左下角与设置面板左下角上下叠放两个相同的 <code>● 已配置</code>；<br>
+          ② <strong>模型页</strong>纵向过长，底部的 <code>导入配置… / 导出配置…</code> 被裁切一半；<br>
+          ③ <strong>系统页</strong>仅 6 个设置项却拆成 5 个独立分组标题（外观、登录项、历史记录、权限、版本），把底部的 <code>辅助功能</code> 和 <code>当前版本</code> 挤出可视区，同时中间留出 500 px 空白横条。
+        </td>
+        <td>
+          <span class="tag good">Inset Grouped 重组</span> ① 设置状态胶囊移至右上角关闭按钮旁，消除左下角双状态碰撞；<br>
+          ② <strong>模型页</strong>将 <code>导入配置… / 导出配置…</code> 提至页头右侧，ASR 与 LLM 采用全宽紧凑横排卡（卡片头集成状态、验证与保存，表单行并排展示完整模型 code 与 API Key）；<br>
+          ③ <strong>系统页</strong>合并为 <code>通用与历史</code>、<code>权限与版本</code> 两个 Inset Grouped 卡片，零滚动一屏展示。
+        </td>
+      </tr>
+      <tr>
+        <td><strong>4. 词典与历史模块效率低</strong><br><span class="tag bad">单列低密度</span></td>
+        <td>
+          词典仅 3 个词却每词独占 <code>800 px</code> 整行，且添加 1 个词条必须弹窗 4 步完成；历史记录没有按输出模式筛选的能力，也无法对比改写前的原始口语。
+        </td>
+        <td>
+          <span class="tag good">高频操作前置</span> <strong>词典页</strong>在搜索栏旁直接提供行内快速添加框（回车即入库）、双列紧凑网格与底部常用开发/设备词汇一键入库胶囊；<strong>历史页</strong>工具栏加入模式筛选胶囊（<code>全部 / 轻量改写 / 翻译 / 原声</code>），列表行内直接展示 <code>原声：…</code> 对照。
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">二、逐页视觉重构前后对比（Before vs. After）</h2>
+
+  <div class="compare-block">
+    <div class="compare-head">
+      <h3>1. 主页（Home）：消除右侧空白深坑，建立三层高密度工作台</h3>
+      <p>窗口从 1120×750 收敛至 900×500，新增顶栏麦克风胶囊、模式说明与最近输入原声对照</p>
+    </div>
+    <div class="compare-grid">
+      <div class="shot-card">
+        <div class="shot-meta"><span>重构前 (v3 · 1120×750)</span><span class="tag bad">右下角大幅空白 / 版本号悬空</span></div>
+        <img src="evidence-v3/home-restored.jpg" alt="v3 主页">
+        <p class="shot-note">右侧分栏下方留出大片空白，输出模式与最近输入之间间距松散。</p>
+      </div>
+      <div class="shot-card">
+        <div class="shot-meta"><span>重构后 (v4 · 900×500)</span><span class="tag good">三层对齐 / 486===486 零溢出</span></div>
+        <img src="evidence-v4/01-home-compact.jpg" alt="v4 紧凑主页">
+        <p class="shot-note">顶部 3 列指标带 + 中部双列控制卡 + 底部含原声对照的最近输入卡，视觉重心稳固。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare-block">
+    <div class="compare-head">
+      <h3>2. 设置面板 · 系统页（Settings → System）：合并碎片标题，彻底修复底部裁切</h3>
+      <p>将 5 个独立分组收敛为“通用与历史”“权限与版本” 2 个 Inset Grouped 卡片</p>
+    </div>
+    <div class="compare-grid">
+      <div class="shot-card">
+        <div class="shot-meta"><span>重构前 (v3 · 950×638)</span><span class="tag bad">底部权限与版本被裁切 / 左下双状态重叠</span></div>
+        <img src="evidence-v2/history-retention.jpg" alt="v3 系统设置页底部被裁切">
+        <p class="shot-note">6 个表单项被拆成 5 个大标题，导致底部的“辅助功能”与“当前版本”被对话框下边缘截断。</p>
+      </div>
+      <div class="shot-card">
+        <div class="shot-meta"><span>重构后 (v4 · 740×442)</span><span class="tag good">两组完整展示 / 440===440 零溢出</span></div>
+        <img src="evidence-v4/07-settings-system-compact.jpg" alt="v4 紧凑系统设置页">
+        <p class="shot-note">右上角展示配置状态，两组 Inset Grouped 卡片一屏完整容纳主题、登录启动、保留时间、权限与版本号。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare-block">
+    <div class="compare-head">
+      <h3>3. 设置面板 · 模型页（Settings → Models）：页头导入导出 + 横排完整模型码</h3>
+      <p>解决底部导入/导出按钮被裁切问题，同时保证 27 字符模型码 100% 完整可读</p>
+    </div>
+    <div class="compare-grid">
+      <div class="shot-card">
+        <div class="shot-meta"><span>重构前 (v3 · 950×638)</span><span class="tag bad">底部导入/导出按钮被裁切一半</span></div>
+        <img src="evidence/settings-models.jpg" alt="v3 模型设置页底部裁切">
+        <p class="shot-note">纵向堆叠过高，底部的“导入配置… / 导出配置…”超出可视区被截断。</p>
+      </div>
+      <div class="shot-card">
+        <div class="shot-meta"><span>重构后 (v4 · 740×442)</span><span class="tag good">页头常驻导入导出 / 完整显示模型 code</span></div>
+        <img src="evidence-v4/05-settings-models-compact.jpg" alt="v4 紧凑模型设置页">
+        <p class="shot-note">导入/导出提至页头右侧，ASR 与 LLM 卡片内左列完整显示 <code>volc.seedasr.sauc.duration</code>，右列并排放置 API Key。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare-block">
+    <div class="compare-head">
+      <h3>4. 统计页（Statistics）与个人词典 / 历史记录（Dictionary & History）</h3>
+      <p>92 天堆叠柱状图紧凑一屏展示；词典支持行内回车快添与双列网格；历史支持模式筛选与原声对照</p>
+    </div>
+    <div class="compare-grid">
+      <div class="shot-card">
+        <div class="shot-meta"><span>统计页 (v4 · 900×500)</span><span class="tag good">标题同行总计 + 紧凑 92 天柱状图</span></div>
+        <img src="evidence-v4/02-statistics-compact.jpg" alt="v4 紧凑统计页">
+        <p class="shot-note">ASR / LLM 今日总计与标题同行，下方紧凑呈现 92 天堆叠柱状图、模型图例与单行日期明细。</p>
+      </div>
+      <div class="shot-card">
+        <div class="shot-meta"><span>个人词典页 (v4 · 900×500)</span><span class="tag good">行内快添 + 双列网格 + 推荐词胶囊</span></div>
+        <img src="evidence-v4/03-dictionary-compact.jpg" alt="v4 紧凑词典页">
+        <p class="shot-note">无需弹窗即可在右上输入框回车添加新词，底部提供常用词汇一键入库胶囊。</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

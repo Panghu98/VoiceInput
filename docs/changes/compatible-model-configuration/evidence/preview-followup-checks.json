@@ -1,0 +1,222 @@
+{
+  "timestamp": "2026-11-02T16:56:32.519Z",
+  "checks": [
+    {
+      "id": "PREVIEW-11",
+      "elapsedMs": 29,
+      "result": {
+        "actionsPosition": "sticky",
+        "asrSaveDisabled": true,
+        "scroll": [
+          143.9453125,
+          609.9453125
+        ],
+        "targets": [
+          {
+            "bottom": 225.2734375,
+            "id": "llm-model",
+            "top": 193.2734375,
+            "visible": true
+          },
+          {
+            "bottom": 421.6171875,
+            "id": "llm-url",
+            "top": 389.6171875,
+            "visible": true
+          },
+          {
+            "bottom": 593.9453125,
+            "id": "llm-save",
+            "top": 561.6484375,
+            "visible": true
+          },
+          {
+            "bottom": 593.9453125,
+            "id": "llm-validate",
+            "top": 561.6484375,
+            "visible": true
+          }
+        ],
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "id": "PREVIEW-12",
+      "elapsedMs": 315,
+      "result": {
+        "asrDirty": "已保存",
+        "asrModel": "volc.seedasr.sauc.duration",
+        "asrSaveDisabled": true,
+        "dirty": "未保存",
+        "endpoint": "https://gateway.example.com/v1/chat/completions?api-version=preview",
+        "feedback": "保存失败，填写内容已保留。请重试。",
+        "model": "team/rewrite-v2",
+        "saveEnabled": true,
+        "url": "https://gateway.example.com/v1?api-version=preview"
+      }
+    },
+    {
+      "id": "PREVIEW-13",
+      "elapsedMs": 286,
+      "result": {
+        "asrDirty": "已保存",
+        "dirty": "已保存",
+        "feedback": "",
+        "model": "team/rewrite-v2",
+        "saveDisabled": true,
+        "toast": "已保存，下一次输入生效。",
+        "url": "https://gateway.example.com/v1?api-version=preview"
+      }
+    },
+    {
+      "id": "PREVIEW-14",
+      "elapsedMs": 293,
+      "result": {
+        "dirty": "未保存",
+        "feedback": "服务 URL 不应包含 # 后的页面片段。",
+        "focus": "llm-url",
+        "invalid": "true"
+      }
+    },
+    {
+      "id": "PREVIEW-15",
+      "elapsedMs": 30,
+      "result": {
+        "endpoint": "wss://gateway.example.com/v1/realtime?intent=transcription&region=test",
+        "intentOccurrences": 1
+      }
+    },
+    {
+      "id": "PREVIEW-16",
+      "elapsedMs": 1015,
+      "result": "服务未返回所选协议的结果。检查接口协议和 URL。"
+    },
+    {
+      "id": "PREVIEW-17",
+      "elapsedMs": 1012,
+      "result": {
+        "dirty": "未保存",
+        "feedback": "连接超时。检查服务地址后重试。",
+        "model": "gpt-live-transcribe",
+        "url": "wss://gateway.example.com/v1/realtime?intent=transcription&region=test"
+      }
+    },
+    {
+      "id": "PREVIEW-18",
+      "elapsedMs": 307,
+      "result": {
+        "layout980": {
+          "codeLength": 187,
+          "pageWidth": 980,
+          "save": {
+            "bottom": 625.4453125,
+            "left": 860.4375,
+            "right": 915,
+            "top": 593.1484375
+          },
+          "scroll": [
+            143.4453125,
+            641.4453125
+          ],
+          "url": {
+            "bottom": 604.6171875,
+            "left": 392,
+            "right": 915,
+            "top": 572.6171875
+          },
+          "validate": {
+            "bottom": 625.4453125,
+            "left": 769.3125,
+            "right": 852.4375,
+            "top": 593.1484375
+          },
+          "width": 980
+        },
+        "layout320": {
+          "codeLength": 187,
+          "controlWidths": [
+            128.5,
+            89.5,
+            75.5,
+            48.5625,
+            48.5625
+          ],
+          "pageWidth": 320,
+          "save": {
+            "bottom": 933.2421875,
+            "left": 225.4375,
+            "right": 280,
+            "top": 900.9453125
+          },
+          "sidebar": "none",
+          "validate": {
+            "bottom": 933.2421875,
+            "left": 134.3125,
+            "right": 217.4375,
+            "top": 900.9453125
+          },
+          "width": 320
+        }
+      }
+    },
+    {
+      "id": "PREVIEW-19",
+      "elapsedMs": 608,
+      "result": {
+        "buttonsInViewport": true,
+        "codeLength": 187,
+        "focus": "llm-url",
+        "pageWidth": 320,
+        "save": {
+          "bottom": 598.7421875,
+          "left": 225.4375,
+          "right": 280,
+          "top": 566.4453125
+        },
+        "url": {
+          "bottom": 385.921875,
+          "left": 40,
+          "right": 280,
+          "top": 353.921875
+        },
+        "urlAboveActions": true,
+        "viewport": [
+          320,
+          740
+        ]
+      }
+    },
+    {
+      "id": "PREVIEW-20",
+      "elapsedMs": 289,
+      "result": {
+        "buttonsInViewport": true,
+        "focus": "llm-url",
+        "pageWidth": 980,
+        "urlAboveActions": true,
+        "viewport": [
+          980,
+          752
+        ]
+      }
+    }
+  ],
+  "finalReady": {
+    "labelsColor": "rgb(104, 104, 110)",
+    "model": "my-text-model",
+    "pageWidth": 1280,
+    "readyText": "已配置",
+    "theme": "light",
+    "url": "https://gateway.example.com/v1",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  "errors": [],
+  "scope": "offline prototype; all operations via background DOM",
+  "recovery": "Stale browser connection reset, same preview tab restored; no native input used"
+}

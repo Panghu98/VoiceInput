@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-10-24T15:29:44.686Z",
+  "endedAt": "2026-10-24T15:31:29.605Z",
+  "elapsedMs": 104919,
+  "cases": [
+    {
+      "case": "S-01",
+      "elapsedMs": 68,
+      "closed": "false"
+    },
+    {
+      "case": "S-02-empty",
+      "text": "今日输入\n\n0\n字\n\n按生成文字统计\n\n今日平均速度\n\n—\n字/分钟\n\n完成一次输入后显示"
+    },
+    {
+      "case": "S-02-legacy",
+      "text": "今日输入\n\n1,280\n字\n\n按生成文字统计\n\n今日平均速度\n\n—\n字/分钟\n\n暂无录音时长",
+      "elapsedMs": 20
+    },
+    {
+      "case": "S-03-flow",
+      "elapsedMs": 12791,
+      "timeline": "录音\n0.0 秒\n正在处理\n1.8 秒\n正在改写\n2.4 秒\n输入完成\n3.4 秒",
+      "target": "明天下午三点开会，讨论产品方案。"
+    },
+    {
+      "case": "S-03-count",
+      "text": "今日输入\n\n1,296\n字\n\n按生成文字统计\n\n今日平均速度\n\n159\n字/分钟\n\n按录音时长计算"
+    },
+    {
+      "case": "S-03-read-actions",
+      "elapsedMs": 4105,
+      "text": "今日输入\n\n1,296\n字\n\n按生成文字统计\n\n今日平均速度\n\n159\n字/分钟\n\n按录音时长计算"
+    },
+    {
+      "case": "S-04-cancel",
+      "elapsedMs": 5008,
+      "timeline": "正在处理\n0.0 秒\n已取消\n0.3 秒",
+      "target": ""
+    },
+    {
+      "case": "S-04-cancel-count",
+      "text": "今日输入\n\n1,296\n字\n\n按生成文字统计\n\n今日平均速度\n\n159\n字/分钟\n\n按录音时长计算"
+    },
+    {
+      "case": "S-04-legacy-new",
+      "elapsedMs": 541,
+      "text": "今日输入\n\n1,296\n字\n\n按生成文字统计\n\n今日平均速度\n\n120\n字/分钟\n\n仅含有时长的记录"
+    },
+    {
+      "case": "S-04-manual",
+      "elapsedMs": 370,
+      "timeline": "请手动粘贴\n0.0 秒",
+      "target": ""
+    },
+    {
+      "case": "S-04-manual-count",
+      "text": "今日输入\n\n1,296\n字\n\n按生成文字统计\n\n今日平均速度\n\n159\n字/分钟\n\n按录音时长计算"
+    },
+    {
+      "case": "S-05-keyboard",
+      "closed": "false",
+      "focus": "统计说明"
+    },
+    {
+      "case": "S-05-desktop",
+      "layout": {
+        "appHeight": 760,
+        "appWidth": 980,
+        "modeBottom": 556.9921875,
+        "scrollWidth": 1036,
+        "startTop": 409.1953125,
+        "viewport": 1036
+      }
+    },
+    {
+      "case": "S-05-narrow",
+      "elapsedMs": 1367,
+      "layout": {
+        "appWidth": 336,
+        "scrollWidth": 360,
+        "statsWidth": 298,
+        "viewport": 360
+      }
+    }
+  ],
+  "logs": []
+}

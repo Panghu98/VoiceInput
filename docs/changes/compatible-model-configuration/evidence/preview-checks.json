@@ -1,0 +1,59 @@
+{
+  "checks": [
+    {
+      "id": "PREVIEW-01",
+      "result": "passed",
+      "scope": "arbitrary model code; URL and key retained; independent ASR saved state",
+      "seconds": 0.579
+    },
+    {
+      "id": "PREVIEW-02",
+      "result": "passed",
+      "scope": "validation success remains unsaved; explicit save is independent"
+    },
+    {
+      "id": "PREVIEW-03",
+      "result": "passed",
+      "scope": "reject duplicate API suffix; focus error field; auth failure retains draft"
+    },
+    {
+      "id": "PREVIEW-04",
+      "result": "passed",
+      "scope": "model listing failure permits manual code entry"
+    },
+    {
+      "id": "PREVIEW-05",
+      "result": "passed",
+      "scope": "ASR file and realtime have separate protocol choices, URLs and descriptions"
+    },
+    {
+      "id": "PREVIEW-06",
+      "result": "passed",
+      "scope": "cancel prevents late result; ASR protocol change preserves LLM validation, model draft and grammar choice"
+    },
+    {
+      "id": "PREVIEW-07",
+      "result": "passed",
+      "scope": "dark missing state keeps neutral label and red dot; 980px and 320px layouts do not overflow with long model code"
+    },
+    {
+      "id": "PREVIEW-08",
+      "result": "passed",
+      "scope": "local HTTP service with no API key; keyboard Tab order; independent save"
+    },
+    {
+      "id": "PREVIEW-09",
+      "result": "passed",
+      "scope": "custom LLM scenario reveals Base URL immediately; missing state labels preserved",
+      "seconds": 0.902
+    },
+    {
+      "id": "PREVIEW-10",
+      "result": "passed",
+      "scope": "final narrow-state screenshot after status copy correction; viewport restored",
+      "seconds": 1.922
+    }
+  ],
+  "scope": "Browser interaction prototype only. No real model requests or application configuration writes.",
+  "viewportReset": true
+}

@@ -1,0 +1,302 @@
+{
+  "date": "2026-11-01",
+  "environment": "Hidden in-app browser; local standalone wrapper; CSS pixels",
+  "installedBaseline": "0.1.65 (65); installed binary matched reference dist at start",
+  "scope": "Only rewriting and rewrite-completed visual changes; source-derived listening, preparation, recognition-tail and cancelled states preserved",
+  "checks": [
+    {
+      "background": "rgb(240, 240, 242)",
+      "box": [
+        208,
+        90,
+        288,
+        80
+      ],
+      "case": "static",
+      "compact": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "hostCount": 1,
+      "phase": "recording",
+      "result": "尚未输入文字"
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "static",
+      "compact": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "hostCount": 1,
+      "phase": "rewriting",
+      "result": "尚未输入文字"
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "static",
+      "compact": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "hostCount": 1,
+      "phase": "completed",
+      "result": "明天下午三点开会。"
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "static",
+      "compact": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "hostCount": 1,
+      "phase": "cancelled",
+      "result": "尚未输入文字"
+    },
+    {
+      "case": "flow-start",
+      "phase": "starting",
+      "time": "204",
+      "title": "正在准备",
+      "transcript": "麦克风就绪后开始说话"
+    },
+    {
+      "case": "flow-listening",
+      "phase": "recording",
+      "time": "725",
+      "transcript": "嗯"
+    },
+    {
+      "case": "flow-recognition-tail",
+      "phase": "processing",
+      "processingText": "正在处理",
+      "time": "2471"
+    },
+    {
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "flow-rewriting",
+      "result": "尚未输入文字",
+      "step": "0",
+      "time": "2875"
+    },
+    {
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "flow-success-immediate",
+      "check": "1.000",
+      "circle": "0.493",
+      "result": "明天下午三点开会。",
+      "time": "6509"
+    },
+    {
+      "case": "flow-finished",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "time": "6660"
+    },
+    {
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "cancel-recording-compact",
+      "result": "尚未输入文字",
+      "text": "已取消",
+      "time": "1646"
+    },
+    {
+      "case": "cancel-recording-finish",
+      "result": "尚未输入文字",
+      "running": "false",
+      "time": "1900"
+    },
+    {
+      "box": [
+        292,
+        96,
+        120,
+        36
+      ],
+      "case": "cancel-rewriting-compact",
+      "result": "尚未输入文字",
+      "time": "4817"
+    },
+    {
+      "case": "cancel-rewriting-finish",
+      "result": "尚未输入文字",
+      "running": "false",
+      "time": "5060"
+    },
+    {
+      "case": "manual-stop-then-cancel",
+      "result": "尚未输入文字",
+      "running": "false",
+      "time": "1038"
+    },
+    {
+      "case": "listening-escape",
+      "result": "尚未输入文字",
+      "running": "false",
+      "time": "500"
+    },
+    {
+      "case": "paused-before-speed-change",
+      "head": "matrix(1, 0, 0, 1, 30, 12)",
+      "step": "1",
+      "time": "2921"
+    },
+    {
+      "case": "paused-after-speed-change",
+      "head": "matrix(1, 0, 0, 1, 30, 12)",
+      "step": "1",
+      "time": "2921"
+    },
+    {
+      "case": "slow-resume-escape",
+      "phase": "hidden",
+      "result": "尚未输入文字",
+      "running": "false"
+    },
+    {
+      "case": "success-check-first",
+      "check": "0.567",
+      "circle": "0.000",
+      "result": "明天下午三点开会。",
+      "time": "51"
+    },
+    {
+      "case": "success-circle-after",
+      "check": "1.000",
+      "circle": "0.326"
+    },
+    {
+      "case": "new-flow-interrupts-feedback",
+      "phase": "recording",
+      "result": "尚未输入文字",
+      "time": "504"
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "phase": "recording",
+      "scrollWidth": 288,
+      "size": [
+        288,
+        80
+      ],
+      "viewport": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "phase": "rewriting",
+      "scrollWidth": 288,
+      "size": [
+        120,
+        36
+      ],
+      "viewport": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "phase": "completed",
+      "scrollWidth": 288,
+      "size": [
+        120,
+        36
+      ],
+      "viewport": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "phase": "cancelled",
+      "scrollWidth": 288,
+      "size": [
+        120,
+        36
+      ],
+      "viewport": 288
+    },
+    {
+      "box": [
+        84,
+        140,
+        120,
+        36
+      ],
+      "case": "reduced-rewriting",
+      "head": "matrix(1, 0, 0, 1, 24, 12)",
+      "reduced": "true",
+      "step": "0"
+    },
+    {
+      "case": "partial-recording-completed",
+      "captured": "嗯，明天",
+      "result": "明天",
+      "observation": "等待中间完成态受检查接口 3000 ms 上限中断；本次读取自然结束后的结果。"
+    },
+    {
+      "case": "reduced-flow-finished",
+      "check": "1.000",
+      "circle": "1.000",
+      "phase": "hidden",
+      "reduced": "true",
+      "result": "明天",
+      "running": "false",
+      "step": "0"
+    },
+    {
+      "case": "reduced-completion",
+      "check": "1.000",
+      "circle": "1.000",
+      "phase": "completed",
+      "result": "明天下午三点开会。"
+    }
+  ],
+  "consoleErrors": [],
+  "limitations": [
+    "原生玻璃材质、系统快捷键、焦点、真实音频与模型边界未执行。",
+    "系统减少动态效果自动跟随沿用前轮待验收状态；本轮验证页面内开关。",
+    "一次中间态等待受工具单次 3000 ms 上限中断，随后读取自然完成结果并单独核实完成态。"
+  ]
+}

@@ -1,0 +1,96 @@
+[
+  {
+    "id": "V4-HOME-01",
+    "durationMs": 78,
+    "winWidth": 900,
+    "winHeight": 500,
+    "mainClientH": 486,
+    "mainScrollH": 486,
+    "mainClientW": 724,
+    "mainScrollW": 724,
+    "recent": "今天下午三点开会。",
+    "origin": "原声对照嗯，今天下午三点，三点开会。",
+    "backFromStats": true,
+    "backFromSettings": true,
+    "backFromClosed": true,
+    "windowCount": 1
+  },
+  {
+    "id": "V4-STATS-01",
+    "durationMs": 66,
+    "bars": 92,
+    "mainClientH": 486,
+    "mainScrollH": 486,
+    "nov03Detail": "2026.11.03 合计 8,668 tokendoubao-seed-2-0-mini-2604285,528 tokenqwen-plus2,716 tokenqwen-flash424 token",
+    "nov04Detail": "2026.11.04 · 今天合计 8,460 tokendoubao-seed-2-0-mini-2604285,600 tokenqwen-plus2,160 tokenqwen-flash700 token"
+  },
+  {
+    "id": "V4-DICT-01",
+    "durationMs": 64,
+    "cards": 4,
+    "mainClientH": 486,
+    "mainScrollH": 486
+  },
+  {
+    "id": "V4-HIST-01",
+    "durationMs": 87,
+    "totalRows": 5,
+    "transRows": 1,
+    "oneDayRows": 2,
+    "mainClientH": 486,
+    "mainScrollH": 486
+  },
+  {
+    "id": "V4-SET-MODELS",
+    "durationMs": 82,
+    "dlgW": 740,
+    "dlgH": 442,
+    "mainClientH": 440,
+    "mainScrollH": 440,
+    "importVisibleInHeader": true,
+    "topStatus": "已配置",
+    "draftPreserved": true
+  },
+  {
+    "id": "V4-SET-INPUT",
+    "durationMs": 84,
+    "mainClientH": 440,
+    "mainScrollH": 440
+  },
+  {
+    "id": "V4-SET-SYSTEM",
+    "durationMs": 84,
+    "mainClientH": 440,
+    "mainScrollH": 440,
+    "versionFullyVisible": true,
+    "versionText": "0.1.70 (70)"
+  },
+  {
+    "id": "V4-SET-ABOUT",
+    "durationMs": 80,
+    "mainClientH": 440,
+    "mainScrollH": 440,
+    "ver": "0.1.70",
+    "build": "70"
+  },
+  {
+    "id": "V4-MENU-01",
+    "durationMs": 86,
+    "appMenu": true,
+    "subMenu": true
+  },
+  {
+    "id": "V4-RESP-ALL",
+    "durationMs": 575,
+    "v980": {
+      "docW": 980,
+      "scrollW": 980,
+      "mainW": 768,
+      "mainSW": 768
+    },
+    "v320": {
+      "docW": 320,
+      "scrollW": 320
+    }
+  }
+]

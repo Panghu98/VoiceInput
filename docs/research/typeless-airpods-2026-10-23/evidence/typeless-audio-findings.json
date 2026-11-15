@@ -1,0 +1,92 @@
+[
+  {
+    "id": "T1",
+    "source": "dist/renderer/static/js/1uHho0F_.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 302756,
+    "end": 303206,
+    "snippet": "this['audioContext']=new AudioContext({..._0x40c417,'sampleRate':(_0x40c417==null?void 0x0:_0x40c417['sampleRate'])||$t});const _0x499436=this['audioContext'];typeof _0x499436['setSinkId']=='function'&&_0x499436['setSinkId']({'type':'none'})['catch'](_0xff3c3=>{});}['getAudioContext'](){return this['audioContext'];}['ensureAudioCaptureWorkletModuleLoaded'](){return this['audioCaptureWorkletModulePromise']||(this['audioCaptureWorkletModulePromise'",
+    "interpretation": "模块级单例持有 AudioContext；setSinkId none 是尝试，失败被忽略。"
+  },
+  {
+    "id": "T2",
+    "source": "dist/renderer/static/js/1uHho0F_.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 303395,
+    "end": 303795,
+    "snippet": "async['getAudioCaptureWorkletNode'](){return await this['ensureAudioCaptureWorkletModuleLoaded'](),this['audioCaptureWorkletNode']||(this['audioCaptureWorkletNode']=new AudioWorkletNode(this['audioContext'],'typeless-audio-capture',{'numberOfInputs':0x1,'numberOfOutputs':0x0})),this['audioCaptureWorkletNode'];}['releaseAudioCaptureWorkletNode'](){this['audioCaptureWorkletNode']&&(this['audioCaptur",
+    "interpretation": "缓存 Worklet 模块与节点；没有证明录音流常开。"
+  },
+  {
+    "id": "T3",
+    "source": "dist/renderer/static/js/1uHho0F_.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 386072,
+    "end": 386292,
+    "snippet": "this['mediaStream']=await navigator['mediaDevices']['getUserMedia']({'audio':_0x3e3a47}),_0x41cd5c||(this['audioStreamConnectedAtMs']=performance['now']());const _0x52c169=performance['now']()-_0x5ea4a5,_0x3a06c5=perform",
+    "interpretation": "每次开始申请输入流。"
+  },
+  {
+    "id": "T4",
+    "source": "dist/renderer/static/js/1uHho0F_.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 392561,
+    "end": 393021,
+    "snippet": "['reset'](){this['audioSource']&&(this['audioSource']['disconnect'](),this['audioSource']=void 0x0),this['mediaStream']&&(this['mediaStream']['getTracks']()['forEach'](_0x3a664a=>_0x3a664a['stop']()),this['mediaStream']=void 0x0),this['microphoneDetectionController']&&(this['microphoneDetectionController']['abort'](),this['microphoneDetectionController']=void 0x0),this['microphoneDetectionScheduled']=!0x1,this['microphoneDetectionTimerId']=void 0x0,this['u",
+    "interpretation": "普通停止后的 reset 关闭输入 tracks。"
+  },
+  {
+    "id": "T5",
+    "source": "dist/renderer/static/js/1uHho0F_.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 381368,
+    "end": 381718,
+    "snippet": "this['isSameDeviceForPlaybackAndRecording']?this['startRecordingPlayAlertSoundDelayTime']=0x4b0:_0x28d393!=null&&_0x28d393['label']['toLocaleLowerCase']()['includes']('airpods')?this['startRecordingPlayAlertSoundDelayTime']=0x12c:this['startRecordingPlayAlertSoundDelayTime']=0x0;}catch{}},0x64)),(this['audioTrackConstraints']={'channelCount':0x1,'s",
+    "interpretation": "相同设备提示音延迟1200ms；否则AirPods输出延迟300ms；不等待它才录音。"
+  },
+  {
+    "id": "T6",
+    "source": "dist/renderer/static/js/1uHho0F_.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 388625,
+    "end": 388925,
+    "snippet": "this['audioBuffer']['push'](_0x2ac5d0),this['bufferLength']+=_0x2ac5d0['length'],this['allBuffer']['push'](_0x2ac5d0),this['allBufferLength']+=_0x2ac5d0['length'];const _0xf6d099=_0x5b3540*this['getAudioContextSampleRate']()/0x3e8;if(this['bufferLength']>=_0xf6d099&&_0x192f4b){const _0x41caf8=this['",
+    "interpretation": "首帧全部进入缓存，未见先行音量筛选。"
+  },
+  {
+    "id": "T7",
+    "source": "dist/renderer/static/js/juYOhWy9.mjs",
+    "offset_unit": "zero-based Unicode character",
+    "start": 110384,
+    "end": 110814,
+    "snippet": "const _0x9cbe39=new _0xb2ff4e({'enabledShowUsingDevice':!0x0,'audioTrackConstraints':_0x12859c['audioTrackConstraints'],'audioContextOptions':_0x12859c['audioContextOptions'],'onNotAllowedOrFound':_0x4d2d79=>{_0x35572({'type':'ERROR.FATAL','data':'FATAL_MICROPHONE_PERMISSION_REQUIRED'});}}),_0x2993c1=new Set();return _0x9cbe39['subscribe'](()=>{_0x35572({'type':'RECORD.STATE_UPDATE','data':_0x9cbe39['state']});}),_0x35572({'ty",
+    "interpretation": "浮条实际听写 actor 实例化共享录音器 Pf。"
+  },
+  {
+    "id": "T8",
+    "source": "dist/renderer/static/js/juYOhWy9.mjs",
+    "offset_unit": "zero-based Unicode character",
+    "start": 110890,
+    "end": 111100,
+    "snippet": "_0xe5482e['type']==='RECORD.START'?_0x9cbe39['startRecording']({'disableShowDeviceInfo':_0xe5482e['disableShowDeviceInfo']||!0x1}):_0xe5482e['type']==='RECORD.STOP'?(_0xe5482e['isSessionInterrupted']&&_0xe5482e",
+    "interpretation": "收到开始事件直接调用 startRecording。"
+  },
+  {
+    "id": "T9",
+    "source": "dist/renderer/static/js/C7lI2ZxR.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 103,
+    "end": 168,
+    "snippet": "const SAMPLES_PER_MESSAGE = 1024\n\nclass TypelessAudioCaptureProce",
+    "interpretation": "16kHz时每满块64ms回传，数据保留。"
+  },
+  {
+    "id": "T10",
+    "source": "dist/renderer/static/js/C7lI2ZxR.js",
+    "offset_unit": "zero-based Unicode character",
+    "start": 2902,
+    "end": 3022,
+    "snippet": "if (!this.recording) {\n      return true\n    }\n\n    const input = inputs[0]\n    if (!input || input.length === 0 || !inp",
+    "interpretation": "录音前不积累采样，非触发前预录。"
+  }
+]

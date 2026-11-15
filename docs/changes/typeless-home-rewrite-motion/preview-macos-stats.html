@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-reduce="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>声流 · 第三版首页统计交互稿</title>
+<style>
+  :root {
+    color-scheme:light; --page:#e5e5e7; --window:#fff; --sidebar:#f2f2f2;
+    --card:#fff; --subtle:#f2f2f2; --inset:#fff; --text:#222; --toolbar-fill:#ededee;
+    --secondary:#6e6e73; --tertiary:#86868b; --line:rgba(0,0,0,.15); --strong-line:rgba(0,0,0,.22);
+    --blue:#007aff; --blue-hover:#006de5; --blue-tint:#e5f0ff;
+    --green:#2aa34a; --green-tint:#e5f3e9; --red:#dc4141; --red-tint:#fbe9e9;
+    --amber:#a46b06; --amber-tint:#fbf0d7; --selection:#dedede;
+    --float-shadow:0 6px 20px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06);
+    --flow-scale:1; --terminal-scale:1;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+    font-size:14px; line-height:1.5; font-synthesis:none;
+  }
+  :root[data-theme="dark"] {
+    color-scheme:dark; --page:#151516; --window:#252525; --sidebar:#303030;
+    --card:#2d2d2d; --subtle:#383838; --inset:#1e1e1e; --text:#f5f5f7; --toolbar-fill:#3b3b3d;
+    --secondary:#aaa; --tertiary:#939398; --line:rgba(255,255,255,.16); --strong-line:rgba(255,255,255,.22);
+    --blue:#0a84ff; --blue-hover:#359aff; --blue-tint:#263b56;
+    --green:#57c67a; --green-tint:#273f31; --red:#ff7979; --red-tint:#482c30;
+    --amber:#edbd61; --amber-tint:#473a24; --selection:#484848;
+    --float-shadow:0 6px 20px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.16);
+  }
+  * { box-sizing:border-box; }
+  html { min-width:280px; }
+  body { margin:0;color:var(--text);background:var(--page); }
+  button,select,input { font:inherit; }
+  button,select { color:inherit; }
+  button { cursor:default;-webkit-tap-highlight-color:transparent; }
+  button:disabled { opacity:.43;cursor:default; }
+  button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible { outline:3px solid var(--blue);outline-offset:2px; }
+  button svg,svg.icon { width:16px;height:16px;flex:none; }
+  button,select { touch-action:manipulation; }
+  [hidden] { display:none !important; }
+  .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+  h1,h2,h3,p { margin:0; }
+  .review { max-width:1156px;margin:0 auto;padding:16px 28px 24px; }
+  .review-heading { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px; }
+  .review-title { font-size:13px;font-weight:500; }
+  .review-note { color:var(--secondary);font-size:12px; }
+  .draft-label { display:inline-block;font-size:10px;font-weight:400;border:1px solid var(--strong-line);border-radius:4px;padding:0 5px;margin-right:8px;vertical-align:1px; }
+  .review-controls { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px; }
+  .review-options { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
+  .review-options label { display:flex;align-items:center;gap:6px;font-size:12px;color:var(--secondary); }
+  .review-options input { width:14px;height:14px;margin:0;accent-color:var(--blue); }
+  .select { max-width:100%;min-height:24px;padding:2px 6px;background:var(--card);border:1px solid var(--line);border-radius:5px;font-size:12px; }
+  .segment { display:inline-flex;gap:0;min-width:0;padding:2px;border:1px solid var(--line);border-radius:6px;background:var(--subtle); }
+  .segment button { min-height:20px;padding:0 13px;border:0;border-radius:4px;background:transparent;font-size:13px;line-height:20px;white-space:nowrap; }
+  .segment button[aria-selected="true"],.segment button[aria-pressed="true"] { background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .review-nav button { min-width:60px;font-size:12px; }
+  .theme-segment button { padding:0 9px;font-size:12px; }
+  .scenario-bar { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--secondary); }
+  .scenario-bar label { display:flex;align-items:center;gap:7px; }
+  .scenario-hint { font-size:12px; }
+  .app-shell { position:relative;display:grid;grid-template-columns:225px minmax(0,1fr);height:760px;min-height:760px;background:var(--window);border:1px solid var(--strong-line);border-radius:10px;overflow:hidden; }
+  .window-toolbar { position:absolute;top:0;left:0;right:0;z-index:30;height:52px;display:flex;align-items:center;gap:20px;padding:0 16px;pointer-events:none; }
+  .traffic { display:flex;align-items:center;gap:8px; }
+  .traffic i { width:12px;height:12px;border:1px solid rgba(0,0,0,.08);border-radius:50%;background:#ff5f57; }
+  .traffic i:nth-child(2) { background:#febc2e; }
+  .traffic i:nth-child(3) { background:#28c840; }
+  .toolbar-button { position:absolute;left:181px;top:8px;display:grid;place-items:center;pointer-events:auto;width:36px;height:36px;padding:8px;border:1px solid var(--line);border-radius:50%;background:var(--toolbar-fill);color:var(--secondary); }
+  .toolbar-button svg { width:18px;height:18px; }
+  .toolbar-button:hover { background:var(--selection); }
+  .sidebar { min-width:0;padding:54px 10px 0;background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column; }
+  .sidebar-nav { display:flex;flex-direction:column;gap:2px; }
+  .sidebar-group { padding:12px 10px 4px;color:var(--secondary);font-size:11px;font-weight:600; }
+  .sidebar-group:first-child { padding-top:4px; }
+  .sidebar-item { display:flex;align-items:center;gap:8px;min-height:30px;padding:5px 10px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:14px;line-height:20px;white-space:nowrap; }
+  .sidebar-item.selected { background:var(--selection); }
+  .sidebar-item[aria-disabled="true"] { color:var(--secondary); }
+  .sidebar-item svg { width:20px;height:17px;flex:none;color:var(--secondary); }
+  .sidebar-item.selected svg { color:var(--text); }
+  .sidebar-spacer { flex:1;min-height:48px; }
+  .sidebar-caption { padding:16px 6px;color:var(--secondary);font-size:13px; }
+  .app-main { min-width:0;min-height:0;position:relative;padding-top:52px;overflow:hidden; }
+  .home { max-width:900px;height:100%;margin:0 auto;padding:28px 28px 116px;display:flex;flex-direction:column;gap:24px;overflow:auto; }
+  .home > * { flex-shrink:0; }
+  .home-header { display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap; }
+  .home-header h1,.history-heading h1 { font-size:24px;line-height:1.3;font-weight:600; }
+  .today { display:flex;gap:4px;align-items:baseline;font-size:13px;color:var(--secondary);font-variant-numeric:tabular-nums; }
+
+  .stats-group { border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden; }
+  .stats-columns { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .stat-item { min-width:0;padding:14px 16px 15px; }
+  .stat-item + .stat-item { border-left:1px solid var(--line); }
+  .stat-label { display:flex;align-items:center;gap:6px;min-height:20px;font-size:14px;color:var(--secondary); }
+  .stat-value { display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:28px;line-height:1.25;font-weight:400;font-variant-numeric:tabular-nums; }
+  .stat-note { margin-top:5px;font-size:13px;line-height:1.5;color:var(--secondary); }
+  .stats-info p + p { margin-top:7px; }
+  .stat-unit { font-size:13px;color:var(--secondary);font-weight:400; }
+  .info-button { display:grid;place-items:center;width:20px;height:20px;flex:none;padding:1px;border:0;border-radius:50%;background:transparent;color:var(--secondary); }
+  .info-button:hover,.info-button[aria-expanded="true"] { background:var(--selection); }
+  .info-button svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round; }
+  .stats-info { padding:12px 16px;border-top:1px solid var(--line);background:var(--subtle);font-size:13px;line-height:1.6;color:var(--secondary); }
+  .start-card { display:flex;align-items:baseline;gap:16px;position:relative;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card); }
+  .start-copy { flex:1;min-width:0; }
+  .start-copy h2,.mode-section h2,.section-heading h2 { font-size:16px;font-weight:600;line-height:1.4; }
+  .start-copy p { margin-top:6px;font-size:14px;color:var(--secondary);line-height:1.5; }
+  .primary,.native-button,.secondary-button { display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:2px 10px;border:1px solid var(--line);border-radius:5px;background:var(--card);font-size:13px;line-height:18px;font-weight:400;white-space:nowrap; }
+  .primary { background:var(--blue);border-color:transparent;color:#fff; }
+  .primary:hover:not(:disabled) { background:var(--blue-hover); }
+  .native-button:hover:not(:disabled),.secondary-button:hover:not(:disabled) { background:var(--subtle); }
+  #mainRecordButton { flex:none; }
+  #mainRecordButton svg,#copyResult svg { display:none; }
+  .mode-section { display:flex;flex-direction:column;gap:12px; }
+  .writing-segment { display:flex;width:100%; }
+  .writing-segment button { flex:1; }
+  .section-divider { width:100%;height:1px;padding:0;margin:0;border:0;background:var(--line); }
+  .recent { display:flex;flex-direction:column;gap:12px; }
+  .section-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+  .recent-card { display:flex;flex-direction:column;gap:14px;min-width:0; }
+  .recent-top { display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+  .recent-time { color:var(--secondary);font-size:13px; }
+  .text-actions { display:flex;align-items:center;gap:8px; }
+  .result-tabs { align-self:flex-start; }
+  .result-tabs button { min-width:76px;font-size:12px; }
+  .result-textbox { padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--inset); }
+  .result-body,.history-entry p { margin:0;font-size:14px;line-height:1.9;white-space:pre-line;overflow-wrap:anywhere; }
+  .result-body.collapsed { display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden; }
+  .result-footer { display:flex;justify-content:flex-end; }
+  .text-button { display:inline-flex;align-items:center;gap:4px;padding:0;background:transparent;border:0;color:var(--blue);font-size:13px; }
+  .text-button:hover { text-decoration:underline;text-underline-offset:3px; }
+  .result-storage { color:var(--secondary);font-size:13px; }
+  .empty { color:var(--secondary);font-size:14px;line-height:1.5; }
+  .history-page { position:absolute;top:52px;left:225px;right:0;bottom:0;padding:28px;background:var(--window);overflow:auto; }
+  .history-heading { display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:24px; }
+  .history-caption { margin-bottom:16px;color:var(--secondary);font-size:13px; }
+  .history-entry { display:flex;flex-direction:column;gap:14px; }
+  .sidebar-collapsed { grid-template-columns:0 minmax(0,1fr); }
+  .sidebar-collapsed .sidebar { visibility:hidden;padding-left:0;padding-right:0;overflow:hidden; }
+  .sidebar-collapsed .history-page { left:0; }
+  .home-overlay-dock { position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:min(288px,calc(100% - 24px));height:80px;pointer-events:none; }
+  .overlay-host { position:relative;width:288px;max-width:100%;height:80px;margin:0 auto; }
+  .floating-card { position:absolute;top:6px;left:50%;transform:translateX(-50%);width:120px;max-width:100%;height:36px;border:1px solid var(--line);border-radius:18px;background:rgba(252,252,252,.82);backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);color:var(--text);box-shadow:var(--float-shadow);overflow:hidden;transition:width calc(220ms * var(--flow-scale)) ease-out,height calc(220ms * var(--flow-scale)) ease-out,top calc(220ms * var(--flow-scale)) ease-out,border-radius calc(220ms * var(--flow-scale)) ease-out; }
+  .floating-card.recording { width:288px;height:80px;top:0;border-radius:18px; }
+  .floating-card.warning { width:288px;height:44px;top:2px;border-radius:22px; }
+  .float-record { position:absolute;inset:7px 8px auto;opacity:0;visibility:hidden;transition:opacity calc(70ms * var(--flow-scale)) linear; }
+  .recording .float-record { opacity:1;visibility:visible; }
+  .recording-row { display:flex;align-items:center;gap:8px;height:31px;padding:0 5px;font-size:13px;white-space:nowrap; }
+  .recording-row .mic-symbol { width:19px;height:19px;flex:none; }
+  .recording-title { font-weight:500; }
+  .recording-time { font-size:11px;font-variant-numeric:tabular-nums;color:var(--secondary);width:33px;text-align:right; }
+  .waveform { display:flex;align-items:center;justify-content:flex-end;gap:2px;height:21px;flex:1; }
+  .waveform i { width:3px;height:5px;background:var(--blue);border-radius:2px;transform-origin:center;animation:wave calc(720ms * var(--flow-scale)) ease-in-out infinite alternate; }
+  .waveform i:nth-child(3n+1) { animation-delay:-180ms; }
+  .waveform i:nth-child(3n+2) { animation-delay:-400ms; }
+  .waveform i:nth-child(2n) { height:11px; }
+  .waveform i:nth-child(4n) { height:16px; }
+  .recording-caption { height:28px;line-height:28px;padding:0 9px;border-radius:10px;background:var(--subtle);font-size:12px;color:var(--secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .float-compact { position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;opacity:1;white-space:nowrap;font-size:13px;font-weight:500; }
+  .recording .float-compact,.warning .float-compact { opacity:0;visibility:hidden; }
+  .activity-icon { width:22px;height:22px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:2px;background:var(--blue-tint);color:var(--blue);overflow:hidden; }
+  .activity-icon i { width:2px;height:8px;border-radius:2px;background:currentColor;animation:activity calc(900ms * var(--flow-scale)) ease-in-out infinite; }
+  .activity-icon i:nth-child(2) { height:12px;animation-delay:calc(-300ms * var(--flow-scale)); }
+  .activity-icon i:nth-child(3) { animation-delay:calc(-600ms * var(--flow-scale)); }
+  .confirmation-icon { width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--green);position:relative; }
+  .confirmation-icon svg { width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round; }
+  .confirmation-icon.cancel-icon { color:var(--red);background:var(--red-tint); }
+  .confirmation-icon.cancel-icon svg { width:12px;height:12px;stroke-width:2; }
+  .floating-card.terminal { animation:terminal-fade calc(500ms * var(--terminal-scale)) linear both; }
+  .terminal .confirmation-icon { animation:confirm-settle calc(300ms * var(--terminal-scale)) ease-out both; }
+  .terminal .cancel-icon { animation-name:cancel-settle; }
+  .terminal .confirmation-icon:not(.cancel-icon)::before { content:"";position:absolute;inset:0;border:1.5px solid var(--green);border-radius:50%;animation:confirm-ring calc(367ms * var(--terminal-scale)) ease-out both; }
+  .terminal .confirmation-icon:not(.cancel-icon) path { stroke-dasharray:22;stroke-dashoffset:22;animation:draw-check calc(184ms * var(--terminal-scale)) ease-out forwards; }
+  .float-warning { position:absolute;inset:0;display:none;align-items:center;gap:10px;padding:0 15px; }
+  .warning .float-warning { display:flex; }
+  .warning-icon { flex:none;width:22px;height:22px;background:var(--amber-tint);border-radius:50%;display:grid;place-items:center;color:var(--amber); }
+  .warning-icon svg { width:14px;height:14px; }
+  .warning-copy { display:flex;flex-direction:column;justify-content:center;line-height:1.35; }
+  .warning-title { font-size:12px;font-weight:500; }
+  .warning-detail { font-size:11px;color:var(--secondary); }
+  @keyframes wave { from { transform:scaleY(.55); } to { transform:scaleY(1.25); } }
+  @keyframes activity { 0%,100% { transform:scaleY(.45); } 50% { transform:scaleY(1); } }
+  @keyframes terminal-fade { 0%,73.4% { opacity:1; } 100% { opacity:0; } }
+  @keyframes confirm-settle { 0% { transform:scale(.76); } 55.5% { transform:scale(1.10); } 100% { transform:scale(1); } }
+  @keyframes cancel-settle { 0% { transform:scale(1.06); } 39% { transform:scale(.88); } 100% { transform:scale(1); } }
+  @keyframes confirm-ring { from { opacity:.4;transform:scale(1); } to { opacity:0;transform:scale(1.45); } }
+  @keyframes draw-check { to { stroke-dashoffset:0; } }
+  :root[data-reduce="true"] .floating-card,:root[data-reduce="true"] .float-record { transition:none; }
+  :root[data-reduce="true"] .floating-card.terminal { animation:none; }
+  :root[data-reduce="true"] .activity-icon i,:root[data-reduce="true"] .waveform i,
+  :root[data-reduce="true"] .confirmation-icon,:root[data-reduce="true"] .confirmation-icon path { animation:none !important;transform:none;stroke-dashoffset:0; }
+  :root[data-reduce="true"] .confirmation-icon::before { display:none; }
+  :root[data-theme="dark"] .floating-card { background:rgba(42,42,44,.86); }
+  .lab { background:var(--window);border:1px solid var(--line);border-radius:10px;padding:28px; }
+  .lab-heading { display:flex;align-items:baseline;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:23px; }
+  .lab-heading h1 { font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.5px; }
+  .lab-heading p { font-size:13px;color:var(--secondary); }
+  .lab-controls { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px; }
+  .lab-actions { display:flex;gap:8px;flex-wrap:wrap;align-items:center; }
+  .secondary-button { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:24px;padding:2px 10px;background:var(--card);border:1px solid var(--strong-line);border-radius:5px;font-size:13px; }
+  .secondary-button:hover:not(:disabled) { background:var(--subtle); }
+  .jump-button { background:transparent;border:0;padding:5px 8px;color:var(--blue);font-size:12px;min-height:32px; }
+  .lab-mode { display:flex;gap:7px;align-items:center;font-size:12px;color:var(--secondary); }
+  .live-demo { border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden; }
+  .motion-stage { position:relative;min-height:166px;background:var(--subtle);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:40px 14px 18px; }
+  .stage-label { position:absolute;top:14px;left:17px;font-size:11px;color:var(--tertiary); }
+  .stage-placeholder { position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--tertiary);font-size:13px;pointer-events:none; }
+  .motion-overlay-dock { width:min(288px,100%);height:80px;position:relative;z-index:1; }
+  .target-wrap { padding:17px 18px 19px; }
+  .target-heading { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px; }
+  .target-heading h2 { font-size:13px;font-weight:500; }
+  .target-heading span { font-size:11px;color:var(--tertiary); }
+  .target-field { min-height:76px;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:14px;line-height:1.8;background:var(--inset);overflow-wrap:anywhere;white-space:pre-line; }
+  .target-field:empty::before { content:"完成流程后，示例文字会出现在这里。";color:var(--tertiary);font-size:13px; }
+  .timeline { min-height:49px;display:flex;align-items:center;gap:0;list-style:none;margin:10px 0 21px;padding:0;flex-wrap:wrap; }
+  .timeline li { display:flex;align-items:center;gap:6px;font-size:12px;color:var(--secondary);padding:7px 0; }
+  .timeline li:not(:last-child)::after { content:"";width:21px;height:1px;background:var(--strong-line);margin:0 10px; }
+  .timeline .dot { width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none; }
+  .timeline .dot.done { background:var(--green); }
+  .timeline .dot.warning { background:var(--amber); }
+  .timeline .dot.cancelled { background:var(--red); }
+  .timeline time { color:var(--tertiary);font-size:11px;font-variant-numeric:tabular-nums; }
+  .timeline .timeline-empty { color:var(--tertiary); }
+  .references-title { font-size:16px;font-weight:600;margin-bottom:13px; }
+  .reference-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px; }
+  .reference-card { min-width:0;border:1px solid var(--line);border-radius:10px;padding:16px 17px 12px;background:var(--card); }
+  .reference-heading { display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;font-weight:500; }
+  .reference-size { color:var(--tertiary);font-size:11px;font-weight:400; }
+  .reference-display { height:96px;display:flex;align-items:center;justify-content:center; }
+  .reference-display .overlay-host { width:288px; }
+  .reference-display .floating-card { transition:none;box-shadow:var(--float-shadow); }
+  .reference-display .waveform i,.reference-display .activity-icon i { animation:none; }
+  .reference-display .activity-icon i:first-child { height:6px; }
+  .reference-display .activity-icon i:last-child { height:9px; }
+  .reference-note { font-size:11px;color:var(--secondary);line-height:1.6; }
+  .review-footer { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--secondary);margin-top:17px;line-height:1.7; }
+
+  @media(max-width:980px) {
+    .review { padding:16px; }
+  }
+  @media(max-width:760px) {
+    .review { padding:12px; }
+    .review-controls { gap:10px; }
+    .review-options { gap:10px; }
+    .app-shell,.app-shell.sidebar-collapsed { grid-template-columns:minmax(0,1fr);min-height:760px; }
+    .sidebar,.sidebar-collapsed .sidebar { display:none; }
+    .mobile-sidebar-open .sidebar { display:flex;visibility:visible;position:absolute;left:0;top:52px;bottom:0;width:225px;padding:4px 10px 0;z-index:20;border-right:1px solid var(--line); }
+    .history-page,.sidebar-collapsed .history-page { left:0; }
+    .home { padding:24px 24px 116px; }
+    .lab { padding:24px; }
+    .reference-grid { grid-template-columns:1fr; }
+    .review-footer { display:block; }
+    .review-footer span { display:block; }
+  }
+  @media(max-width:480px) {
+    .stat-item { padding:12px; }
+    .stat-value { font-size:24px;gap:5px; }
+    .stat-unit { font-size:12px; }
+    .review-heading { gap:5px; }
+    .review-note { width:100%;font-size:11px; }
+    .review-title { font-size:12px; }
+    .scenario-hint { width:100%;font-size:11px; }
+    .home { padding:24px 18px 116px; }
+    .home-header { gap:8px; }
+    .home-header h1 { font-size:24px; }
+    .start-card { flex-wrap:wrap;gap:12px; }
+    .start-copy { flex-basis:100%; }
+    .recent-top { gap:10px; }
+    .history-page { padding:24px 18px; }
+    .lab { padding:22px 14px; }
+    .lab-heading { gap:8px; }
+    .lab-heading h1 { font-size:22px; }
+    .lab-controls { align-items:flex-start; }
+    .lab-mode { width:100%; }
+    .jump-button { padding:4px 0; }
+    .lab-actions { gap:9px; }
+    .target-wrap { padding:14px; }
+    .reference-card { padding:14px; }
+    .reference-display { height:90px; }
+    .timeline li:not(:last-child)::after { width:10px;margin:0 7px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+  <defs>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1H15v-7H9v7H4.5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2.5-2-6-2.5-9-1v14c3-1.5 6.5-1 9 1 2.5-2 6-2.5 9-1V5c-3-1.5-6.5-1-9 1Zm0 0v14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-5 8-8 10-3-2-8-5-8-10V6l8-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8 12 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 6v5h5M4 10a8.5 8.5 0 1 1 .7 7M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-model" viewBox="0 0 24 24"><path d="m12 2 8.5 5v10L12 22l-8.5-5V7L12 2Zm0 0v10m0 10V12m0 0 8.5-5M12 12 3.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-.8 2.5-2 .8L4 5.8 2 9l1.8 1.9v2.2L2 15l2 3.2 2.2-.5 2 .8L9 21h6l.8-2.5 2-.8 2.2.5 2-3.2-1.8-1.9v-2.2L22 9l-2-3.2-2.2.5-2-.8L15 3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 5v14" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 5V3H4v13h1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 6v7m0 4h.01" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+<div class="review">
+  <header class="review-heading">
+    <div class="review-title"><span class="draft-label">第三版 · 待评审</span>声流 · 首页统计</div>
+    <p class="review-note">交互稿 · 统计与录音时长均为示例 · 不录音、不联网</p>
+  </header>
+  <div class="review-controls" aria-label="交互稿评审工具">
+    <nav class="segment review-nav" role="tablist" aria-label="评审区域">
+      <button type="button" id="navHome" role="tab" aria-selected="true" aria-controls="homePanel">主页</button>
+      <button type="button" id="navMotion" role="tab" aria-selected="false" aria-controls="motionPanel" tabindex="-1">动效</button>
+    </nav>
+    <div class="review-options">
+      <div class="segment theme-segment" role="group" aria-label="外观">
+        <button type="button" id="themeLight" aria-pressed="true">浅色</button>
+        <button type="button" id="themeDark" aria-pressed="false">深色</button>
+      </div>
+      <label><input type="checkbox" id="reduceMotion">减少动态</label>
+      <label>播放<select class="select" id="playSpeed" aria-label="演示播放速度"><option value="1">正常</option><option value="3">慢放 ×3</option></select></label>
+    </div>
+  </div>
+  <div class="scenario-bar">
+    <label>示例场景<select class="select" id="scenarioSelect">
+      <option value="normal">常规结果</option><option value="empty">首次使用 · 空态</option>
+      <option value="long">长内容</option><option value="error">需手动粘贴</option><option value="fallback">改写不可用</option>
+    </select></label>
+    <label>统计样例<select class="select" id="statsSampleSelect"><option value="normal">今日有记录</option><option value="empty">今日尚未输入</option><option value="legacy">旧记录缺少时长</option></select></label>
+    <span class="scenario-hint" id="scenarioHint">可点击开始录音，再次点击结束。</span>
+  </div>
+  <section id="homePanel" role="tabpanel" aria-labelledby="navHome">
+    <div class="app-shell" id="appShell">
+      <div class="window-toolbar">
+        <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+        <button class="toolbar-button" id="toggleSidebar" type="button" aria-label="隐藏侧栏" aria-expanded="true" aria-controls="appSidebar"><svg aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+      </div>
+      <aside class="sidebar" id="appSidebar" aria-label="声流侧栏">
+        
+        <div class="sidebar-nav">
+          <span class="sidebar-group">输入</span>
+          <button type="button" id="sidebarHome" class="sidebar-item selected" aria-current="page"><svg aria-hidden="true"><use href="#i-home"/></svg>主页</button>
+          <span class="sidebar-item" aria-disabled="true" title="本次交互稿未展开词典页面"><svg aria-hidden="true"><use href="#i-book"/></svg>词典</span>
+          <button type="button" id="sidebarHistory" class="sidebar-item" title="查看当前固定历史示例"><svg aria-hidden="true"><use href="#i-history"/></svg>历史</button>
+          <span class="sidebar-group">设置</span>
+          <span class="sidebar-item" aria-disabled="true" title="本次交互稿未展开模型页面"><svg aria-hidden="true"><use href="#i-model"/></svg>模型</span>
+          <span class="sidebar-item" aria-disabled="true" title="本次交互稿未展开录音与输入页面"><svg aria-hidden="true"><use href="#i-mic"/></svg>录音与输入</span>
+          <span class="sidebar-item" aria-disabled="true" title="本次交互稿未展开数据与隐私页面"><svg aria-hidden="true"><use href="#i-shield"/></svg>数据与隐私</span>
+          <span class="sidebar-item" aria-disabled="true" title="本次交互稿未展开系统页面"><svg aria-hidden="true"><use href="#i-settings"/></svg>系统</span>
+        </div>
+        <div class="sidebar-spacer"></div>
+        <p class="sidebar-caption">模型已配置</p>
+      </aside>
+      <section class="app-main">
+        <main class="home" id="homeContent">
+          <div class="home-header">
+            <h1>主页</h1>
+            
+          </div>
+          <section class="stats-group" aria-label="今日输入统计">
+            <div class="stats-columns">
+              <div class="stat-item">
+                <div class="stat-label"><span>今日输入</span><button type="button" class="info-button" id="statsInfoButton" aria-label="统计说明" aria-expanded="false" aria-controls="statsInfo"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.2v.2"/></svg></button></div>
+                <p class="stat-value"><span id="todayCount">1,280</span><span class="stat-unit">字</span></p><p class="stat-note">按生成文字统计</p>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label"><span>今日平均速度</span></div>
+                <p class="stat-value"><span id="averageSpeed">160</span><span class="stat-unit">字/分钟</span></p><p class="stat-note" id="speedNote">按录音时长计算</p>
+              </div>
+            </div>
+            <div class="stats-info" id="statsInfo" hidden>
+              <p>今日输入按本机今天完成的最终文字统计，包含标点、空格；英文按字母计数，常用汉字每字计 1 个字符。</p>
+              <p>已生成但等待手动粘贴的结果也计入。同一条结果的复制、查看或原声对照不会重复计数。</p>
+              <p>今日平均速度 = 有时长记录的最终字数 ÷ 对应录音分钟总数。时长按采集到的音频长度计算，包含静音和停顿，不含开始采集前及识别、改写的等待。</p>
+              <p>旧记录缺少录音时长时，不参与速度计算。今天尚未输入，或没有可用录音时长时，速度显示“—”。</p>
+            </div>
+          </section>
+          <section class="start-card" aria-labelledby="startHeading">
+            <div class="start-copy">
+              <h2 id="startHeading">语音输入</h2>
+              <p>按 Command + = 开始，再按一次完成。</p>
+            </div>
+            <button type="button" class="primary" id="mainRecordButton" aria-describedby="recordHint"><svg aria-hidden="true"><use href="#i-mic"/></svg><span>开始录音</span></button>
+            <span class="sr-only" id="recordHint">Esc 可取消</span>
+          </section>
+          <section class="mode-section" aria-labelledby="modeTitle">
+            <h2 id="modeTitle">输出模式</h2>
+            <div class="segment writing-segment" role="group" aria-label="输出模式" aria-describedby="modeNext">
+              <button type="button" id="modeRewrite" aria-pressed="true" title="保留原意，让表达更清楚。">轻量改写</button>
+              <button type="button" id="modeOriginal" aria-pressed="false" title="直接输出识别到的内容。">原声转写</button>
+            </div>
+            <span class="sr-only" id="modeDescription">保留原意，让表达更清楚。</span>
+            <span class="sr-only" id="modeNext">用于下一次录音</span>
+          </section>
+          <hr class="section-divider">
+          <section class="recent" aria-labelledby="recentHeading">
+            <div class="section-heading"><h2 id="recentHeading">最近一次输入</h2></div>
+            <div class="recent-card" id="recentCard">
+              <div class="recent-top"><span class="recent-time">2026年10月24日 14:30</span>
+                <div class="text-actions"><button type="button" class="native-button" id="copyResult"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button><button type="button" class="native-button" id="openHistory">查看历史</button></div>
+              </div>
+              <div class="segment result-tabs" role="tablist" aria-label="查看输入内容">
+                <button type="button" id="finalTab" role="tab" aria-selected="true" aria-controls="resultText">最终结果</button>
+                <button type="button" id="rawTab" role="tab" aria-selected="false" aria-controls="resultText" tabindex="-1">原声</button>
+              </div>
+              <div class="result-textbox"><p class="result-body collapsed" id="resultText" role="tabpanel" aria-labelledby="finalTab"></p></div>
+              <div class="result-footer" id="expandRow" hidden><button type="button" class="text-button" id="expandResult" aria-expanded="false">展开全文</button></div>
+              <p class="result-storage">已保存到本机</p>
+            </div>
+            <p class="empty" id="emptyResult" hidden>完成语音输入后，结果会显示在这里。</p>
+          </section>
+        </main>
+        <div class="home-overlay-dock" id="homeOverlayDock"></div>
+      </section>
+      <section class="history-page" id="historyDrawer" aria-labelledby="historyTitle" hidden>
+        <div class="history-heading"><h1 id="historyTitle" tabindex="-1">历史</h1><button type="button" class="native-button" id="closeHistory">返回主页</button></div>
+        <p class="history-caption">本次演示仅包含以下固定示例。</p>
+        <div class="history-entry" id="historyEntry"><span class="recent-time">2026年10月24日 14:30</span><div class="result-textbox"><p id="drawerText"></p></div></div>
+        <p class="empty" id="historyEmpty" hidden>暂无历史记录。</p>
+      </section>
+    </div>
+  </section>
+  <section class="lab" id="motionPanel" role="tabpanel" aria-labelledby="navMotion" hidden>
+    <header class="lab-heading"><h1>录音与改写反馈</h1><p>观察完整流程，也可以随时取消。</p></header>
+    <div class="lab-controls">
+      <div class="lab-actions">
+        <button type="button" class="primary" id="autoFlow"><svg aria-hidden="true"><use href="#i-play"/></svg><span>播放完整流程</span></button>
+        <button type="button" class="secondary-button" id="cancelFlow" disabled>取消</button>
+        <button type="button" class="jump-button" id="jumpProcessing">跳到处理中</button>
+        <button type="button" class="jump-button" id="jumpCompleted">跳到完成</button>
+      </div>
+      <label class="lab-mode">演示模式<select class="select" id="labMode"><option value="rewrite">轻量改写</option><option value="original">原声转写</option></select></label>
+    </div>
+    <div class="live-demo">
+      <div class="motion-stage"><span class="stage-label">反馈浮层</span><span class="stage-placeholder" id="stagePlaceholder">点击播放，开始观察</span><div class="motion-overlay-dock" id="motionOverlayDock"></div></div>
+      <div class="target-wrap">
+        <div class="target-heading"><h2>演示目标框</h2><span>只显示固定示例</span></div>
+        <div class="target-field" id="targetText" role="textbox" aria-label="演示目标框，只读" aria-readonly="true" aria-multiline="true" tabindex="0"></div>
+      </div>
+    </div>
+    <ol class="timeline" id="timeline" aria-label="本次演示状态时间线"><li class="timeline-empty">播放后显示本次流程。</li></ol>
+    <h2 class="references-title">状态参考</h2>
+    <div class="reference-grid">
+      <article class="reference-card">
+        <div class="reference-heading"><h3 style="font:inherit">录音</h3><span class="reference-size">288 × 80</span></div>
+        <div class="reference-display"><div class="overlay-host"><div class="floating-card recording">
+          <div class="float-record"><div class="recording-row"><svg class="mic-symbol" aria-hidden="true"><use href="#i-wave"/></svg><span class="recording-title">正在听</span><span class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="recording-time">00:03</span></div><div class="recording-caption">明天下午三点开会，讨论产品方案。</div></div>
+        </div></div></div>
+        <p class="reference-note">保留实时内容。结束后，浮层在原位置收拢。</p>
+      </article>
+      <article class="reference-card">
+        <div class="reference-heading"><h3 style="font:inherit">处理中</h3><span class="reference-size">120 × 36</span></div>
+        <div class="reference-display"><div class="overlay-host"><div class="floating-card"><div class="float-compact"><span class="activity-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>正在改写</span></div></div></div></div>
+        <p class="reference-note">只有圆盘内的短竖条运动，文字和胶囊保持稳定。</p>
+      </article>
+      <article class="reference-card">
+        <div class="reference-heading"><h3 style="font:inherit">完成</h3><span class="reference-size">120 × 36</span></div>
+        <div class="reference-display"><div class="overlay-host"><div class="floating-card"><div class="float-compact"><span class="confirmation-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg></span><span>输入完成</span></div></div></div></div>
+        <p class="reference-note">先写入演示目标，再出现绿色勾选。反馈共 500 毫秒。</p>
+      </article>
+      <article class="reference-card">
+        <div class="reference-heading"><h3 style="font:inherit">需要留意</h3><span class="reference-size">288 × 44</span></div>
+        <div class="reference-display"><div class="overlay-host"><div class="floating-card warning"><div class="float-warning"><span class="warning-icon" aria-hidden="true"><svg><use href="#i-warning"/></svg></span><span class="warning-copy"><span class="warning-title">结果已复制</span><span class="warning-detail">请手动粘贴</span></span></div></div></div></div>
+        <p class="reference-note">复制反馈显示 2 秒。降级显示“已输入原声 / 改写不可用”。</p>
+      </article>
+    </div>
+  </section>
+  <footer class="review-footer"><span id="timingNote">正常速度：收拢 220 毫秒；完成 / 取消 500 毫秒，300 毫秒图标落定，367 毫秒开始淡出。</span><span>录音时长示例：短句 8 秒、长文 90 秒；慢放不改变统计。</span><span>快捷键只在此预览页生效。复制仅演示反馈，不访问剪贴板。灰色侧栏条目保留原导航，本稿未展开。</span></footer>
+</div>
+<div id="overlayHost" class="overlay-host" hidden aria-hidden="true">
+  <div id="floatingCard" class="floating-card recording">
+    <div class="float-record"><div class="recording-row"><svg class="mic-symbol"><use href="#i-wave"/></svg><span class="recording-title">正在听</span><span class="waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="recording-time" id="recordingTime">00:00</span></div><div class="recording-caption" id="recordingCaption">请开始说话</div></div>
+    <div class="float-compact"><span id="feedbackIcon" class="activity-icon"><i></i><i></i><i></i></span><span id="feedbackTitle">正在处理</span></div>
+    <div class="float-warning"><span class="warning-icon"><svg><use href="#i-warning"/></svg></span><span class="warning-copy"><span class="warning-title" id="warningTitle">结果已复制</span><span class="warning-detail" id="warningDetail">请手动粘贴</span></span></div>
+  </div>
+</div>
+<p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const SAMPLE = "明天下午三点开会，讨论产品方案。";
+  const RAW = "嗯，明天下午三点开会，然后讨论一下产品方案。";
+  const LONG = "明天下午三点开会，讨论产品方案。\n\n会议先确认这次要解决的问题，再一起看主页的录音入口和输出模式。快捷键放在明显的位置，第一次使用也能知道如何开始、如何结束。\n\n接下来讨论改写过程中的反馈。录音结束后先显示正在处理，需要改写时再显示正在改写。文字真正进入目标位置之后，才显示输入完成。每个状态都保持在同一个位置，避免来回寻找。\n\n最近一次输入可以切换最终结果和原声。内容较长时先展示六行，需要时再展开全文。复制后给出清楚的反馈，不打开额外窗口。\n\n最后分别检查浅色、深色和减少动态效果下的表现。会后整理大家的意见，再确定下一轮调整的范围。";
+  const LONG_RAW = "明天下午三点开会，讨论产品方案。\n\n嗯，我们先确认这次要解决的问题，然后一起看主页的录音入口和输出模式。快捷键要放在明显的位置，第一次使用也能知道怎么开始、怎么结束。\n\n然后讨论一下改写时的反馈。录音结束先显示正在处理，需要改写的时候再显示正在改写。文字真的到了目标位置之后，再显示输入完成。每个状态都放在同一个地方，不要来回找。\n\n最近一次输入可以看最终结果，也可以看原声。长内容先放六行，需要时再展开。复制之后给一个清楚的反馈，不要再开窗口。\n\n最后看看浅色、深色和减少动态效果的表现。会后整理大家的意见，再决定下一轮调整哪些地方。";
+  const scenarios = new Set(["normal","empty","long","error","fallback"]);
+  const statsSamples = new Set(["normal","empty","legacy"]);
+  const characterSegments = new Intl.Segmenter("zh-CN",{granularity:"grapheme"});
+  const countedStatisticsSessions = new Set();
+  const countCharacters = text => Array.from(characterSegments.segment(text)).length;
+  const state = {
+    view:"home", theme:"light", reduced:window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    speed:1, runScale:1, scenario:"normal", mode:"rewrite", sessionMode:"rewrite",
+    phase:"idle", sessionId:0, overlayVisible:false, hasResult:true, resultView:"final",
+    expanded:false, finalText:SAMPLE, rawText:RAW, drawerOpen:false, statsInfoOpen:false, sidebarCollapsed:false, mobileSidebarOpen:false, copied:false,
+    recordingSeconds:0, caption:"请开始说话", targetText:"", virtualClipboard:false,
+    targetWritten:false, lastOutcome:null, timeline:[], startedAt:0, terminalStartedAt:0,
+    statsSample:"normal", todayCharacters:1280, timedCharacters:1280, recordingDurationSeconds:480
+  };
+  const timers = new Set();
+  let copyTimer = null;
+  let copyVersion = 0;
+  let focusBeforeDrawer = null;
+  const isBusy = () => ["recording","processing","rewriting"].includes(state.phase);
+  const isTerminal = () => ["completed","cancelled"].includes(state.phase);
+  const announce = text => { $("announcer").textContent = text; };
+  function clearTimers() { timers.forEach(clearTimeout); timers.clear(); }
+  function schedule(fn, milliseconds, token = state.sessionId, scale = state.runScale) {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      if (token !== state.sessionId) return;
+      fn();
+    }, milliseconds * scale);
+    timers.add(timer);
+    return timer;
+  }
+  function invalidateSession() {
+    clearTimers();
+    state.sessionId += 1;
+    state.overlayVisible = false;
+    state.phase = "idle";
+  }
+  function addTimeline(label, kind = "") {
+    state.timeline.push({label,kind,elapsedMs:Math.round(performance.now() - state.startedAt)});
+    renderTimeline();
+  }
+  function renderTimeline() {
+    const list = $("timeline");
+    list.replaceChildren();
+    if (!state.timeline.length) {
+      const item = document.createElement("li"); item.className = "timeline-empty"; item.textContent = "播放后显示本次流程。"; list.append(item); return;
+    }
+    state.timeline.forEach(event => {
+      const li = document.createElement("li");
+      const dot = document.createElement("span"); dot.className = "dot " + event.kind; dot.setAttribute("aria-hidden","true");
+      const label = document.createElement("span"); label.textContent = event.label;
+      const time = document.createElement("time"); time.textContent = (event.elapsedMs / 1000).toFixed(1) + " 秒";
+      li.append(dot,label,time); list.append(li);
+    });
+  }
+  function renderControls() {
+    const busy = isBusy();
+    const recording = state.phase === "recording";
+    const processing = state.phase === "processing" || state.phase === "rewriting";
+    $("mainRecordButton").disabled = processing;
+    $("mainRecordButton").classList.toggle("is-recording",recording);
+    $("mainRecordButton").querySelector("span").textContent = recording ? "结束录音" : processing ? "处理中…" : "开始录音";
+    $("mainRecordButton").querySelector("use").setAttribute("href",recording ? "#i-stop" : "#i-mic");
+    
+    $("recordHint").textContent = busy ? "按 Esc 取消本次输入" : "Esc 可取消";
+    $("modeRewrite").disabled = busy; $("modeOriginal").disabled = busy; $("labMode").disabled = busy;
+    $("modeRewrite").setAttribute("aria-pressed",String(state.mode === "rewrite"));
+    $("modeOriginal").setAttribute("aria-pressed",String(state.mode === "original"));
+    $("labMode").value = state.mode;
+    $("modeDescription").textContent = state.mode === "rewrite" ? "保留原意，让表达更清楚。" : "直接输出识别到的内容。";
+    $("modeNext").textContent = busy ? "本次输入期间无法切换" : "用于下一次录音";
+    $("autoFlow").disabled = busy;
+    $("cancelFlow").disabled = !busy;
+    $("playSpeed").disabled = busy;
+    $("statsSampleSelect").disabled = busy;
+    $("jumpProcessing").disabled = busy;
+    $("jumpCompleted").disabled = busy;
+    $("stagePlaceholder").hidden = state.overlayVisible;
+  }
+  function averageInputSpeed() {
+    if (state.todayCharacters === 0 || state.recordingDurationSeconds <= 0) return null;
+    return Math.round(state.timedCharacters * 60 / state.recordingDurationSeconds);
+  }
+  function renderStatistics() {
+    const speed = averageInputSpeed();
+    $("todayCount").textContent = state.todayCharacters.toLocaleString("zh-CN");
+    $("averageSpeed").textContent = speed === null ? "—" : speed.toLocaleString("zh-CN");
+    $("speedNote").textContent = state.todayCharacters === 0 ? "完成一次输入后显示"
+      : state.recordingDurationSeconds <= 0 ? "暂无录音时长"
+      : state.todayCharacters > state.timedCharacters ? "仅含有时长的记录" : "按录音时长计算";
+    $("statsSampleSelect").value = state.statsSample;
+  }
+  function resetStatistics(sample) {
+    state.statsSample = sample;
+    state.todayCharacters = sample === "empty" ? 0 : 1280;
+    state.timedCharacters = sample === "normal" ? 1280 : 0;
+    state.recordingDurationSeconds = sample === "normal" ? 480 : 0;
+    countedStatisticsSessions.clear();
+    renderStatistics();
+  }
+  function recordGeneratedInput(text) {
+    if (countedStatisticsSessions.has(state.sessionId)) return;
+    countedStatisticsSessions.add(state.sessionId);
+    const characters = countCharacters(text);
+    // Fixed sample recording time is independent of animation and review speed.
+    const durationSeconds = state.scenario === "long" ? 90 : 8;
+    state.todayCharacters += characters;
+    state.timedCharacters += characters;
+    state.recordingDurationSeconds += durationSeconds;
+    state.statsSample = "normal";
+    renderStatistics();
+  }
+  function setStatisticsSample(sample) {
+    if (!statsSamples.has(sample) || isBusy()) return;
+    // Review samples reset the demonstration; empty starts with no recent result.
+    setScenario(sample === "empty" ? "empty" : state.scenario === "empty" ? "normal" : state.scenario);
+    resetStatistics(sample);
+  }
+  function renderResult() {
+    $("recentCard").hidden = !state.hasResult;
+    $("emptyResult").hidden = state.hasResult;
+
+    $("resultText").textContent = state.resultView === "final" ? state.finalText : state.rawText;
+    $("resultText").classList.toggle("collapsed",!state.expanded);
+    $("resultText").setAttribute("aria-labelledby",state.resultView === "final" ? "finalTab" : "rawTab");
+    $("finalTab").setAttribute("aria-selected",String(state.resultView === "final"));
+    $("rawTab").setAttribute("aria-selected",String(state.resultView === "raw"));
+    $("finalTab").tabIndex = state.resultView === "final" ? 0 : -1;
+    $("rawTab").tabIndex = state.resultView === "raw" ? 0 : -1;
+    const longResult = (state.resultView === "final" ? state.finalText : state.rawText).length > 180;
+    $("expandRow").hidden = !longResult;
+    $("expandResult").textContent = state.expanded ? "收起" : "展开全文";
+    $("expandResult").setAttribute("aria-expanded",String(state.expanded));
+    $("copyResult").querySelector("span").textContent = state.copied ? "已复制（演示）" : "复制";
+    $("copyResult").querySelector("use").setAttribute("href",state.copied ? "#i-check" : "#i-copy");
+    $("drawerText").textContent = state.finalText;
+    $("historyEntry").hidden = !state.hasResult;
+    $("historyEmpty").hidden = state.hasResult;
+  }
+  function setIcon(kind) {
+    const icon = $("feedbackIcon");
+    if (kind === "activity") {
+      icon.className = "activity-icon"; icon.innerHTML = "<i></i><i></i><i></i>";
+    } else {
+      icon.className = "confirmation-icon" + (kind === "cancelled" ? " cancel-icon" : "");
+      icon.innerHTML = kind === "cancelled"
+        ? '<svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>'
+        : '<svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg>';
+    }
+  }
+  function renderOverlay(previousPhase) {
+    const host = $("overlayHost");
+    const destination = state.view === "home" ? $("homeOverlayDock") : $("motionOverlayDock");
+    if (host.parentNode !== destination) destination.append(host);
+    host.hidden = !state.overlayVisible;
+    const card = $("floatingCard");
+    const phase = state.phase;
+    if (phase !== previousPhase) {
+      card.classList.remove("terminal");
+      if (isTerminal()) {
+        setIcon(phase);
+        $("feedbackTitle").textContent = phase === "completed" ? "输入完成" : "已取消";
+        card.className = "floating-card";
+        void card.offsetWidth;
+        card.classList.add("terminal");
+      } else if (phase === "warning" || phase === "blocked") {
+        card.className = "floating-card warning";
+        $("warningTitle").textContent = state.lastOutcome === "manualPaste" ? "结果已复制" : "已输入原声";
+        $("warningDetail").textContent = state.lastOutcome === "manualPaste" ? "请手动粘贴" : "改写不可用";
+      } else if (phase === "recording") {
+        card.className = "floating-card recording";
+      } else if (phase === "processing" || phase === "rewriting") {
+        card.className = "floating-card";
+        if (previousPhase !== "processing" && previousPhase !== "rewriting") setIcon("activity");
+        $("feedbackTitle").textContent = phase === "rewriting" ? "正在改写" : "正在处理";
+      }
+    }
+    $("recordingTime").textContent = "00:" + String(state.recordingSeconds).padStart(2,"0");
+    $("recordingCaption").textContent = state.caption;
+  }
+  function setPhase(phase) {
+    const previous = state.phase;
+    state.phase = phase;
+    renderOverlay(previous);
+    renderControls();
+  }
+  function beginSession() {
+    invalidateSession();
+    state.runScale = state.speed;
+    state.sessionMode = state.mode;
+    state.startedAt = performance.now();
+    state.timeline = [];
+    state.lastOutcome = null;
+    state.targetWritten = false;
+    state.virtualClipboard = false;
+    state.targetText = "";
+    $("targetText").textContent = "";
+    state.overlayVisible = true;
+    state.caption = "请开始说话";
+    state.recordingSeconds = 0;
+    document.documentElement.style.setProperty("--flow-scale",state.runScale);
+    document.documentElement.style.setProperty("--terminal-scale",state.reduced ? 1 : state.runScale);
+    renderTimeline();
+  }
+  function recordingTick(token) {
+    schedule(() => {
+      if (state.phase !== "recording") return;
+      state.recordingSeconds += 1;
+      renderOverlay(state.phase);
+      recordingTick(token);
+    },1000,token);
+  }
+  function startRecording(auto = false) {
+    if (isBusy()) return;
+    beginSession();
+    setPhase("recording");
+    addTimeline("录音");
+    announce("演示录音已开始。再次点击结束，或按 Escape 取消。");
+    const token = state.sessionId;
+    const captions = ["明天下午","明天下午三点开会","明天下午三点开会，","明天下午三点开会，讨论产品方案。"];
+    captions.forEach((text,index) => schedule(() => {
+      if (state.phase !== "recording") return;
+      state.caption = text;
+      renderOverlay(state.phase);
+    },350 + index * 320,token));
+    recordingTick(token);
+    if (auto) schedule(finishRecording,1800,token);
+  }
+  function finishRecording() {
+    if (state.phase !== "recording") return;
+    clearTimers();
+    setPhase("processing");
+    addTimeline("正在处理");
+    announce("正在处理。");
+    continueProcessing();
+  }
+  function continueProcessing() {
+    schedule(() => {
+      if (state.phase !== "processing") return;
+      if (state.sessionMode === "rewrite") {
+        setPhase("rewriting"); addTimeline("正在改写"); announce("正在改写。");
+        schedule(deliverResult,940);
+      } else deliverResult();
+    },620);
+  }
+  function updateRecent(finalText,rawText) {
+    state.hasResult = true; state.finalText = finalText; state.rawText = rawText;
+    if (state.scenario === "empty") {
+      state.scenario = "normal";
+      $("scenarioSelect").value = "normal";
+      $("scenarioHint").textContent = "可点击开始录音，再次点击结束。";
+    }
+    state.resultView = "final"; state.expanded = false; state.copied = false;
+    renderResult();
+  }
+  function deliverResult() {
+    if (!["processing","rewriting"].includes(state.phase)) return;
+    clearTimers();
+    const long = state.scenario === "long";
+    const raw = long ? LONG_RAW : RAW;
+    const final = state.sessionMode === "original" ? raw : long ? LONG : SAMPLE;
+    if (state.scenario === "error") {
+      state.virtualClipboard = true;
+      recordGeneratedInput(final);
+      updateRecent(final,raw);
+      showWarning("manualPaste");
+      return;
+    }
+    const fallback = state.scenario === "fallback" && state.sessionMode === "rewrite";
+    const delivered = fallback ? raw : final;
+    // This is a synchronous write to this page's fixed demonstration target.
+    // There is no extra "writing" state or delay before showing the result.
+    $("targetText").textContent = delivered;
+    state.targetText = delivered;
+    state.targetWritten = true;
+    recordGeneratedInput(delivered);
+    updateRecent(delivered,raw);
+    if (fallback) showWarning("fallback");
+    else showTerminal("completed");
+  }
+  function showTerminal(phase) {
+    clearTimers();
+    state.overlayVisible = true;
+    state.lastOutcome = phase;
+    state.terminalStartedAt = performance.now();
+    const scale = state.reduced ? 1 : state.runScale;
+    document.documentElement.style.setProperty("--terminal-scale",scale);
+    setPhase(phase);
+    addTimeline(phase === "completed" ? "输入完成" : "已取消",phase === "completed" ? "done" : "cancelled");
+    announce(phase === "completed" ? "示例文字已写入演示目标。输入完成。" : "演示已取消，没有写入新的文字。");
+    schedule(() => {
+      state.overlayVisible = false;
+      setPhase("idle");
+    },500,state.sessionId,scale);
+  }
+  function showWarning(outcome) {
+    state.lastOutcome = outcome;
+    state.overlayVisible = true;
+    setPhase(outcome === "manualPaste" ? "blocked" : "warning");
+    addTimeline(outcome === "manualPaste" ? "请手动粘贴" : "已输入原声","warning");
+    announce(outcome === "manualPaste" ? "复制反馈演示，未访问真实剪贴板。请手动粘贴。" : "示例原声已写入，改写不可用。");
+    schedule(() => { state.overlayVisible = false; setPhase("idle"); },outcome === "manualPaste" ? 2000 : 500);
+  }
+  function cancelFlow() {
+    if (!isBusy()) return;
+    clearTimers();
+    state.sessionId += 1;
+    state.caption = "";
+    showTerminal("cancelled");
+  }
+  function startAutoFlow() { startRecording(true); }
+  function jumpProcessing() {
+    if (isBusy()) return;
+    beginSession(); setPhase("processing"); addTimeline("正在处理"); announce("正在处理。"); continueProcessing();
+  }
+  function jumpCompleted() {
+    if (isBusy()) return;
+    beginSession();
+    // Skip directly to the current scenario's actual result path.
+    state.phase = "processing";
+    deliverResult();
+  }
+  function setMode(mode) {
+    if (isBusy() || !["rewrite","original"].includes(mode)) return;
+    state.mode = mode; renderControls();
+  }
+  function setScenario(scenario) {
+    if (!scenarios.has(scenario)) throw new Error("unsupported_scenario");
+    invalidateSession();
+    clearTimeout(copyTimer); copyVersion += 1;
+    closeHistory(false);
+    state.scenario = scenario; state.hasResult = scenario !== "empty";
+    resetStatistics(scenario === "empty" ? "empty" : "normal");
+    state.finalText = scenario === "long" ? LONG : SAMPLE;
+    state.rawText = scenario === "long" ? LONG_RAW : RAW;
+    state.resultView = "final"; state.expanded = false; state.copied = false;
+    state.targetText = ""; state.targetWritten = false; state.virtualClipboard = false;
+    state.lastOutcome = null; state.timeline = [];
+    $("targetText").textContent = ""; $("scenarioSelect").value = scenario;
+    $("scenarioHint").textContent = scenario === "error" ? "演示无法直接写入时的详细反馈。"
+      : scenario === "fallback" ? "轻量改写模式下，演示改写不可用后的原声反馈。"
+      : scenario === "long" ? "查看六行收起、展开全文和原声切换。"
+      : "可点击开始录音，再次点击结束。";
+    renderResult(); renderOverlay(null); renderControls(); renderTimeline();
+  }
+  function setView(view) {
+    if (view !== "home") setStatsInfo(false);
+    if (view !== "home" && state.drawerOpen) closeHistory(false);
+    state.view = view;
+    $("homePanel").hidden = view !== "home";
+    $("motionPanel").hidden = view !== "motion";
+    $("navHome").setAttribute("aria-selected",String(view === "home"));
+    $("navMotion").setAttribute("aria-selected",String(view === "motion"));
+    $("navHome").tabIndex = view === "home" ? 0 : -1;
+    $("navMotion").tabIndex = view === "motion" ? 0 : -1;
+    renderOverlay(state.phase); renderControls();
+  }
+  function setTheme(theme) {
+    state.theme = theme; document.documentElement.dataset.theme = theme;
+    $("themeLight").setAttribute("aria-pressed",String(theme === "light"));
+    $("themeDark").setAttribute("aria-pressed",String(theme === "dark"));
+  }
+  function setReduced(reduced) {
+    state.reduced = reduced; document.documentElement.dataset.reduce = String(reduced);
+    $("reduceMotion").checked = reduced;
+    if (isTerminal()) {
+      clearTimers();
+      const scale = reduced ? 1 : state.runScale;
+      const remaining = Math.max(0,500 * scale - (performance.now() - state.terminalStartedAt));
+      document.documentElement.style.setProperty("--terminal-scale",scale);
+      schedule(() => { state.overlayVisible = false; setPhase("idle"); },remaining,state.sessionId,1);
+    }
+    renderTimingNote();
+  }
+  function renderTimingNote() {
+    $("timingNote").textContent = state.reduced
+      ? "减少动态：图标和文字保持静止，完成 / 取消仍显示 500 毫秒。"
+      : state.speed === 3 ? "慢放 ×3 仅用于评审；产品时序仍为收拢 220 毫秒，完成 / 取消共 500 毫秒。"
+      : "正常速度：收拢 220 毫秒；完成 / 取消 500 毫秒，300 毫秒图标落定，367 毫秒开始淡出。";
+  }
+  function openHistory() {
+    setStatsInfo(false);
+    focusBeforeDrawer = document.activeElement;
+    state.drawerOpen = true;
+    $("historyDrawer").hidden = false; $("homeContent").hidden = true;
+    $("sidebarHome").classList.remove("selected"); $("sidebarHome").removeAttribute("aria-current");
+    $("sidebarHistory").classList.add("selected"); $("sidebarHistory").setAttribute("aria-current","page");
+    state.mobileSidebarOpen = false; renderSidebar();
+    $("historyTitle").focus();
+  }
+  function closeHistory(restoreFocus = true) {
+    const wasOpen = state.drawerOpen; state.drawerOpen = false;
+    $("historyDrawer").hidden = true; $("homeContent").hidden = false;
+    $("sidebarHome").classList.add("selected"); $("sidebarHome").setAttribute("aria-current","page");
+    $("sidebarHistory").classList.remove("selected"); $("sidebarHistory").removeAttribute("aria-current");
+    state.mobileSidebarOpen = false; renderSidebar();
+    if (wasOpen && restoreFocus && focusBeforeDrawer) focusBeforeDrawer.focus();
+  }
+  function setStatsInfo(open,restoreFocus = false) {
+    state.statsInfoOpen = open;
+    $("statsInfo").hidden = !open;
+    $("statsInfoButton").setAttribute("aria-expanded",String(open));
+    if (!open && restoreFocus) $("statsInfoButton").focus();
+  }
+  function renderSidebar() {
+    const narrow = window.matchMedia("(max-width:760px)").matches;
+    const visible = narrow ? state.mobileSidebarOpen : !state.sidebarCollapsed;
+    $("appShell").classList.toggle("sidebar-collapsed",state.sidebarCollapsed);
+    $("appShell").classList.toggle("mobile-sidebar-open",state.mobileSidebarOpen);
+    $("appSidebar").inert = !visible;
+    $("toggleSidebar").setAttribute("aria-expanded",String(visible));
+    $("toggleSidebar").setAttribute("aria-label",visible ? "隐藏侧栏" : "显示侧栏");
+  }
+  function switchResult(view) { state.resultView = view;state.expanded = false;renderResult(); }
+  function wireTabs(first,second,handler) {
+    [first,second].forEach((id,index) => $(id).addEventListener("keydown",event => {
+      if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
+      handler(next); $(next ? second : first).focus();
+    }));
+  }
+  $("navHome").addEventListener("click",() => setView("home"));
+  $("navMotion").addEventListener("click",() => setView("motion"));
+  wireTabs("navHome","navMotion",next => setView(next ? "motion" : "home"));
+  $("themeLight").addEventListener("click",() => setTheme("light"));
+  $("themeDark").addEventListener("click",() => setTheme("dark"));
+  $("reduceMotion").addEventListener("change",event => setReduced(event.target.checked));
+  $("playSpeed").addEventListener("change",event => { state.speed = Number(event.target.value); renderTimingNote(); });
+  $("scenarioSelect").addEventListener("change",event => setScenario(event.target.value));
+  $("statsSampleSelect").addEventListener("change",event => setStatisticsSample(event.target.value));
+  $("modeRewrite").addEventListener("click",() => setMode("rewrite"));
+  $("modeOriginal").addEventListener("click",() => setMode("original"));
+  $("labMode").addEventListener("change",event => setMode(event.target.value));
+  $("mainRecordButton").addEventListener("click",() => state.phase === "recording" ? finishRecording() : startRecording());
+  $("autoFlow").addEventListener("click",startAutoFlow);
+  $("cancelFlow").addEventListener("click",cancelFlow);
+  $("jumpProcessing").addEventListener("click",jumpProcessing);
+  $("jumpCompleted").addEventListener("click",jumpCompleted);
+  $("finalTab").addEventListener("click",() => switchResult("final"));
+  $("rawTab").addEventListener("click",() => switchResult("raw"));
+  wireTabs("finalTab","rawTab",next => switchResult(next ? "raw" : "final"));
+  $("expandResult").addEventListener("click",() => { state.expanded = !state.expanded; renderResult(); });
+  $("copyResult").addEventListener("click",() => {
+    if (!state.hasResult) return;
+    clearTimeout(copyTimer); const version = ++copyVersion;
+    state.copied = true; renderResult(); announce("复制反馈演示，未访问真实剪贴板。");
+    copyTimer = setTimeout(() => { if (version !== copyVersion) return; state.copied = false;renderResult(); },1400);
+  });
+  $("statsInfoButton").addEventListener("click",() => setStatsInfo(!state.statsInfoOpen));
+  $("openHistory").addEventListener("click",openHistory);
+  $("closeHistory").addEventListener("click",() => closeHistory());
+  $("sidebarHome").addEventListener("click",() => closeHistory());
+  $("sidebarHistory").addEventListener("click",openHistory);
+  $("toggleSidebar").addEventListener("click",() => {
+    if (window.matchMedia("(max-width:760px)").matches) state.mobileSidebarOpen = !state.mobileSidebarOpen;
+    else state.sidebarCollapsed = !state.sidebarCollapsed;
+    renderSidebar();
+  });
+  window.addEventListener("resize",renderSidebar);
+  document.addEventListener("keydown",event => {
+    if (event.key === "Escape") {
+      if (state.statsInfoOpen) { event.preventDefault(); setStatsInfo(false,true); return; }
+      if (isBusy()) { event.preventDefault(); cancelFlow(); }
+      if (state.drawerOpen) { event.preventDefault(); closeHistory(); }
+    }
+    if (event.metaKey && !event.shiftKey && !event.altKey && (event.code === "Equal" || event.key === "=")) {
+      event.preventDefault();
+      if (state.drawerOpen) return;
+      if (state.phase === "recording") finishRecording();
+      else if (!isBusy()) startRecording();
+    }
+  });
+  Object.defineProperty(window,"previewAPI",{value:Object.freeze({
+    getState:() => JSON.parse(JSON.stringify({
+      view:state.view,theme:state.theme,reducedMotion:state.reduced,reviewSpeed:state.speed,
+      scenario:state.scenario,mode:state.mode,sessionMode:state.sessionMode,phase:state.phase,
+      sessionId:state.sessionId,busy:isBusy(),overlayVisible:state.overlayVisible,
+      hasResult:state.hasResult,resultView:state.resultView,expanded:state.expanded,
+      drawerOpen:state.drawerOpen,statsInfoOpen:state.statsInfoOpen,sidebarCollapsed:state.sidebarCollapsed,targetText:state.targetText,targetWritten:state.targetWritten,
+      virtualClipboard:state.virtualClipboard,lastOutcome:state.lastOutcome,timeline:state.timeline,
+      terminalDurationMs:500,contractionDurationMs:220,
+      statistics:{sample:state.statsSample,todayCharacters:state.todayCharacters,timedCharacters:state.timedCharacters,
+        recordingDurationSeconds:state.recordingDurationSeconds,averageCharactersPerMinute:averageInputSpeed(),
+        countedSessions:countedStatisticsSessions.size}
+    })),
+    setScenario,
+    startAutoFlow
+  }),writable:false,configurable:false});
+  setReduced(state.reduced);
+  setScenario("normal");
+  setView("home");
+})();
+</script>
+</body>
+</html>
