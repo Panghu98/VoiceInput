@@ -1,0 +1,13 @@
+PASS WAVE-1 first real level appears immediately
+PASS WAVE-2 20ms source frames do not advance the history every time
+PASS WAVE-3 a brief peak survives within the display bucket
+PASS WAVE-4 an emitted peak is not reused in the next bucket
+PASS WAVE-5 a new recording has no leftover display delay
+PASS WAVE-6 reset discards the previous recording's pending peak
+PASS WAVE-7 5ms hardware cadence gives first sample plus ten display updates per second
+PASS WAVE-8 10ms hardware cadence gives first sample plus ten display updates per second
+PASS WAVE-9 20ms hardware cadence gives first sample plus ten display updates per second
+PASS WAVE-10 invalid timestamps cannot poison the next recording frame
+PASS WAVE-11 a scheduling gap emits one observed peak without synthesizing extra history
+PASS WAVE-12 display values remain finite and bounded
+12/12 passed; pure display pacing only

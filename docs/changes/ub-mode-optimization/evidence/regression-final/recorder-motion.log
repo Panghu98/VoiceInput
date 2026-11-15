@@ -1,0 +1,32 @@
+PASS MOTION-01 one 500ms budget includes the final fade
+PASS MOTION-02 success starts in the unchanged 22pt working slot
+PASS MOTION-03 success morph is in flight at 100ms without scaling
+PASS MOTION-04 working lines finish their checkmark at 200ms
+PASS MOTION-05 success holds a static completed mark before fading
+PASS MOTION-06 success never introduces a halo or bounce
+PASS MOTION-07 the whole card is half faded at 433.333ms
+PASS MOTION-08 success is completely hidden at 500ms
+PASS MOTION-09 cancel begins immediately at 1.06
+PASS MOTION-10 cancel cross finishes by 100ms
+PASS MOTION-11 cancel contracts to 0.88 at 116.667ms
+PASS MOTION-12 cancel settles at 300ms without halo
+PASS MOTION-13 cancel uses the same 366.667-500ms fade
+PASS MOTION-14 reduced motion success stays static until 500ms
+PASS MOTION-15 reduced motion cancel stays static until 500ms
+PASS MOTION-16 recording shrink runs independently for 220ms
+PASS MOTION-17 300ms no longer hides success or cancellation
+PASS MOTION-18 success morph moves forward without restarting
+PASS MOTION-19 negative scheduler offset cannot rewind the initial pose
+PASS MOTION-20 success frames stay bounded and never reappear after hiding
+PASS MOTION-21 cancel frames stay bounded and never reappear after hiding
+PASS MOTION-22 success freezes the actual working phase at the business event
+PASS MOTION-23 success at zero milliseconds has exactly the preceding three line positions
+PASS MOTION-24 working bars have a 900ms cycle with distinct phases
+PASS MOTION-25 the final three segments form one continuous checkmark
+PASS MOTION-26 every interrupted working phase reaches the same static checkmark at 200ms
+PASS MOTION-27 all morph frames stay inside the fixed 22pt icon slot
+PASS MOTION-28 the first morph step does not jump away from the working bars
+PASS MOTION-29 reduced motion uses static working bars and an immediate complete checkmark
+PASS MOTION-30 a new icon lifetime starts its own phase without retaining old success
+PASS MOTION-31 a completion arriving before an icon is mounted has a bounded starting phase
+31/31 passed; 0.017s. Deterministic timeline only; real animation acceptance is still required.

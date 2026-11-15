@@ -1,0 +1,31 @@
+
+> prototype@0.0.0 test
+> node --test tests/*.test.mjs
+
+✔ 录音胶囊不暴露轻量改写过程状态 (0.631708ms)
+✔ 录音结束后仍保留统一处理和成功状态 (0.090375ms)
+✔ 录音态没有独立退出按钮并使用简洁波形面板 (0.135625ms)
+✔ 录音面板占用面积缩至上一版的四分之一 (0.109875ms)
+✔ 待命监听处理成功和取消共用同一录音面板 (0.128958ms)
+✔ 录音面板不展示模型配置或模型链路 (0.128875ms)
+✔ 设置页提供独立的 ASR 与改写模型配置 (0.16075ms)
+✔ 设置页支持录制快捷键和切换触发方式 (0.085042ms)
+✔ 当前快捷键同步到主页和录音浮层并驱动录音 (0.169ms)
+✔ 输入完成后生成新的历史结果并刷新时间 (0.146833ms)
+✔ normalizes every supported key alias (0.593541ms)
+✔ keeps modifier order for all combinations (0.104792ms)
+✔ ignores a modifier without a primary key (0.045958ms)
+✔ preserves function keys, punctuation and non-Latin keys (0.051708ms)
+✔ matches the saved shortcut and rejects a different key or modifier (0.058416ms)
+✔ serves existing static assets without a fallback (22.2285ms)
+✔ falls back to index.html for an unknown app route (0.476375ms)
+✔ does not turn missing API or write requests into the app shell (0.193916ms)
+✔ emits the files required by Sites packaging (1.584958ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 97.593292

@@ -1,0 +1,63 @@
+[
+  {
+    "name": "waveform-display-cadence-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ASRModelSwitchPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/AccessibilityPermissionRestart.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ApplicationVersion.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CompletionSoundGate.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CompletionTextInputTargetPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertion.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertionPlan.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CrossApplicationTextTargetGate.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/DailyCharacterStatistics.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/DiagnosticLog.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/FunctionKeyEdgeState.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/InputCompletionNavigationPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/InputHistory.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/MicrophoneRecoveryPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/MicrophoneSelection.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelEndpointConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelUsage.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelValidationRequestBuilder.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/PrivateFile.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ProcessingFeedback.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ProductPreferences.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/QASimulatedInputConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/RecordingEscapeCancellation.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/RewriteFeedbackMotion.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/RewritePromptConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SettingsPage.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SetupReadiness.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ShortcutStateMachine.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SpeechPipeline.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SystemFeedback.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SystemStates.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/Waveform.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/scripts/test-waveform-display-cadence.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-waveform-enytit8a/waveform-display-cadence"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 4.239
+  },
+  {
+    "name": "waveform-display-cadence",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-waveform-enytit8a/waveform-display-cadence"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.294
+  }
+]

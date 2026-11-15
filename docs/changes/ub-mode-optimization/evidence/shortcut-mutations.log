@@ -1,0 +1,13 @@
+Wrote /Users/panghu/work/voice-input-ub-mode/prototype/.metrics/mutate/shortcuts.edn
+SURVIVED  src/shortcuts.js:15 ?? -> ||
+KILLED    src/shortcuts.js:16 delete !
+KILLED    src/shortcuts.js:16 || -> &&
+KILLED    src/shortcuts.js:23 === -> !==
+KILLED    src/shortcuts.js:23 1 -> 0
+KILLED    src/shortcuts.js:28 === -> !==
+Function          Namespace  Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------
+normalizeShortcut shortcuts       4         1          0      5  80.0%
+matchesShortcut   shortcuts       1         0          0      1 100.0%
+-----------------------------------------------------------------------
+Total                             5         1          0      6   83.3%

@@ -1,0 +1,189 @@
+[
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/web-settings.jpg",
+    "exists": true,
+    "bytes": 61440,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/web-history.jpg",
+    "exists": true,
+    "bytes": 61772,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/web-cancelled.jpg",
+    "exists": true,
+    "bytes": 55485,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/web-recording.jpg",
+    "exists": true,
+    "bytes": 40261,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/web-processing.jpg",
+    "exists": true,
+    "bytes": 38048,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-settings-system.png",
+    "exists": true,
+    "bytes": 144413,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-statistics.png",
+    "exists": true,
+    "bytes": 184813,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/long-dictionary.png",
+    "exists": true,
+    "bytes": 138160,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-dictionary.png",
+    "exists": true,
+    "bytes": 121064,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/long-history.png",
+    "exists": true,
+    "bytes": 252118,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-history.png",
+    "exists": true,
+    "bytes": 171992,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-settings-about.png",
+    "exists": true,
+    "bytes": 105651,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/full-statistics-content.png",
+    "exists": true,
+    "bytes": 153046,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/long-home.png",
+    "exists": true,
+    "bytes": 265210,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-settings-input.png",
+    "exists": true,
+    "bytes": 152017,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-settings-models.png",
+    "exists": true,
+    "bytes": 167957,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/empty-dictionary.png",
+    "exists": true,
+    "bytes": 133694,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-settings-input.png",
+    "exists": true,
+    "bytes": 149478,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-settings-about.png",
+    "exists": true,
+    "bytes": 104283,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/empty-history.png",
+    "exists": true,
+    "bytes": 116410,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-history.png",
+    "exists": true,
+    "bytes": 175617,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-home.png",
+    "exists": true,
+    "bytes": 210303,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-dictionary.png",
+    "exists": true,
+    "bytes": 122928,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-settings-models.png",
+    "exists": true,
+    "bytes": 171003,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/light-statistics.png",
+    "exists": true,
+    "bytes": 181590,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-home.png",
+    "exists": true,
+    "bytes": 214642,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/full-input-content.png",
+    "exists": true,
+    "bytes": 124359,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/empty-home.png",
+    "exists": true,
+    "bytes": 194816,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/dark-settings-system.png",
+    "exists": true,
+    "bytes": 146719,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/native-rendered/empty-statistics.png",
+    "exists": true,
+    "bytes": 141282,
+    "decode_passed": true
+  },
+  {
+    "path": "docs/changes/ub-mode-optimization/evidence/report-preview.jpg",
+    "exists": true,
+    "bytes": 68594,
+    "decode_passed": true,
+    "scope": "report preview, separate from app/prototype acceptance"
+  }
+]

@@ -1,0 +1,40 @@
+CRAP Report
+===========
+Languages: python, typescript
+
+Function                       Namespace                                    CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------------
+App                            apple-settings.Main                          82   N/A       N/A
+ModelStage                     apple-settings.ModelStage                    37   N/A       N/A
+App                            App                                          35   N/A       N/A
+RecorderCapsule                App                                          15   N/A       N/A
+Modal                          apple-settings.Main                          15   N/A       N/A
+ShortcutDialog                 App                                          12   N/A       N/A
+HistoryPage                    App                                          11   N/A       N/A
+normalizeShortcut              App                                           9   N/A       N/A
+IconReview                     apple-settings.IconReview                     7   N/A       N/A
+Row                            apple-settings.Main                           6   N/A       N/A
+ConfirmDialog                  App                                           5   N/A       N/A
+Badge                          apple-settings.Main                           4   N/A       N/A
+mount                          main                                          4   N/A       N/A
+SectionHeader                  App                                           3   N/A       N/A
+SettingsPage                   App                                           3   N/A       N/A
+highlightedRawText             App                                           3   N/A       N/A
+Group                          apple-settings.Main                           3   N/A       N/A
+IconTile                       apple-settings.Main                           3   N/A       N/A
+DictionaryPage                 App                                           2   N/A       N/A
+HomePage                       App                                           2   N/A       N/A
+InputCompleteIcon              InputCompleteIcon                             2   N/A       N/A
+Toggle                         apple-settings.Main                           2   N/A       N/A
+initial                        apple-settings.Main                           2   N/A       N/A
+method                         mac-app.scripts.check-feedback-input-order    2   N/A       N/A
+method                         mac-app.scripts.check-input-cancellation      2   N/A       N/A
+ModesPage                      App                                           1   N/A       N/A
+StatusPill                     App                                           1   N/A       N/A
+createCompletedHistoryResult   App                                           1   N/A       N/A
+createDemoHistoryResult        App                                           1   N/A       N/A
+createHistoryResult            App                                           1   N/A       N/A
+formatDuration                 App                                           1   N/A       N/A
+matchesShortcut                App                                           1   N/A       N/A
+equal                          apple-settings.Main                           1   N/A       N/A
+Wrote /Users/panghu/work/voice-input-ub-mode/.metrics/crap.edn

@@ -1,0 +1,513 @@
+[
+  {
+    "name": "core",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 2.657
+  },
+  {
+    "name": "app-build",
+    "command": [
+      "swift",
+      "build",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "--product",
+      "VoiceInput"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.509
+  },
+  {
+    "name": "signing-policy",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.077
+  },
+  {
+    "name": "recorder-sink",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-recorder-sink.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 6.394
+  },
+  {
+    "name": "function-key",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-function-key.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.945
+  },
+  {
+    "name": "microphone-routing",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-microphone-routing.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 1.633
+  },
+  {
+    "name": "microphone-settings",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-microphone-settings.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 4.458
+  },
+  {
+    "name": "microphone-devices",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-microphone-devices.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 1.482
+  },
+  {
+    "name": "model-usage-clients",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-model-usage-clients.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 1.488
+  },
+  {
+    "name": "recorder-motion",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-recorder-motion.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 4.564
+  },
+  {
+    "name": "rewrite-motion",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-rewrite-motion.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 5.055
+  },
+  {
+    "name": "concise-settings",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-concise-settings.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "name": "asr-startup-diagnostics",
+    "command": [
+      "bash",
+      "scripts/test-asr-startup-diagnostics.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 5.799
+  },
+  {
+    "name": "doubao-immediate-send",
+    "command": [
+      "bash",
+      "scripts/test-doubao-immediate-send.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 1.075
+  },
+  {
+    "name": "input-cancellation-source-contract",
+    "command": [
+      "python3",
+      "mac-app/scripts/check-input-cancellation.py"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.041
+  },
+  {
+    "name": "feedback-input-order-source-contract",
+    "command": [
+      "python3",
+      "mac-app/scripts/check-feedback-input-order.py"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.037
+  },
+  {
+    "name": "waveform-live-response-source-contract",
+    "command": [
+      "python3",
+      "mac-app/scripts/check-waveform-live-response.py"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.039
+  },
+  {
+    "name": "window-size-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInput/WorkbenchLayout.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInput/MainWindowSizeMigration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/scripts/test-main-window-size.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/window-size"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.772
+  },
+  {
+    "name": "window-size",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/window-size"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.441
+  },
+  {
+    "name": "configuration-clipboard-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInput/ModelConfigurationClipboard.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/scripts/test-configuration-clipboard.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/configuration-clipboard"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.612
+  },
+  {
+    "name": "configuration-clipboard",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/configuration-clipboard"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.289
+  },
+  {
+    "name": "recording-audio-delivery-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInput/RecordingAudioDeliveryGate.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/scripts/test-recording-audio-delivery.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/recording-audio-delivery"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.505
+  },
+  {
+    "name": "recording-audio-delivery",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/recording-audio-delivery"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.345
+  },
+  {
+    "name": "waveform-display-cadence-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ASRModelSwitchPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/AccessibilityPermissionRestart.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ApplicationVersion.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CompletionSoundGate.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CompletionTextInputTargetPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertion.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertionPlan.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/CrossApplicationTextTargetGate.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/DailyCharacterStatistics.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/DiagnosticLog.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/FunctionKeyEdgeState.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/InputCompletionNavigationPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/InputHistory.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/MicrophoneRecoveryPolicy.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/MicrophoneSelection.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelEndpointConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelUsage.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ModelValidationRequestBuilder.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/PrivateFile.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ProcessingFeedback.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ProductPreferences.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/QASimulatedInputConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/RecordingEscapeCancellation.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/RewriteFeedbackMotion.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/RewritePromptConfiguration.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SettingsPage.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SetupReadiness.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/ShortcutStateMachine.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SpeechPipeline.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SystemFeedback.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/SystemStates.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/Waveform.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/scripts/test-waveform-display-cadence.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/waveform-display-cadence"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 4.718
+  },
+  {
+    "name": "waveform-display-cadence",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/waveform-display-cadence"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.346
+  },
+  {
+    "name": "input-cancellation-compile",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "-I",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/Modules",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ASRModelSwitchPolicy.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/AccessibilityPermissionRestart.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ApplicationVersion.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/CompletionSoundGate.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/CompletionTextInputTargetPolicy.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/CrossApplicationTextInsertion.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/CrossApplicationTextInsertionPlan.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/CrossApplicationTextTargetGate.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/DailyCharacterStatistics.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/DiagnosticLog.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/DoubaoRealtimeASRProtocol.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/FunctionKeyEdgeState.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/InputCompletionNavigationPolicy.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/InputHistory.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/LocalModelConfiguration.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/MicrophoneRecoveryPolicy.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/MicrophoneSelection.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ModelConfiguration.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ModelEndpointConfiguration.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ModelUsage.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ModelValidationRequestBuilder.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/PrivateFile.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ProcessingFeedback.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ProductPreferences.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/QASimulatedInputConfiguration.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/RecordingEscapeCancellation.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/RewriteFeedbackMotion.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/RewritePromptConfiguration.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/SettingsPage.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/SetupReadiness.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/ShortcutStateMachine.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/SpeechPipeline.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/SystemFeedback.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/SystemStates.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputCore.build/Waveform.swift.o",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInput/CrossApplicationTextInputClient.swift",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/scripts/test-input-cancellation.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/input-cancellation"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.503
+  },
+  {
+    "name": "input-cancellation",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-regression-b4_y95wa/input-cancellation"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.341
+  },
+  {
+    "name": "web-build",
+    "command": [
+      "npm",
+      "run",
+      "build"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode/prototype",
+    "exit": 0,
+    "seconds": 1.621
+  },
+  {
+    "name": "web-test",
+    "command": [
+      "npm",
+      "run",
+      "test"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode/prototype",
+    "exit": 0,
+    "seconds": 0.296
+  },
+  {
+    "name": "live-models",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-model-usage-clients.sh",
+      "--live",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 4.16
+  },
+  {
+    "name": "integration-tools-build",
+    "command": [
+      "swift",
+      "build",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 3.421
+  },
+  {
+    "name": "live-asr-streaming",
+    "command": [
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputDoubaoASRIntegrationTests",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 7.229
+  },
+  {
+    "name": "live-rewrite",
+    "command": [
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputRewriteIntegrationTests",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json",
+      "--env",
+      "/Users/panghu/work/voice-input/.env.integration.local",
+      "--expected-model",
+      "doubao-seed-2-0-mini-260428"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 1.266
+  },
+  {
+    "name": "live-formatting",
+    "command": [
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputRewriteIntegrationTests",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json",
+      "--env",
+      "/Users/panghu/work/voice-input/.env.integration.local",
+      "--expected-model",
+      "doubao-seed-2-0-mini-260428",
+      "--formatting-cases"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 2.618
+  },
+  {
+    "name": "live-custom-prompt",
+    "command": [
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputRewriteIntegrationTests",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json",
+      "--env",
+      "/Users/panghu/work/voice-input/.env.integration.local",
+      "--expected-model",
+      "doubao-seed-2-0-mini-260428",
+      "--settings-prompt-case"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.882
+  },
+  {
+    "name": "live-configuration-transfer",
+    "command": [
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/release/VoiceInputRewriteIntegrationTests",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json",
+      "--env",
+      "/Users/panghu/work/voice-input/.env.integration.local",
+      "--expected-model",
+      "doubao-seed-2-0-mini-260428",
+      "--settings-config-transfer-case"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 1.213
+  }
+]

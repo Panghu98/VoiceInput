@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "case": "WEB-UI-01",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-02",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-03",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-04",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-05",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-06",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-07",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-08",
+      "passed": true,
+      "evidence": "web-cancelled.jpg; 已取消 and 没有写入内容 observed immediately after Escape"
+    },
+    {
+      "case": "WEB-UI-09",
+      "passed": true
+    },
+    {
+      "case": "WEB-UI-10",
+      "passed": true
+    }
+  ],
+  "seconds": 96.523,
+  "background": true,
+  "synthetic": true,
+  "nativeAppAcceptance": false
+}

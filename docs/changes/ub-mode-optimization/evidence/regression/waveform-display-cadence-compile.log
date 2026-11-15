@@ -1,0 +1,7 @@
+/Users/panghu/work/voice-input-ub-mode/mac-app/Sources/VoiceInputCore/Waveform.swift:6:22: error: cannot find type 'WaveformSensitivity' in scope
+ 4 |     public static func normalize(
+ 5 |         rms: Float,
+ 6 |         sensitivity: WaveformSensitivity = .low
+   |                      `- error: cannot find type 'WaveformSensitivity' in scope
+ 7 |     ) -> Double {
+ 8 |         guard rms.isFinite, rms > 0 else { return 0.03 }

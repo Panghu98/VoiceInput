@@ -1,0 +1,62 @@
+Building for debugging...
+[0/28] Write sources
+[2/28] /Users/panghu/work/voice-input-ub-mode/mac-app/.build/arm64-apple-macosx/debug/VoiceInputPackageTests.derived/runner.swift
+[3/28] Write sources
+[8/28] Write VoiceInput-entitlement.plist
+[8/28] Write VoiceInputDoubaoASRIntegrationTests-entitlement.plist
+[8/28] Write VoiceInputRewriteIntegrationTests-entitlement.plist
+[11/28] Write VoiceInputCoreTests-entitlement.plist
+[12/28] Write swift-version--1AB21518FC5DEDBE.txt
+[13/61] Compiling VoiceInputAudioRing VoiceInputAudioRing.c
+[15/61] Compiling VoiceInputCore InputCompletionNavigationPolicy.swift
+[16/61] Compiling VoiceInputCore InputHistory.swift
+[17/61] Compiling VoiceInputCore MicrophoneSelection.swift
+[18/61] Compiling VoiceInputCore ModelConfiguration.swift
+[19/63] Compiling VoiceInputCore SetupReadiness.swift
+[20/63] Compiling VoiceInputCore ShortcutStateMachine.swift
+[21/63] Compiling VoiceInputCore SpeechPipeline.swift
+[22/63] Compiling VoiceInputCore SystemFeedback.swift
+[23/63] Compiling VoiceInputCore RewritePromptConfiguration.swift
+[24/63] Compiling VoiceInputCore SettingsPage.swift
+[25/63] Compiling VoiceInputCore RecordingEscapeCancellation.swift
+[26/63] Compiling VoiceInputCore RewriteFeedbackMotion.swift
+[27/63] Emitting module VoiceInputCore
+[28/63] Compiling VoiceInputCore LocalModelConfiguration.swift
+[29/63] Compiling VoiceInputCore MicrophoneRecoveryPolicy.swift
+[30/63] Compiling VoiceInputCore ModelValidationRequestBuilder.swift
+[31/63] Compiling VoiceInputCore ProcessingFeedback.swift
+[32/63] Compiling VoiceInputCore ProductPreferences.swift
+[33/63] Compiling VoiceInputCore QASimulatedInputConfiguration.swift
+[34/63] Compiling VoiceInputCore DiagnosticLog.swift
+[35/63] Compiling VoiceInputCore DoubaoRealtimeASRProtocol.swift
+[36/63] Compiling VoiceInputCore FunctionKeyEdgeState.swift
+[37/63] Compiling VoiceInputCore ModelEndpointConfiguration.swift
+[38/63] Compiling VoiceInputCore ModelUsage.swift
+[39/63] Compiling VoiceInputCore ASRModelSwitchPolicy.swift
+[40/63] Compiling VoiceInputCore AccessibilityPermissionRestart.swift
+[41/63] Compiling VoiceInputCore ApplicationVersion.swift
+[42/63] Compiling VoiceInputCore CompletionSoundGate.swift
+[43/63] Compiling VoiceInputCore CompletionTextInputTargetPolicy.swift
+[44/63] Compiling VoiceInputCore CrossApplicationTextInsertion.swift
+[45/63] Compiling VoiceInputCore CrossApplicationTextInsertionPlan.swift
+[46/63] Compiling VoiceInputCore CrossApplicationTextTargetGate.swift
+[47/63] Compiling VoiceInputCore DailyCharacterStatistics.swift
+[48/63] Compiling VoiceInputCore SystemStates.swift
+[49/63] Compiling VoiceInputCore Waveform.swift
+error: emit-module command failed with exit code 1 (use -v to see invocation)
+[50/121] Emitting module VoiceInputStorageTests
+/Users/panghu/work/voice-input-ub-mode/mac-app/Tests/VoiceInputStorageTests/StorageTests.swift:2:8: error: no such module 'Testing'
+ 1 | import Foundation
+ 2 | import Testing
+   |        `- error: no such module 'Testing'
+ 3 | import VoiceInputCore
+ 4 |
+[51/121] Compiling VoiceInputStorageTests StorageTests.swift
+/Users/panghu/work/voice-input-ub-mode/mac-app/Tests/VoiceInputStorageTests/StorageTests.swift:2:8: error: no such module 'Testing'
+ 1 | import Foundation
+ 2 | import Testing
+   |        `- error: no such module 'Testing'
+ 3 | import VoiceInputCore
+ 4 |
+[52/121] Emitting module VoiceInputRewriteIntegrationTests
+error: fatalError

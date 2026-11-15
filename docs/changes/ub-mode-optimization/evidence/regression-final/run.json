@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python3",
+    "scripts/run-regression.py",
+    "--output",
+    "/Users/panghu/work/voice-input-ub-mode/docs/changes/ub-mode-optimization/evidence/regression-final",
+    "--live-config",
+    "/Users/panghu/Library/Application Support/VoiceInput/model-config.json",
+    "--live-env",
+    "/Users/panghu/work/voice-input/.env.integration.local"
+  ],
+  "exit": 0,
+  "seconds": 67.929,
+  "production_files_unchanged": false
+}

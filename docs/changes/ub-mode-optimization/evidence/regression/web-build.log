@@ -1,0 +1,18 @@
+
+> prototype@0.0.0 build
+> vite build && node scripts/prepare-sites-build.mjs
+
+vite v6.4.2 building for production...
+transforming...
+✓ 4575 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/index.html                    0.32 kB │ gzip:  0.23 kB
+dist/client/assets/styles-D_IcOsZn.css   20.98 kB │ gzip:  5.29 kB
+dist/client/assets/Main-D0RycCme.css     23.78 kB │ gzip:  5.68 kB
+dist/client/assets/X.es-BoHi9DT7.js      33.89 kB │ gzip:  8.40 kB
+dist/client/assets/App-CmzMrGyZ.js       47.91 kB │ gzip: 13.13 kB
+dist/client/assets/Main-nILi81cw.js      58.61 kB │ gzip: 17.74 kB
+dist/client/assets/index-BWfFCVgJ.js    196.38 kB │ gzip: 61.69 kB
+✓ built in 1.10s
+Prepared Sites build: dist/server/index.js and dist/.openai/hosting.json

@@ -1,0 +1,12 @@
+Archive:  /Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput-0.1.81-81-macOS.zip
+    testing: VoiceInput.app/          OK
+    testing: VoiceInput.app/Contents/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/CodeResources   OK
+    testing: VoiceInput.app/Contents/MacOS/   OK
+    testing: VoiceInput.app/Contents/MacOS/VoiceInput   OK
+    testing: VoiceInput.app/Contents/Resources/   OK
+    testing: VoiceInput.app/Contents/Resources/Completion.wav   OK
+    testing: VoiceInput.app/Contents/Resources/VoiceInput.icns   OK
+    testing: VoiceInput.app/Contents/Info.plist   OK
+No errors detected in compressed data of /Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput-0.1.81-81-macOS.zip.

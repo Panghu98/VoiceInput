@@ -1,0 +1,13 @@
+[
+  {
+    "name": "register-installed",
+    "command": [
+      "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+      "-f",
+      "/Applications/VoiceInput.app"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.021
+  }
+]
