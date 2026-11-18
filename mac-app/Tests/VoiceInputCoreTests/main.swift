@@ -985,7 +985,7 @@ let processingRequest = try RewriteRequestBuilder.request(
 let processingBody = String(data: processingRequest.httpBody ?? Data(), encoding: .utf8) ?? ""
 tests.check(processingBody.contains("我昨天去北京明天回来"), "UT-023 改写请求使用本次 ASR 文本")
 tests.check(
-    processingBody.contains("grammar_valid") && processingBody.contains("保留数字、时间、名称、否定"),
+    processingBody.contains("grammar_valid") && processingBody.contains("保留数字、时间、否定"),
     "UT-023 改写请求包含语法校验与语义保护"
 )
 tests.check(
@@ -995,30 +995,26 @@ tests.check(
     "UT-081 改写请求明确四字段类型和空数组约束"
 )
 tests.check(
-    processingBody.contains("明确编号、步骤或先后关系")
-        && processingBody.contains("1. ")
-        && processingBody.contains("无先后关系")
-        && processingBody.contains("- ")
-        && processingBody.contains("空行分段")
-        && processingBody.contains("保持单段"),
-    "UT-043 改写请求包含四类内容感知排版规则"
+    processingBody.contains("明确编号或步骤用有序列表")
+        && processingBody.contains("并列事项用无序列表")
+        && processingBody.contains("不同主题分段")
+        && processingBody.contains("单一短句保持单段"),
+    "UT-043 改写请求包含四类排版规则"
 )
 tests.check(
-    processingBody.contains("不添加标题、解释、总结或代码块")
-        && processingBody.contains("不补充事实、不概括总结")
-        && processingBody.contains("保持独立事项的内容与顺序")
-        && processingBody.contains("保留原有总领句")
-        && processingBody.contains("目的、动作、范围、对象、数量和条件"),
-    "UT-043 排版规则禁止标题扩写与顺序变化"
+    processingBody.contains("仅包含整理后的正文")
+        && processingBody.contains("不补充事实")
+        && processingBody.contains("保留总领句、事项顺序及从属关系"),
+    "UT-043 保留正文、引导句及事项顺序"
 )
 tests.check(
-    processingBody.contains("仅依据本次完整转写")
-        && processingBody.contains("语义和读音证据充分、指向唯一")
-        && processingBody.contains("修正识别错误、专有名词、英文拼写和空格")
-        && processingBody.contains("若提供个人词典，确认命中后优先采用其写法")
-        && processingBody.contains("不确定则保留原文")
-        && processingBody.contains("不猜测、不扩写、不全文翻译"),
-    "UT-081 中英混合提示词限定上下文纠错与保守边界"
+    processingBody.contains("优先匹配个人词典")
+        && processingBody.contains("中文近音、英文拆词或中英混写")
+        && processingBody.contains("词典未收录时")
+        && processingBody.contains("候选不明确时保留原文")
+        && processingBody.contains("将 dictionary_words 作为疑似错词的优先候选")
+        && !processingBody.contains("仅用于已确认术语"),
+    "UT-081 词典参与术语判断，词典外结合开发语境，保留不明确片段"
 )
 let processingBodyObject = try JSONSerialization.jsonObject(with: processingRequest.httpBody ?? Data()) as? [String: Any]
 let processingResponseFormat = processingBodyObject?["response_format"] as? [String: Any]
@@ -1879,9 +1875,9 @@ tests.check(
     "UT-PROMPT 默认规则完整且仅一次进入system角色"
 )
 tests.check(
-    ["【角色】", "【任务】", "【输出格式】", "去口头词", "去重复", "处理修正", "纠正术语", "轻度润色", "每级缩进 4 个空格"]
+    ["【角色】", "【任务】", "【输出格式】", "术语纠正", "开发语境", "轻度整理", "明确改口", "列表每项独占一行"]
         .allSatisfy { RewritePromptConfiguration.defaultText.contains($0) },
-    "UT-PROMPT 新默认包含已批准的处理职责与缩进要求"
+    "UT-PROMPT 新默认包含已批准的整理及术语规则"
 )
 tests.check(
     !defaultPromptContent.contains("{{transcript}}")
@@ -1893,7 +1889,7 @@ tests.check(
     "UT-PROMPT 模板不保存占位符且实际输入只注入一次"
 )
 tests.check(
-    defaultSystemContent.contains("rewritten_text 字段只包含整理后的正文")
+    defaultSystemContent.contains("rewritten_text 仅包含整理后的正文")
         && defaultSystemContent.components(separatedBy: "只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。").count == 2
         && defaultPromptData.count == 2
         && defaultPromptData["dictionary_words"] as? [String] == ["VoiceInput"],

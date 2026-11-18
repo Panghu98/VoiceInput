@@ -217,6 +217,7 @@ private func executeProbe(
     configuration: LocalModelConfiguration.RewriteStage,
     input: String,
     protectedTokens: [String],
+    dictionaryWords: [String] = [],
     systemPrompt: String? = nil
 ) async throws -> ProbeResponse {
     guard let model = RewriteModel(rawValue: configuration.model) else {
@@ -229,7 +230,7 @@ private func executeProbe(
         rawText: input,
         writingMode: .rewrite,
         grammarValidationEnabled: true,
-        dictionaryWords: [],
+        dictionaryWords: dictionaryWords,
         systemPrompt: systemPrompt
     )
     guard let requestBody = request.httpBody,
@@ -350,6 +351,8 @@ private func runMixedLanguageProbe(
     let expectedTerms = try tokens(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_EXPECTED_TERMS")
     let forbiddenTerms = try tokens(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_FORBIDDEN_TERMS")
     let protectedTokens = try tokens(from: environment, key: "VOICEINPUT_MIXED_LANGUAGE_PROTECTED_TOKENS")
+    let dictionary = (environment["VOICEINPUT_MIXED_LANGUAGE_DICTIONARY"] ?? "")
+        .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     print(
         "API-019 输入：model=\(configuration.model) chars=\(input.count) expected=\(expectedTerms.count) forbidden=\(forbiddenTerms.count) protected=\(protectedTokens.count)"
     )
@@ -357,14 +360,23 @@ private func runMixedLanguageProbe(
     let response = try await executeProbe(
         configuration: configuration,
         input: input,
-        protectedTokens: protectedTokens
+        protectedTokens: [],
+        dictionaryWords: dictionary
     )
-    guard expectedTerms.allSatisfy({ containsIgnoringCase($0, in: response.rewrittenText) }) else {
+    let matches = expectedTerms.map { term in
+        dictionary.contains(term) ? response.rewrittenText.contains(term) : containsIgnoringCase(term, in: response.rewrittenText)
+    }
+    let retained = forbiddenTerms.map { containsIgnoringCase($0, in: response.rewrittenText) }
+    let protected = preservesOrder(protectedTokens, in: response.rewrittenText)
+    print("API-019 retained=\(retained) protected=\(protected)")
+    print("API-019 HTTP=\(response.httpStatus) matches=\(matches) request_ms=\(response.durationMilliseconds)")
+    guard matches.allSatisfy({ $0 }) else {
         throw IntegrationProbeError.expectedTermMissing
     }
-    guard forbiddenTerms.allSatisfy({ !containsIgnoringCase($0, in: response.rewrittenText) }) else {
+    guard !retained.contains(true) else {
         throw IntegrationProbeError.forbiddenTermPresent
     }
+    guard protected else { throw IntegrationProbeError.protectedTokenOrder }
     print("✓ API-019 HTTP \(response.httpStatus)；模型关闭思考字段与四字段生产解析通过")
     print("✓ API-019 预期英文术语 \(expectedTerms.count)/\(expectedTerms.count) 命中；错误形式 0/\(forbiddenTerms.count) 残留")
     print("✓ API-019 保护项 \(protectedTokens.count)/\(protectedTokens.count) 保留且顺序不变")

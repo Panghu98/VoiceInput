@@ -407,7 +407,7 @@ public enum RewriteRequestBuilder {
             systemContent = """
             \(instructions)
 
-            处理 user 数据中的 raw_text；dictionary_words 仅用于已确认术语的标准写法。
+            处理 user 数据中的 raw_text。将 dictionary_words 作为疑似错词的优先候选，读音或拼写和实际用途均吻合时采用词条原样。中文译义不算读音命中：词典有 Terminal，“打开终端”仍写“打开终端”。缺少软件用途线索时不强配近音：词典有 Swift，“斯威夫特明天来访”仍写“斯威夫特明天来访”。
             语法校验：\(rewriteGrammarRule)
             只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
             rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
