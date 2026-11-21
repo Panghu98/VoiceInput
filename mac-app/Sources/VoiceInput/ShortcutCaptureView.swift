@@ -75,8 +75,10 @@ final class ShortcutCaptureNSView: NSView {
         if flags.contains(.shift) { modifiers.insert(.shift) }
         if flags.contains(.command) { modifiers.insert(.command) }
 
-        guard let keyName = keyName(for: event), !keyName.isEmpty else { return }
-        guard !modifiers.isEmpty || functionKeyCodes.contains(event.keyCode) else { return }
+        let functionIndex = Self.functionKeyCodes.firstIndex(of: event.keyCode)
+        guard !modifiers.isEmpty || functionIndex != nil else { return }
+        let name = functionIndex.map { "F\($0 + 1)" } ?? keyName(for: event)
+        guard let keyName = name, !keyName.isEmpty else { return }
         var components: [String] = []
         if modifiers.contains(.control) { components.append("Control") }
         if modifiers.contains(.option) { components.append("Option") }
@@ -110,26 +112,13 @@ final class ShortcutCaptureNSView: NSView {
         case 124: return "→"
         case 125: return "↓"
         case 126: return "↑"
-        case 122: return "F1"
-        case 120: return "F2"
-        case 99: return "F3"
-        case 118: return "F4"
-        case 96: return "F5"
-        case 97: return "F6"
-        case 98: return "F7"
-        case 100: return "F8"
-        case 101: return "F9"
-        case 109: return "F10"
-        case 103: return "F11"
-        case 111: return "F12"
         default:
             return event.charactersIgnoringModifiers?.uppercased()
         }
     }
 
-    private var functionKeyCodes: Set<UInt16> {
-        [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
-    }
+    // macOS virtual key codes in function-row order, F1 through F13.
+    private static let functionKeyCodes: [UInt16] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105]
 }
 
 struct ShortcutCaptureSheet: View {
@@ -186,7 +175,7 @@ struct ShortcutCaptureSheet: View {
                     ? "当前快捷键 \(model.shortcutConfiguration.displayName)"
                     : "新快捷键 \(captured?.displayName ?? "")，已选择"
             )
-            .accessibilityHint("按下组合键、F1 到 F12，或单独按 Fn")
+            .accessibilityHint("按下组合键、F1 到 F13，或单独按 Fn")
 
             if !model.shortcutError.isEmpty {
                 HStack(alignment: .firstTextBaseline) {
