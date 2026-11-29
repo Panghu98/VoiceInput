@@ -46,6 +46,13 @@ enum RecorderUIState: Equatable {
     case blocked
 }
 
+enum AccessibilityRestartAlert: String, Identifiable {
+    case restartRequired
+    case restartFailed
+
+    var id: String { rawValue }
+}
+
 final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published var selectedPage: AppPage? = .home
     @Published var draftASR: ASRModel
@@ -81,6 +88,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     @Published var shortcutError = ""
     @Published private(set) var isShortcutAccessibilityPermissionRequired = false
     @Published private(set) var isAccessibilityAuthorized: Bool
+    @Published private(set) var accessibilityRestartState: AccessibilityPermissionRestartState
+    @Published var accessibilityRestartAlert: AccessibilityRestartAlert?
     @Published var historyUsingRaw = false
     @Published var isOriginalExpanded = true
     @Published var isUndoConfirmationPresented = false
@@ -100,6 +109,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private let shortcutStore: ShortcutConfigurationStore
     private let microphoneClient: MicrophonePermissionClient
     private let launchClient: LaunchAtLoginClient
+    private let relaunchClient: ApplicationRelaunchClient
     private let recorder: AudioRecorder
     private let hotKey: GlobalHotKeyController
     private let recordingEscapeMonitor: RecordingEscapeMonitor
@@ -122,6 +132,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var displayedStatisticsDayKey = DailyCharacterDay.key(for: Date())
     private var hasPreparedForTermination = false
     private var hasRequestedApplicationTermination = false
+    private var accessibilityRestartEscapeMonitor: Any?
+    private var accessibilityRestartCoordinator: AccessibilityPermissionRestartCoordinator
     private var isQASimulatedRecording = false
     private let isWaveformPreviewMode = ProcessInfo.processInfo.arguments.contains("--waveform-preview")
     private let isQACompletionMode = ProcessInfo.processInfo.arguments.contains("--qa-complete-input")
@@ -146,6 +158,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         shortcutStore: ShortcutConfigurationStore = ShortcutConfigurationStore.forCurrentProcess(),
         microphoneClient: MicrophonePermissionClient = MicrophonePermissionClient(),
         launchClient: LaunchAtLoginClient = LaunchAtLoginClient(),
+        relaunchClient: ApplicationRelaunchClient = ApplicationRelaunchClient(),
         recorder: AudioRecorder = AudioRecorder(),
         hotKey: GlobalHotKeyController = GlobalHotKeyController(),
         recordingEscapeMonitor: RecordingEscapeMonitor = RecordingEscapeMonitor(),
@@ -160,6 +173,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         self.shortcutStore = shortcutStore
         self.microphoneClient = microphoneClient
         self.launchClient = launchClient
+        self.relaunchClient = relaunchClient
         self.recorder = recorder
         self.hotKey = hotKey
         self.recordingEscapeMonitor = recordingEscapeMonitor
@@ -232,7 +246,12 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         microphoneState = microphoneClient.currentState()
         launchAtLoginState = launchClient.currentState()
-        isAccessibilityAuthorized = textInputClient.isAccessibilityAuthorized
+        let initialAccessibilityAuthorization = textInputClient.isAccessibilityAuthorized
+        isAccessibilityAuthorized = initialAccessibilityAuthorization
+        accessibilityRestartCoordinator = AccessibilityPermissionRestartCoordinator(
+            isAuthorized: initialAccessibilityAuthorization
+        )
+        accessibilityRestartState = accessibilityRestartCoordinator.state
         let loadedShortcutConfiguration = shortcutStore.loadConfiguration()
         shortcutConfiguration = loadedShortcutConfiguration
         let storedShortcutMode = shortcutStore.loadMode()
@@ -262,6 +281,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
         recordingEscapeMonitor.onEscape = { [weak self] in
             DispatchQueue.main.async { self?.handleEscape() }
+        }
+        accessibilityRestartEscapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, self?.accessibilityRestartAlert != nil else { return event }
+            self?.deferAccessibilityRestart()
+            return nil
         }
         do {
             try hotKey.register(shortcutConfiguration)
@@ -332,6 +356,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         capturedTextInputTarget = nil
         recordingEscapeMonitor.onEscape = nil
         recordingEscapeMonitor.stop()
+        if let accessibilityRestartEscapeMonitor {
+            NSEvent.removeMonitor(accessibilityRestartEscapeMonitor)
+            self.accessibilityRestartEscapeMonitor = nil
+        }
         hotKey.onEvent = nil
         hotKey.unregister()
         _ = shortcutMachine.cancel()
@@ -520,6 +548,32 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         invalidateValidation(stage)
     }
 
+    func selectASRModel(_ model: ASRModel) {
+        let current = ASRModelConnectionConfiguration(
+            model: draftASR,
+            baseURL: draftEndpoints.asrBaseURL,
+            apiKey: pendingASRAPIKey
+        )
+        let switched = ASRModelSwitchPolicy.switching(from: current, to: model)
+        draftASR = switched.model
+        draftEndpoints.asrBaseURL = switched.baseURL
+        pendingASRAPIKey = switched.apiKey
+        modelConfigurationDidChange(.asr)
+    }
+
+    func selectRewriteModel(_ model: RewriteModel) {
+        let saved = RewriteModelConnectionConfiguration(
+            model: savedConfiguration.rewrite,
+            baseURL: savedEndpoints.rewriteBaseURL,
+            apiKey: savedRewriteAPIKey
+        )
+        let selected = RewriteModelSwitchPolicy.configuration(selecting: model, saved: saved)
+        draftRewrite = selected.model
+        draftEndpoints.rewriteBaseURL = selected.baseURL
+        pendingRewriteAPIKey = selected.apiKey
+        modelConfigurationDidChange(.rewrite)
+    }
+
     func validationState(for stage: ModelStage) -> ModelConnectionValidationState {
         modelValidationStates[stage] ?? .idle
     }
@@ -533,13 +587,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             if stage == .asr {
                 _ = try ModelValidationRequestBuilder.asrRequest(
                     baseURL: baseURL,
-                    modelID: modelID,
+                    model: draftASR,
                     apiKey: apiKey
                 )
             } else {
                 _ = try ModelValidationRequestBuilder.rewriteRequest(
                     baseURL: baseURL,
-                    modelID: modelID,
+                    model: draftRewrite,
                     apiKey: apiKey
                 )
             }
@@ -1001,20 +1055,104 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     func requestShortcutAccessibilityPermission() {
         let authorized = textInputClient.requestAccessibilityPermission()
-        isAccessibilityAuthorized = textInputClient.isAccessibilityAuthorized
         if authorized {
-            isShortcutAccessibilityPermissionRequired = false
-            do {
-                try hotKey.register(shortcutConfiguration)
-                shortcutError = ""
-                showFeedback("辅助功能权限已开启")
-            } catch {
-                shortcutError = error.localizedDescription
-            }
+            refreshAccessibilityStateAndShortcut()
         } else {
+            isAccessibilityAuthorized = textInputClient.isAccessibilityAuthorized
             isShortcutAccessibilityPermissionRequired = true
             shortcutError = "请在系统设置的“隐私与安全性 → 辅助功能”中允许声流，然后返回重新检查"
             textInputClient.openAccessibilitySettings()
+        }
+    }
+
+    var accessibilityPermissionDetail: String {
+        guard isAccessibilityAuthorized else { return "需要辅助功能权限" }
+        return switch accessibilityRestartState {
+        case .notRequired: "可监听 Fn 并写入其他应用"
+        case .promptRequired, .pending: "已授权，等待重启"
+        case .restarting: "已授权，正在重启"
+        case .failed: "已授权，重启失败"
+        }
+    }
+
+    var accessibilityPermissionActionTitle: String {
+        guard isAccessibilityAuthorized else { return "授权辅助功能" }
+        return switch accessibilityRestartState {
+        case .notRequired: "重新检查"
+        case .promptRequired, .pending: "立即重启"
+        case .restarting: "正在重启"
+        case .failed: "重试重启"
+        }
+    }
+
+    var isAccessibilityPermissionActionDisabled: Bool {
+        accessibilityRestartState == .restarting
+    }
+
+    var shouldShowShortcutRestartNotice: Bool {
+        accessibilityRestartCoordinator.shouldShowShortcutRestartNotice(
+            isStandaloneFunctionKey: shortcutConfiguration.isStandaloneFunctionKey
+        )
+    }
+
+    var shortcutRestartNoticeMessage: String {
+        accessibilityRestartState == .failed
+            ? "未能重新打开声流，请重试；当前应用仍在运行。"
+            : "辅助功能权限已开启；重启声流后 Fn 全局快捷键生效。"
+    }
+
+    var shortcutRestartActionTitle: String {
+        switch accessibilityRestartState {
+        case .failed: "重试重启"
+        case .restarting: "正在重启"
+        case .notRequired, .promptRequired, .pending: "立即重启"
+        }
+    }
+
+    func performAccessibilityPermissionAction() {
+        guard isAccessibilityAuthorized else {
+            requestShortcutAccessibilityPermission()
+            return
+        }
+        if accessibilityRestartState.requiresRestart {
+            restartApplication()
+        } else {
+            refreshSystemStates()
+        }
+    }
+
+    func deferAccessibilityRestart() {
+        accessibilityRestartCoordinator.deferRestart()
+        synchronizeAccessibilityRestartState()
+        accessibilityRestartAlert = nil
+    }
+
+    func restartApplication() {
+        guard accessibilityRestartCoordinator.beginRestart() == .launchApplication else { return }
+        synchronizeAccessibilityRestartState()
+        accessibilityRestartAlert = nil
+        diagnosticLog.write(.info, component: "app", event: "relaunch.requested")
+        relaunchClient.relaunchCurrentApplication { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                let action = self.accessibilityRestartCoordinator.completeRestart(succeeded: true)
+                self.synchronizeAccessibilityRestartState()
+                self.diagnosticLog.write(.info, component: "app", event: "relaunch.started")
+                if action == .terminateCurrentApplication {
+                    self.quitApplication()
+                }
+            case .failure(let error):
+                _ = self.accessibilityRestartCoordinator.completeRestart(succeeded: false)
+                self.synchronizeAccessibilityRestartState()
+                self.accessibilityRestartAlert = .restartFailed
+                self.diagnosticLog.write(
+                    .error,
+                    component: "app",
+                    event: "relaunch.failed",
+                    metadata: ["error_category": Self.errorCategory(error)]
+                )
+            }
         }
     }
 
@@ -1333,10 +1471,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
 
     private func refreshAccessibilityStateAndShortcut() {
         let authorized = textInputClient.isAccessibilityAuthorized
+        let restartAction = accessibilityRestartCoordinator.updateAuthorization(authorized)
         isAccessibilityAuthorized = authorized
+        synchronizeAccessibilityRestartState()
+        if restartAction == .presentAlert {
+            accessibilityRestartAlert = .restartRequired
+        }
         guard shortcutConfiguration.isStandaloneFunctionKey else { return }
 
         if authorized {
+            guard !accessibilityRestartState.requiresRestart else {
+                hotKey.unregister()
+                isShortcutAccessibilityPermissionRequired = false
+                shortcutError = ""
+                return
+            }
             guard isShortcutAccessibilityPermissionRequired else { return }
             do {
                 try hotKey.register(shortcutConfiguration)
@@ -1351,6 +1500,10 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             isShortcutAccessibilityPermissionRequired = true
             shortcutError = GlobalHotKeyError.accessibilityPermissionRequired.localizedDescription
         }
+    }
+
+    private func synchronizeAccessibilityRestartState() {
+        accessibilityRestartState = accessibilityRestartCoordinator.state
     }
 
     private func targetDecisionLogValue(_ decision: CompletionTextInputTargetDecision) -> String {

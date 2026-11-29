@@ -11,7 +11,10 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     private var session: URLSession?
     private var task: URLSessionWebSocketTask?
     private var pendingMessages: [URLSessionWebSocketTask.Message] = []
-    private var sendGate = QwenRealtimeASRSendGate()
+    private var protocolKind: ASRProtocolKind = .qwenRealtime
+    private var qwenSendGate = QwenRealtimeASRSendGate()
+    private var doubaoSendGate = DoubaoRealtimeASRSendGate()
+    private var isDoubaoSessionReady = false
     private var isSending = false
     private var finalTranscript = ""
     private var partialTranscript = ""
@@ -31,7 +34,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
     func start(configuration: ASRModelConnectionConfiguration) throws {
         let request = try ModelValidationRequestBuilder.asrRequest(
             baseURL: configuration.baseURL,
-            modelID: configuration.model.rawValue,
+            model: configuration.model,
             apiKey: configuration.apiKey
         )
         let sessionConfiguration = URLSessionConfiguration.ephemeral
@@ -44,7 +47,10 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             task = webSocketTask
             isClosed = false
             terminalError = nil
-            sendGate = QwenRealtimeASRSendGate()
+            protocolKind = configuration.model.protocolKind
+            qwenSendGate = QwenRealtimeASRSendGate()
+            doubaoSendGate = DoubaoRealtimeASRSendGate()
+            isDoubaoSessionReady = false
             finalTranscript = ""
             partialTranscript = ""
             pendingMessages.removeAll()
@@ -65,7 +71,9 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         )
         webSocketTask.resume()
         listen()
-        enqueue(text: try QwenRealtimeASRMessageBuilder.sessionUpdate())
+        if configuration.model.protocolKind == .qwenRealtime {
+            enqueue(text: try QwenRealtimeASRMessageBuilder.sessionUpdate())
+        }
     }
 
     func append(_ pcmData: Data) {
@@ -74,7 +82,12 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             guard let self, !self.isClosed else { return }
             self.audioChunkCount += 1
             self.audioByteCount += pcmData.count
-            self.enqueueActionsLocked(self.sendGate.append(pcmData))
+            switch self.protocolKind {
+            case .qwenRealtime:
+                self.enqueueQwenActionsLocked(self.qwenSendGate.append(pcmData))
+            case .doubaoBigModel:
+                self.enqueueDoubaoActionsLocked(self.doubaoSendGate.append(pcmData))
+            }
         }
     }
 
@@ -91,7 +104,12 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
                         return
                     }
                     self.finishContinuation = continuation
-                    self.enqueueActionsLocked(self.sendGate.requestFinish())
+                    switch self.protocolKind {
+                    case .qwenRealtime:
+                        self.enqueueQwenActionsLocked(self.qwenSendGate.requestFinish())
+                    case .doubaoBigModel:
+                        self.enqueueDoubaoActionsLocked(self.doubaoSendGate.requestFinish())
+                    }
                     let timeout = DispatchWorkItem { [weak self] in
                         self?.finishLocked(.failure(SpeechPipelineError.timedOut))
                     }
@@ -135,54 +153,91 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         case .string(let value): data = Data(value.utf8)
         @unknown default: return
         }
-        do {
-            let event = try ASRServerEventParser.parse(data)
-            stateQueue.async { [weak self] in
-                guard let self, !self.isClosed else { return }
-                switch event {
-                case .sessionCreated:
-                    self.log(.info, "session.created")
-                case .sessionUpdated:
-                    let bufferedChunkCount = self.sendGate.bufferedChunkCount
-                    self.log(
-                        .info,
-                        "session.updated",
-                        metadata: ["buffered_chunks": String(bufferedChunkCount)]
-                    )
-                    self.enqueueActionsLocked(self.sendGate.markSessionUpdated())
-                case .partial(let text):
-                    self.partialTranscript = text
-                    self.log(.debug, "transcript.partial", metadata: ["characters": String(text.count)])
-                    let preparedText = LeadingSpeechFillerSanitizer.sanitize(text)
-                    DispatchQueue.main.async { [weak self] in self?.onTranscript?(preparedText) }
-                case .completed(let text):
-                    self.finalTranscript = text
-                    self.partialTranscript = text
-                    self.log(.info, "transcript.completed", metadata: ["characters": String(text.count)])
-                    let preparedText = LeadingSpeechFillerSanitizer.sanitize(text)
-                    DispatchQueue.main.async { [weak self] in self?.onTranscript?(preparedText) }
-                case .finished:
-                    self.log(.info, "session.finished")
-                    let transcript = self.finalTranscript.isEmpty ? self.partialTranscript : self.finalTranscript
-                    if transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        self.finishLocked(.failure(SpeechPipelineError.emptyASRResult))
-                    } else {
-                        self.finishLocked(.success(transcript))
-                    }
-                case .failed(let message):
-                    self.log(.error, "session.failed", metadata: ["error_category": "server_error"])
-                    self.finishLocked(.failure(SpeechPipelineError.invalidInput(message)))
-                case .ignored:
-                    self.log(.debug, "event.ignored", metadata: ["event_type": Self.eventType(from: data)])
-                    break
+        stateQueue.async { [weak self] in
+            guard let self, !self.isClosed else { return }
+            do {
+                switch self.protocolKind {
+                case .qwenRealtime:
+                    self.handleQwenLocked(try ASRServerEventParser.parse(data), rawData: data)
+                case .doubaoBigModel:
+                    self.handleDoubaoLocked(try DoubaoASRFrameParser.parse(data))
                 }
-            }
-        } catch {
-            stateQueue.async { [weak self] in
-                self?.log(.error, "event.parse_failed", metadata: ["error_category": Self.errorCategory(error)])
-                self?.finishLocked(.failure(error))
+            } catch {
+                self.log(.error, "event.parse_failed", metadata: ["error_category": Self.errorCategory(error)])
+                self.finishLocked(.failure(error))
             }
         }
+    }
+
+    private func handleQwenLocked(_ event: ASRServerEvent, rawData: Data) {
+        switch event {
+        case .sessionCreated:
+            log(.info, "session.created")
+        case .sessionUpdated:
+            let bufferedChunkCount = qwenSendGate.bufferedChunkCount
+            log(.info, "session.updated", metadata: ["buffered_chunks": String(bufferedChunkCount)])
+            enqueueQwenActionsLocked(qwenSendGate.markSessionUpdated())
+        case .partial(let text):
+            publishTranscriptLocked(text, completed: false)
+        case .completed(let text):
+            publishTranscriptLocked(text, completed: true)
+        case .finished:
+            log(.info, "session.finished")
+            let transcript = finalTranscript.isEmpty ? partialTranscript : finalTranscript
+            finishLocked(
+                transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? .failure(SpeechPipelineError.emptyASRResult)
+                    : .success(transcript)
+            )
+        case .failed(let message):
+            log(.error, "session.failed", metadata: ["error_category": "server_error"])
+            finishLocked(.failure(SpeechPipelineError.invalidInput(message)))
+        case .ignored:
+            log(.debug, "event.ignored", metadata: ["event_type": Self.eventType(from: rawData)])
+        }
+    }
+
+    private func handleDoubaoLocked(_ event: DoubaoASRServerEvent) {
+        if case .failed = event {
+            // 服务错误帧不会让待发送的音频越过会话门禁。
+        } else {
+            markDoubaoSessionReadyLocked()
+        }
+        switch DoubaoASRSessionDecision.decision(for: event) {
+        case .ready:
+            log(.info, "session.updated")
+        case .transcript(let text):
+            publishTranscriptLocked(text, completed: false)
+        case .completed(let text):
+            publishTranscriptLocked(text, completed: true)
+            log(.info, "session.finished")
+            finishLocked(.success(text))
+        case .failed:
+            log(.error, "session.failed", metadata: ["error_category": "server_error"])
+            finishLocked(.failure(SpeechPipelineError.invalidInput(
+                "豆包 ASR 会话被服务拒绝，请检查模型、资源权限和 API Key"
+            )))
+        case .ignored:
+            log(.debug, "event.ignored", metadata: ["event_type": "doubao_empty_transcript"])
+        }
+    }
+
+    private func markDoubaoSessionReadyLocked() {
+        guard !isDoubaoSessionReady else { return }
+        isDoubaoSessionReady = true
+        enqueueDoubaoActionsLocked(doubaoSendGate.markSessionReady())
+    }
+
+    private func publishTranscriptLocked(_ text: String, completed: Bool) {
+        partialTranscript = text
+        if completed { finalTranscript = text }
+        log(
+            completed ? .info : .debug,
+            completed ? "transcript.completed" : "transcript.partial",
+            metadata: ["characters": String(text.count)]
+        )
+        let preparedText = LeadingSpeechFillerSanitizer.sanitize(text)
+        DispatchQueue.main.async { [weak self] in self?.onTranscript?(preparedText) }
     }
 
     private func enqueue(text: String) {
@@ -195,7 +250,13 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         sendNextLocked()
     }
 
-    private func enqueueActionsLocked(_ actions: [QwenRealtimeASRSendAction]) {
+    private func enqueueLocked(data: Data) {
+        guard !isClosed else { return }
+        pendingMessages.append(.data(data))
+        sendNextLocked()
+    }
+
+    private func enqueueQwenActionsLocked(_ actions: [QwenRealtimeASRSendAction]) {
         do {
             for action in actions {
                 switch action {
@@ -213,6 +274,29 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
                             "bytes_sent": String(audioByteCount),
                         ]
                     )
+                }
+            }
+        } catch {
+            finishLocked(.failure(error))
+        }
+    }
+
+    private func enqueueDoubaoActionsLocked(_ actions: [DoubaoRealtimeASRSendAction]) {
+        do {
+            for action in actions {
+                switch action {
+                case .audio(let data, let isFinal):
+                    enqueueLocked(data: try DoubaoASRFrameBuilder.audioPacket(data, isFinal: isFinal))
+                    if isFinal {
+                        log(
+                            .info,
+                            "audio.finished",
+                            metadata: [
+                                "chunks_sent": String(audioChunkCount),
+                                "bytes_sent": String(audioByteCount),
+                            ]
+                        )
+                    }
                 }
             }
         } catch {
@@ -279,7 +363,16 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
         webSocketTask: URLSessionWebSocketTask,
         didOpenWithProtocol protocol: String?
     ) {
-        stateQueue.async { [weak self] in self?.log(.info, "websocket.opened") }
+        stateQueue.async { [weak self] in
+            guard let self, !self.isClosed else { return }
+            self.log(.info, "websocket.opened")
+            guard self.protocolKind == .doubaoBigModel else { return }
+            do {
+                self.enqueueLocked(data: try DoubaoASRFrameBuilder.initialRequest())
+            } catch {
+                self.finishLocked(.failure(error))
+            }
+        }
     }
 
     func urlSession(
@@ -346,6 +439,7 @@ final class RealtimeASRClient: NSObject, URLSessionWebSocketDelegate, @unchecked
             case .network(let nested): return errorCategory(nested)
             }
         }
+        if error is DoubaoASRProtocolError { return "doubao_protocol" }
         if error is CancellationError { return "cancelled" }
         if error is SpeechPipelineError { return "speech_pipeline" }
         return String(describing: type(of: error))
@@ -381,7 +475,7 @@ final class RewriteClient {
         let startedAt = ContinuousClock.now
         let request = try RewriteRequestBuilder.request(
             baseURL: configuration.baseURL,
-            modelID: configuration.model.rawValue,
+            model: configuration.model,
             apiKey: configuration.apiKey,
             rawText: rawText,
             writingMode: preferences.writingMode,

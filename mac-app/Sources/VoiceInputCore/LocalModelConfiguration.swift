@@ -46,8 +46,8 @@ public struct LocalModelConfiguration: Codable, Equatable, Sendable {
             apiKey: ""
         ),
         rewrite: RewriteModelConnectionConfiguration(
-            model: .qwenFlash,
-            baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            model: .doubaoSeed20Mini,
+            baseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL,
             apiKey: ""
         )
     )
@@ -62,6 +62,27 @@ public struct LocalModelConfiguration: Codable, Equatable, Sendable {
 
     public func apiKey(for stage: ModelStage) -> String {
         stage == .asr ? asr.apiKey : rewrite.apiKey
+    }
+}
+
+public enum RewriteModelSwitchPolicy {
+    public static func configuration(
+        selecting model: RewriteModel,
+        saved: RewriteModelConnectionConfiguration
+    ) -> RewriteModelConnectionConfiguration {
+        if model == saved.model { return saved }
+        if model.provider == saved.model.provider {
+            return RewriteModelConnectionConfiguration(
+                model: model,
+                baseURL: saved.baseURL,
+                apiKey: saved.apiKey
+            )
+        }
+        return RewriteModelConnectionConfiguration(
+            model: model,
+            baseURL: model.defaultBaseURL,
+            apiKey: ""
+        )
     }
 }
 

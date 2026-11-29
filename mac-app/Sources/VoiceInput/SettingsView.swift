@@ -110,6 +110,8 @@ struct SettingsView: View {
     private func modelStageCard(_ stage: ModelStage) -> some View {
         let isASR = stage == .asr
         let hasKey = isASR ? model.hasASRAPIKey : model.hasRewriteAPIKey
+        let pendingKey = isASR ? model.pendingASRAPIKey : model.pendingRewriteAPIKey
+        let hasDraftKey = !pendingKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let validationState = model.validationState(for: stage)
         let isDirty = model.isModelConfigurationDirty(stage)
         let provider = isASR ? model.draftASR.provider : model.draftRewrite.provider
@@ -142,18 +144,16 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("模型").font(SettingsTypography.metadata.weight(.semibold)).foregroundStyle(.secondary)
                 if isASR {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(model.draftASR.displayName)
-                            .font(SettingsTypography.primary.weight(.medium))
-                        Text("当前仅支持此模型")
-                            .font(SettingsTypography.metadata)
-                            .foregroundStyle(.secondary)
+                    Picker("ASR 模型", selection: asrModelBinding) {
+                        ForEach(ASRModel.supportedLiveInputCases) { value in
+                            Text(value.selectionLabel).tag(value)
+                        }
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("ASR 模型 \(model.draftASR.displayName)，当前仅支持此模型")
+                    .labelsHidden()
+                    .accessibilityLabel("ASR 模型")
                 } else {
                     Picker("改写模型", selection: rewriteModelBinding) {
-                        ForEach(RewriteModel.allCases) { value in Text(value.displayName).tag(value) }
+                        ForEach(RewriteModel.allCases) { value in Text(value.selectionLabel).tag(value) }
                     }
                     .labelsHidden().accessibilityLabel("改写模型")
                 }
@@ -171,12 +171,21 @@ struct SettingsView: View {
                 SecureField("输入 API Key", text: apiKeyBinding(stage))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("\(stage.title) API Key")
-                HStack {
-                    Label(hasKey ? "已保存到本地配置" : "未配置", systemImage: hasKey ? "checkmark.circle.fill" : "key")
+                if isASR, model.draftASR == .doubaoSeedASRRealtime {
+                    Text("填写火山引擎控制台的 API Key，并确保已开通小时版资源 volc.seedasr.sauc.duration。")
                         .font(SettingsTypography.metadata)
-                        .foregroundStyle(hasKey ? Color.green : Color.secondary)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Label(
+                        hasDraftKey ? (isDirty ? "已填写，尚未保存" : "已保存到本地配置") : "未配置",
+                        systemImage: hasDraftKey ? "checkmark.circle.fill" : "key"
+                    )
+                        .font(SettingsTypography.metadata)
+                        .foregroundStyle(hasDraftKey ? Color.green : Color.secondary)
                     Spacer()
-                    if hasKey {
+                    if hasKey, !isDirty {
                         Button("移除密钥") { model.removeCredential(stage) }
                             .font(SettingsTypography.metadata)
                             .buttonStyle(.plain)
@@ -243,20 +252,14 @@ struct SettingsView: View {
     private var asrModelBinding: Binding<ASRModel> {
         Binding(
             get: { model.draftASR },
-            set: {
-                model.draftASR = $0
-                model.modelConfigurationDidChange(.asr)
-            }
+            set: { model.selectASRModel($0) }
         )
     }
 
     private var rewriteModelBinding: Binding<RewriteModel> {
         Binding(
             get: { model.draftRewrite },
-            set: {
-                model.draftRewrite = $0
-                model.modelConfigurationDidChange(.rewrite)
-            }
+            set: { model.selectRewriteModel($0) }
         )
     }
 
@@ -364,6 +367,25 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Fn 固定为按键切换，按一次开始，再按一次结束")
             }
+            if model.shouldShowShortcutRestartNotice {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Label(model.shortcutRestartNoticeMessage, systemImage: "exclamationmark.circle")
+                        .font(SettingsTypography.supporting)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 12)
+                    Button(model.shortcutRestartActionTitle) {
+                        model.restartApplication()
+                    }
+                    .font(SettingsTypography.supporting)
+                    .disabled(model.isAccessibilityPermissionActionDisabled)
+                    .accessibilityLabel(model.shortcutRestartActionTitle)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    "\(model.shortcutRestartNoticeMessage)，\(model.shortcutRestartActionTitle)"
+                )
+            }
             if !model.shortcutError.isEmpty {
                 HStack {
                     Label(model.shortcutError, systemImage: "exclamationmark.triangle")
@@ -437,14 +459,15 @@ struct SettingsView: View {
             Divider()
             settingsRow(
                 title: "辅助功能",
-                detail: model.isAccessibilityAuthorized
-                    ? "可监听 Fn 并写入其他应用"
-                    : "需要辅助功能权限"
+                detail: model.accessibilityPermissionDetail
             ) {
-                Button(model.isAccessibilityAuthorized ? "重新检查" : "授权辅助功能") {
-                    if model.isAccessibilityAuthorized { model.refreshSystemStates() }
-                    else { model.requestShortcutAccessibilityPermission() }
+                Button(model.accessibilityPermissionActionTitle) {
+                    model.performAccessibilityPermissionAction()
                 }
+                .disabled(model.isAccessibilityPermissionActionDisabled)
+                .accessibilityLabel(
+                    "辅助功能，\(model.accessibilityPermissionDetail)，\(model.accessibilityPermissionActionTitle)"
+                )
             }
         }
     }

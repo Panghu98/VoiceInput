@@ -36,6 +36,82 @@ tests.check(ShortcutConfiguration.functionKey.isStandaloneFunctionKey, "UT-026 �
 tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-026 普通组合键不误判为 Fn")
 tests.check(ShortcutConfiguration.default == .functionKey, "UT-032 全新偏好默认使用单独 Fn")
 tests.check(!legacyCombination.isStandaloneFunctionKey, "UT-032 普通组合键继续使用全局组合键路径")
+
+var initialAuthorizedRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: true)
+tests.check(
+    initialAuthorizedRestart.updateAuthorization(true) == .none
+        && initialAuthorizedRestart.state == .notRequired,
+    "UT-060 启动时已授权不触发重启提示"
+)
+
+var permissionRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: false)
+tests.check(
+    permissionRestart.updateAuthorization(false) == .none,
+    "UT-060 仍未授权不触发重启提示"
+)
+tests.check(
+    permissionRestart.updateAuthorization(true) == .presentAlert
+        && permissionRestart.state == .promptRequired,
+    "UT-060 未授权变为已授权触发一次重启提示"
+)
+tests.check(
+    permissionRestart.updateAuthorization(true) == .none,
+    "UT-060 重复刷新已授权状态不重复提示"
+)
+permissionRestart.deferRestart()
+tests.check(
+    permissionRestart.state == .pending
+        && permissionRestart.updateAuthorization(true) == .none,
+    "UT-061 选择稍后保留待重启且不重复提示"
+)
+tests.check(
+    permissionRestart.shouldShowShortcutRestartNotice(isStandaloneFunctionKey: true)
+        && !permissionRestart.shouldShowShortcutRestartNotice(isStandaloneFunctionKey: false),
+    "UT-064 只有单独 Fn 显示待重启提醒"
+)
+tests.check(
+    permissionRestart.beginRestart() == .launchApplication
+        && permissionRestart.state == .restarting,
+    "UT-062 立即重启先请求启动新实例"
+)
+tests.check(
+    permissionRestart.beginRestart() == .none,
+    "UT-062 重启发起中阻止重复请求"
+)
+tests.check(
+    permissionRestart.completeRestart(succeeded: true) == .terminateCurrentApplication,
+    "UT-062 新实例发起成功后才请求退出旧实例"
+)
+
+var failedRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: false)
+_ = failedRestart.updateAuthorization(true)
+_ = failedRestart.beginRestart()
+tests.check(
+    failedRestart.completeRestart(succeeded: false) == .none
+        && failedRestart.state == .failed,
+    "UT-063 新实例发起失败时保留当前实例"
+)
+tests.check(
+    failedRestart.beginRestart() == .launchApplication,
+    "UT-063 重启失败后可以重试"
+)
+
+var reauthorizationRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: false)
+_ = reauthorizationRestart.updateAuthorization(true)
+reauthorizationRestart.deferRestart()
+tests.check(
+    reauthorizationRestart.updateAuthorization(false) == .none
+        && reauthorizationRestart.state == .notRequired
+        && reauthorizationRestart.updateAuthorization(true) == .presentAlert,
+    "UT-060 权限撤销后重新授权可再次提示"
+)
+
+let relaunchedAuthorizedRestart = AccessibilityPermissionRestartCoordinator(isAuthorized: true)
+tests.check(
+    relaunchedAuthorizedRestart.state == .notRequired,
+    "UT-061 新进程已授权启动不会继承待重启状态"
+)
+
 tests.check(CrossApplicationTextInsertionOutcome.inserted.didWriteIntoTarget, "UT-032 AX 直写标记为已写入目标")
 tests.check(CrossApplicationTextInsertionOutcome.pasted.didWriteIntoTarget, "UT-053 定向粘贴标记为已写入目标")
 tests.check(CrossApplicationTextInsertionOutcome.typed.didWriteIntoTarget, "UT-032 定向 Unicode 输入标记为已写入目标")
@@ -192,8 +268,48 @@ tests.check(ModelEndpointConfiguration.isValidBaseURL(endpointConfiguration.asrB
 tests.check(ModelEndpointConfiguration.isValidBaseURL(endpointConfiguration.rewriteBaseURL), "UT-017 接受 https 改写地址")
 tests.check(!ModelEndpointConfiguration.isValidBaseURL("http://example.com"), "UT-017 拒绝不安全 http 地址")
 tests.check(!ModelEndpointConfiguration.isValidBaseURL("/relative/path"), "UT-017 拒绝相对地址")
-tests.check(ModelConfiguration.default.rewrite == .qwenFlash, "UT-039 新安装默认使用千问 Flash 改写")
-tests.check(LocalModelConfiguration.default.rewrite.model == .qwenFlash, "UT-039 缺少配置文件时默认使用千问 Flash 改写")
+tests.check(ModelConfiguration.default.rewrite == .doubaoSeed20Mini, "UT-053 新安装默认使用豆包 Seed 2.0 Mini 改写")
+tests.check(LocalModelConfiguration.default.rewrite.model == .doubaoSeed20Mini, "UT-053 缺少配置文件时默认使用豆包 Seed 2.0 Mini 改写")
+tests.check(
+    ModelEndpointConfiguration.default.rewriteBaseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL,
+    "UT-053 全新端点配置与默认豆包模型一致"
+)
+tests.check(RewriteModel.doubaoSeed20Mini.provider == "火山方舟", "UT-053 豆包模型展示火山方舟提供方")
+tests.check(
+    RewriteModel.doubaoSeed20Mini.defaultBaseURL == "https://ark.cn-beijing.volces.com/api/v3",
+    "UT-053 豆包模型使用火山方舟默认地址"
+)
+tests.check(RewriteModel.qwenFlash.provider == "阿里云百炼", "UT-053 千问模型继续展示阿里云百炼提供方")
+let savedQwenRewrite = RewriteModelConnectionConfiguration(
+    model: .qwenFlash,
+    baseURL: "https://saved.example.com/compatible-mode/v1",
+    apiKey: "saved-qwen-key"
+)
+let switchedToDoubaoRewrite = RewriteModelSwitchPolicy.configuration(
+    selecting: .doubaoSeed20Mini,
+    saved: savedQwenRewrite
+)
+tests.check(
+    switchedToDoubaoRewrite.model == .doubaoSeed20Mini
+        && switchedToDoubaoRewrite.baseURL == RewriteModel.doubaoSeed20Mini.defaultBaseURL
+        && switchedToDoubaoRewrite.apiKey.isEmpty,
+    "UT-056 选择未保存豆包模型时使用默认地址并清空跨提供方密钥"
+)
+let switchedBackToQwen = RewriteModelSwitchPolicy.configuration(
+    selecting: .qwenFlash,
+    saved: savedQwenRewrite
+)
+tests.check(switchedBackToQwen == savedQwenRewrite, "UT-056 切回已保存千问模型时恢复地址与密钥")
+let switchedWithinQwen = RewriteModelSwitchPolicy.configuration(
+    selecting: .qwenPlus,
+    saved: savedQwenRewrite
+)
+tests.check(
+    switchedWithinQwen.model == .qwenPlus
+        && switchedWithinQwen.baseURL == savedQwenRewrite.baseURL
+        && switchedWithinQwen.apiKey == savedQwenRewrite.apiKey,
+    "UT-056 同一提供方切换模型时复用兼容地址与密钥"
+)
 
 let localConfigurationRoot = FileManager.default.temporaryDirectory
     .appendingPathComponent("VoiceInputCoreTests.local-config.\(UUID().uuidString)", isDirectory: true)
@@ -305,9 +421,239 @@ tests.check(
     "UT-027 会话就绪后按音频采集顺序再提交并结束"
 )
 tests.check(asrSendGate.append(Data([0x05, 0x06])).isEmpty, "UT-027 结束请求后丢弃迟到音频块")
+
+tests.check(
+    ASRModel.supportedLiveInputCases == [.qwen3ASRFlashRealtime, .doubaoSeedASRRealtime],
+    "UT-054 ASR 支持列表包含千问与豆包正式模型"
+)
+tests.check(
+    ModelConfiguration.default.asr == .qwen3ASRFlashRealtime,
+    "UT-054 新安装仍默认使用千问实时 ASR"
+)
+tests.check(
+    ASRModel.qwen3ASRFlashRealtime.selectionLabel.contains(ASRModel.qwen3ASRFlashRealtime.rawValue)
+        && ASRModel.doubaoSeedASRRealtime.selectionLabel.contains(ASRModel.doubaoSeedASRRealtime.rawValue)
+        && RewriteModel.qwenFlash.selectionLabel.contains(RewriteModel.qwenFlash.rawValue)
+        && RewriteModel.qwenPlus.selectionLabel.contains(RewriteModel.qwenPlus.rawValue),
+    "UT-054 模型选择名称同时包含产品名与精确模型标识"
+)
+tests.check(
+    ASRModel.doubaoSeedASRRealtime.provider == "火山引擎豆包语音"
+        && ASRModel.doubaoSeedASRRealtime.defaultBaseURL == "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
+    "UT-054 豆包模型元数据对应 2.0 小时版正式端点"
+)
+
+let switchedToDoubaoASR = ASRModelSwitchPolicy.switching(
+    from: ASRModelConnectionConfiguration(
+        model: .qwen3ASRFlashRealtime,
+        baseURL: "wss://custom-qwen.example/api-ws/v1/realtime",
+        apiKey: "qwen-secret"
+    ),
+    to: .doubaoSeedASRRealtime
+)
+tests.check(
+    switchedToDoubaoASR.model == .doubaoSeedASRRealtime
+        && switchedToDoubaoASR.baseURL == ASRModel.doubaoSeedASRRealtime.defaultBaseURL
+        && switchedToDoubaoASR.apiKey.isEmpty,
+    "UT-055 跨供应商切换更新默认地址并清空密钥"
+)
+let unchangedDoubao = ASRModelSwitchPolicy.switching(
+    from: ASRModelConnectionConfiguration(
+        model: .doubaoSeedASRRealtime,
+        baseURL: "wss://custom-doubao.example/api/v3/sauc/bigmodel_async",
+        apiKey: "doubao-secret"
+    ),
+    to: .doubaoSeedASRRealtime
+)
+tests.check(
+    unchangedDoubao.baseURL == "wss://custom-doubao.example/api/v3/sauc/bigmodel_async"
+        && unchangedDoubao.apiKey == "doubao-secret",
+    "UT-055 重选当前模型保留未保存地址与密钥"
+)
+
+let doubaoASRValidationRequest = try ModelValidationRequestBuilder.asrRequest(
+    baseURL: ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
+    model: .doubaoSeedASRRealtime,
+    apiKey: "doubao-request-key"
+)
+tests.check(
+    doubaoASRValidationRequest.url?.absoluteString == ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
+    "UT-055 豆包验证使用正式优化双向流式地址"
+)
+tests.check(
+    doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Key") == "doubao-request-key"
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Resource-Id") == ASRModel.doubaoSeedASRRealtime.rawValue
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Sequence") == "-1"
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Request-Id")?.isEmpty == false
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "X-Api-Connect-Id")?.isEmpty == false,
+    "UT-055 豆包验证使用新版控制台鉴权与资源追踪头"
+)
+tests.check(
+    doubaoASRValidationRequest.value(forHTTPHeaderField: "Authorization") == nil
+        && doubaoASRValidationRequest.value(forHTTPHeaderField: "OpenAI-Beta") == nil,
+    "UT-055 豆包请求不携带千问鉴权头"
+)
+let providerAwareQwenRequest = try ModelValidationRequestBuilder.asrRequest(
+    baseURL: "wss://example.com/api-ws/v1/realtime",
+    model: .qwen3ASRFlashRealtime,
+    apiKey: "qwen-request-key"
+)
+tests.check(
+    providerAwareQwenRequest.value(forHTTPHeaderField: "Authorization") == "Bearer qwen-request-key"
+        && providerAwareQwenRequest.value(forHTTPHeaderField: "X-Api-Key") == nil,
+    "UT-055 千问请求继续只使用 Bearer 鉴权"
+)
+
+let gzipSource = Data("豆包协议压缩往返".utf8)
+let gzipEncoded = try DoubaoGzip.compress(gzipSource)
+let gzipDecoded = try DoubaoGzip.decompress(gzipEncoded)
+tests.check(
+    gzipEncoded.prefix(2) == Data([0x1f, 0x8b])
+        && gzipDecoded == gzipSource,
+    "UT-056 豆包 Gzip 产生标准头并可无损解压"
+)
+let doubaoInitialFrame = try DoubaoASRFrameBuilder.initialRequest()
+tests.check(
+    Array(doubaoInitialFrame.prefix(4)) == [0x11, 0x10, 0x11, 0x00],
+    "UT-056 豆包初始化帧声明 V1 JSON Gzip"
+)
+let initialPayloadSize = doubaoInitialFrame.dropFirst(4).prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+let initialPayload = doubaoInitialFrame.dropFirst(8)
+let initialObject = try JSONSerialization.jsonObject(
+    with: DoubaoGzip.decompress(Data(initialPayload))
+) as? [String: Any]
+let initialAudio = initialObject?["audio"] as? [String: Any]
+let initialRequestObject = initialObject?["request"] as? [String: Any]
+tests.check(
+    initialPayloadSize == initialPayload.count
+        && initialAudio?["format"] as? String == "pcm"
+        && initialAudio?["rate"] as? Int == 16_000
+        && initialAudio?["bits"] as? Int == 16
+        && initialAudio?["channel"] as? Int == 1
+        && initialRequestObject?["model_name"] as? String == "bigmodel"
+        && initialRequestObject?["enable_nonstream"] as? Bool == true,
+    "UT-056 豆包初始化负载声明生产音频与二遍识别参数"
+)
+let ordinaryAudioFrame = try DoubaoASRFrameBuilder.audioPacket(Data([0x01, 0x02]), isFinal: false)
+let finalAudioFrame = try DoubaoASRFrameBuilder.audioPacket(Data([0x03, 0x04]), isFinal: true)
+tests.check(
+    Array(ordinaryAudioFrame.prefix(4)) == [0x11, 0x20, 0x01, 0x00]
+        && Array(finalAudioFrame.prefix(4)) == [0x11, 0x22, 0x01, 0x00],
+    "UT-056 豆包普通与最后音频帧只在 flags 上区分"
+)
+
+func doubaoServerResponse(_ object: [String: Any], flags: UInt8) throws -> Data {
+    let json = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    let payload = try DoubaoGzip.compress(json)
+    var data = Data([0x11, 0x90 | flags, 0x11, 0x00])
+    data.append(contentsOf: [0x00, 0x00, 0x00, 0x01])
+    let size = UInt32(payload.count)
+    data.append(contentsOf: [
+        UInt8((size >> 24) & 0xff), UInt8((size >> 16) & 0xff),
+        UInt8((size >> 8) & 0xff), UInt8(size & 0xff),
+    ])
+    data.append(payload)
+    return data
+}
+
+let doubaoReady = try DoubaoASRFrameParser.parse(doubaoServerResponse([:], flags: 0x01))
+let doubaoPartial = try DoubaoASRFrameParser.parse(
+    doubaoServerResponse(["result": ["text": "今天下午"]], flags: 0x01)
+)
+let doubaoCompleted = try DoubaoASRFrameParser.parse(
+    doubaoServerResponse(["result": ["text": "今天下午三点开会"]], flags: 0x03)
+)
+tests.check(doubaoReady == .ready, "UT-057 豆包空初始化响应映射会话就绪")
+tests.check(doubaoPartial == .partial("今天下午"), "UT-057 豆包全量中间文本映射增量结果")
+tests.check(doubaoCompleted == .completed("今天下午三点开会"), "UT-057 豆包最后响应映射最终结果")
+var doubaoErrorFrame = Data([0x11, 0xf0, 0x00, 0x00])
+doubaoErrorFrame.append(contentsOf: [0x00, 0x00, 0x01, 0x93])
+let doubaoErrorMessage = Data("resource not granted".utf8)
+let doubaoErrorSize = UInt32(doubaoErrorMessage.count)
+doubaoErrorFrame.append(contentsOf: [
+    UInt8((doubaoErrorSize >> 24) & 0xff), UInt8((doubaoErrorSize >> 16) & 0xff),
+    UInt8((doubaoErrorSize >> 8) & 0xff), UInt8(doubaoErrorSize & 0xff),
+])
+doubaoErrorFrame.append(doubaoErrorMessage)
+let parsedDoubaoError = try DoubaoASRFrameParser.parse(doubaoErrorFrame)
+tests.check(
+    parsedDoubaoError == .failed(code: 403, message: "resource not granted"),
+    "UT-057 豆包错误帧保留错误码供脱敏映射"
+)
+do {
+    _ = try DoubaoASRFrameParser.parse(Data([0x11, 0x91]))
+    tests.check(false, "UT-057 截断豆包帧应失败")
+} catch {
+    tests.check(error as? DoubaoASRProtocolError == .truncatedFrame, "UT-057 截断豆包帧稳定失败且不越界")
+}
+
+var doubaoSendGate = DoubaoRealtimeASRSendGate(packetSize: 3_200)
+let doubaoAudioBytes = Data((0..<9_600).map { UInt8($0 % 251) })
+tests.check(doubaoSendGate.append(Data(doubaoAudioBytes.prefix(1_600))).isEmpty, "UT-058 豆包会话就绪前缓存不足一包音频")
+tests.check(
+    doubaoSendGate.append(Data(doubaoAudioBytes.dropFirst(1_600).prefix(4_800))).isEmpty,
+    "UT-058 豆包会话就绪前不发送完整音频包"
+)
+let doubaoReadyActions = doubaoSendGate.markSessionReady()
+tests.check(
+    doubaoReadyActions == [.audio(Data(doubaoAudioBytes.prefix(3_200)), isFinal: false)],
+    "UT-058 豆包会话就绪后按顺序发送并暂留最新完整包"
+)
+let doubaoNextActions = doubaoSendGate.append(Data(doubaoAudioBytes.dropFirst(6_400)))
+tests.check(
+    doubaoNextActions == [.audio(Data(doubaoAudioBytes.dropFirst(3_200).prefix(3_200)), isFinal: false)],
+    "UT-058 豆包新音频到达时发送上一完整包"
+)
+tests.check(
+    doubaoSendGate.requestFinish() == [.audio(Data(doubaoAudioBytes.suffix(3_200)), isFinal: true)],
+    "UT-058 豆包结束时最后真实音频包携带 final 标记"
+)
+tests.check(doubaoSendGate.append(Data([0x01])).isEmpty, "UT-058 豆包结束请求后丢弃迟到音频")
+tests.check(DoubaoASRSessionDecision.decision(for: doubaoReady) == .ready, "UT-059 豆包初始化响应只打开音频门禁")
+tests.check(DoubaoASRSessionDecision.decision(for: doubaoPartial) == .transcript("今天下午"), "UT-059 豆包增量结果更新实时文字")
+tests.check(DoubaoASRSessionDecision.decision(for: doubaoCompleted) == .completed("今天下午三点开会"), "UT-059 豆包最终结果完成会话")
+tests.check(
+    DoubaoASRSessionDecision.decision(for: .completed("   ")) == .failed,
+    "UT-059 豆包空最终结果不得进入改写"
+)
+
+let doubaoConfigurationRoot = FileManager.default.temporaryDirectory
+    .appendingPathComponent("VoiceInputCoreTests.doubao-config.\(UUID().uuidString)", isDirectory: true)
+let doubaoConfigurationURL = doubaoConfigurationRoot.appendingPathComponent("model-config.json")
+defer { try? FileManager.default.removeItem(at: doubaoConfigurationRoot) }
+let doubaoConfigurationStore = LocalModelConfigurationStore(fileURL: doubaoConfigurationURL)
+let qwenRewriteBaseline = LocalModelConfiguration(
+    asr: LocalModelConfiguration.default.asr,
+    rewrite: RewriteModelConnectionConfiguration(
+        model: .qwenFlash,
+        baseURL: RewriteModel.qwenFlash.defaultBaseURL,
+        apiKey: "qwen-rewrite-placeholder-key"
+    )
+)
+try doubaoConfigurationStore.save(qwenRewriteBaseline)
+let persistedDoubaoConfiguration = try doubaoConfigurationStore.save(asr: ASRModelConnectionConfiguration(
+    model: .doubaoSeedASRRealtime,
+    baseURL: ASRModel.doubaoSeedASRRealtime.defaultBaseURL,
+    apiKey: "doubao-placeholder-key"
+))
+let reloadedDoubaoConfiguration = try LocalModelConfigurationStore(fileURL: doubaoConfigurationURL).load()
+let doubaoConfigurationAttributes = try FileManager.default.attributesOfItem(atPath: doubaoConfigurationURL.path)
+let doubaoDirectoryAttributes = try FileManager.default.attributesOfItem(atPath: doubaoConfigurationRoot.path)
+tests.check(
+    persistedDoubaoConfiguration.asr.model == .doubaoSeedASRRealtime
+        && reloadedDoubaoConfiguration.asr == persistedDoubaoConfiguration.asr
+        && reloadedDoubaoConfiguration.rewrite == qwenRewriteBaseline.rewrite,
+    "UT-060 豆包配置往返且不覆盖千问 Flash 改写"
+)
+tests.check(
+    (doubaoConfigurationAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o600
+        && (doubaoDirectoryAttributes[.posixPermissions] as? NSNumber)?.intValue == 0o700,
+    "API-012 豆包配置真实文件保持 0600 与 0700 权限"
+)
+
 let rewriteValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
     baseURL: "https://example.com/compatible-mode/v1/",
-    modelID: "qwen-plus",
+    model: .qwenPlus,
     apiKey: "rewrite-request-key"
 )
 tests.check(rewriteValidationRequest.httpMethod == "POST", "UT-020 改写验证使用 POST")
@@ -317,6 +663,24 @@ let rewriteBody = try JSONSerialization.jsonObject(with: rewriteValidationReques
 tests.check(rewriteBody?["model"] as? String == "qwen-plus", "UT-020 改写验证请求包含模型 ID")
 tests.check(rewriteBody?["max_tokens"] as? Int == 1, "UT-020 改写验证只请求一个 token")
 tests.check(rewriteBody?["enable_thinking"] as? Bool == false, "UT-038 改写验证显式关闭千问思考模式")
+tests.check(rewriteBody?["thinking"] == nil, "UT-055 千问验证不发送豆包思考字段")
+let doubaoRewriteValidationRequest = try ModelValidationRequestBuilder.rewriteRequest(
+    baseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL,
+    model: .doubaoSeed20Mini,
+    apiKey: "doubao-request-key"
+)
+let doubaoValidationBody = try JSONSerialization.jsonObject(with: doubaoRewriteValidationRequest.httpBody ?? Data()) as? [String: Any]
+let doubaoValidationThinking = doubaoValidationBody?["thinking"] as? [String: Any]
+tests.check(
+    doubaoRewriteValidationRequest.url?.path == "/api/v3/chat/completions"
+        && doubaoValidationBody?["model"] as? String == RewriteModel.doubaoSeed20Mini.rawValue,
+    "UT-055 豆包验证使用火山方舟 Chat Completions 地址和固定模型 ID"
+)
+tests.check(
+    doubaoValidationThinking?["type"] as? String == "disabled"
+        && doubaoValidationBody?["enable_thinking"] == nil,
+    "UT-055 豆包验证只发送火山方舟关闭思考字段"
+)
 let validRewriteResponse = Data(#"{"id":"chatcmpl-test","object":"chat.completion","choices":[]}"#.utf8)
 let invalidRewriteResponse = Data(#"{"ok":true}"#.utf8)
 tests.check(ModelValidationRequestBuilder.isValidRewriteResponse(validRewriteResponse), "UT-020 接受真实 chat.completion 响应结构")
@@ -480,7 +844,7 @@ let validGrammarInput = GrammarInputValidator.validate("嗯，我今天去过北
 tests.check(validGrammarInput.isValid, "UT-023 接受正常中文 ASR 文本")
 let processingRequest = try RewriteRequestBuilder.request(
     baseURL: "https://example.com/compatible-mode/v1",
-    modelID: "qwen-plus",
+    model: .qwenPlus,
     apiKey: "rewrite-key",
     rawText: "嗯，我昨天去北京明天回来",
     writingMode: .rewrite,
@@ -509,9 +873,54 @@ tests.check(
 )
 let processingBodyObject = try JSONSerialization.jsonObject(with: processingRequest.httpBody ?? Data()) as? [String: Any]
 let processingResponseFormat = processingBodyObject?["response_format"] as? [String: Any]
+let processingMessages = processingBodyObject?["messages"] as? [[String: String]]
+let processingPrompt = processingMessages?.compactMap { $0["content"] }.joined(separator: "\n") ?? ""
+tests.check(
+    processingPrompt.contains("字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues")
+        && !processingPrompt.contains("grammar_issues 必须是字符串数组"),
+    "UT-054 千问正式改写保持既有四字段提示词"
+)
 tests.check(processingBodyObject?["enable_thinking"] as? Bool == false, "UT-038 正式改写显式关闭千问思考模式")
+tests.check(processingBodyObject?["thinking"] == nil, "UT-054 千问正式改写不发送豆包思考字段")
 tests.check(processingBodyObject?["temperature"] as? Int == 0, "UT-038 关闭思考后保持确定性温度")
 tests.check(processingResponseFormat?["type"] as? String == "json_object", "UT-038 关闭思考后保持 JSON 对象输出")
+let doubaoProcessingRequest = try RewriteRequestBuilder.request(
+    baseURL: RewriteModel.doubaoSeed20Mini.defaultBaseURL,
+    model: .doubaoSeed20Mini,
+    apiKey: "doubao-rewrite-key",
+    rawText: "请把这句口语整理得更清楚",
+    writingMode: .rewrite,
+    grammarValidationEnabled: true,
+    dictionaryWords: []
+)
+let doubaoProcessingBody = try JSONSerialization.jsonObject(with: doubaoProcessingRequest.httpBody ?? Data()) as? [String: Any]
+let doubaoProcessingThinking = doubaoProcessingBody?["thinking"] as? [String: Any]
+let doubaoProcessingMessages = doubaoProcessingBody?["messages"] as? [[String: String]]
+let doubaoProcessingPrompt = doubaoProcessingMessages?.compactMap { $0["content"] }.joined(separator: "\n") ?? ""
+tests.check(
+    doubaoProcessingPrompt.contains("rewritten_text 必须是非空字符串")
+        && doubaoProcessingPrompt.contains("removed_tokens 必须是字符串数组")
+        && doubaoProcessingPrompt.contains("grammar_valid 必须是布尔值")
+        && doubaoProcessingPrompt.contains("grammar_issues 必须是字符串数组")
+        && doubaoProcessingPrompt.contains("没有内容时返回空数组 []"),
+    "UT-054 豆包正式改写提示词固定四字段类型与空数组规则"
+)
+tests.check(
+    doubaoProcessingPrompt.contains("只在关系明确时采用最小结构")
+        && doubaoProcessingPrompt.contains("不新增标题、事实、事项")
+        && !doubaoProcessingPrompt.contains("尤其不得删除其中的目的、动作、范围、对象、数量和条件"),
+    "UT-054 豆包正式改写使用等价精简排版规则"
+)
+tests.check(
+    doubaoProcessingThinking?["type"] as? String == "disabled"
+        && doubaoProcessingBody?["enable_thinking"] == nil,
+    "UT-054 豆包正式改写只发送火山方舟关闭思考字段"
+)
+tests.check(
+    (doubaoProcessingBody?["response_format"] as? [String: Any])?["type"] as? String == "json_object"
+        && doubaoProcessingBody?["stream"] as? Bool == false,
+    "UT-054 豆包正式改写保持结构化非流式单请求"
+)
 let processingResponse = Data(#"{"choices":[{"message":{"content":"{\"rewritten_text\":\"我昨天去了北京，明天回来。\",\"removed_tokens\":[\"嗯\"],\"grammar_valid\":false,\"grammar_issues\":[\"缺少助词和标点\"]}"}}]}"#.utf8)
 let parsedRewrite = try RewriteRequestBuilder.parseResponse(processingResponse)
 tests.check(parsedRewrite.rewrittenText == "我昨天去了北京，明天回来。", "UT-023 解析本次结构化改写正文")
