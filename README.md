@@ -5,33 +5,46 @@
 <h1 align="center">声流 VoiceInput</h1>
 
 <p align="center">
-  面向 macOS 的原生语音输入工具。把自然口述实时识别、保守整理，并写回当前文本框。
+  macOS 原生语音输入工具。用快捷键开始录音，将口述转成原声或轻量改写后的文字，再写入当前文本框。
 </p>
 
 <p align="center">
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-111111?logo=apple&logoColor=white">
   <img alt="SwiftUI" src="https://img.shields.io/badge/UI-SwiftUI-F05138?logo=swift&logoColor=white">
-  <img alt="Version 0.1.17" src="https://img.shields.io/badge/version-0.1.17-blue">
   <img alt="Beta" src="https://img.shields.io/badge/status-beta-orange">
 </p>
 
 <p align="center">
-  <img src="mac-app/qa/primary-navigation-home-modes-0.1.16-20260813.png" width="920" alt="声流主页：录音检测、输出模式和最近一次输入">
+  <img src="assets/voice-input-workbench.png" width="810" alt="声流主页，左侧为主页、统计、词典和历史，右侧显示今日输入、快捷键、输出模式及最近一次输入">
+  <br>
+  <sub>0.1.84 原生主页，使用示例数据离屏渲染。</sub>
 </p>
 
-## 为什么是声流
+## 安装与首次使用
 
-多数语音输入只负责“听写”。声流把输入过程拆成清晰的两阶段：实时 ASR 先得到原声转写，再按用户选择输出原声或进行轻量改写。轻量改写只清理口头词、重复和明显语病，优先保留数字、时间、否定、专有名词和不确定语气。
+安装包适用于运行 macOS 14 或更新版本的 Apple Silicon Mac。下载 ZIP，解压后将 `VoiceInput.app` 拖入“应用程序”。发布页提供 ZIP 校验值 `SHA256SUMS.txt`。[GitHub 最新发布](https://github.com/Panghu98/VoiceInput/releases/latest)
 
-- **全局唤起**：默认使用单独 `Fn`，按一次开始、再按一次结束；也可录制普通组合键。
-- **实时反馈**：录音时显示音量波形和实时识别结果，处理状态集中在紧凑浮层中。
-- **两种输出**：随时切换“轻量改写”和“原声转写”，改写失败时降级使用本次原声。
-- **跨应用写入**：完成后优先写入当前可编辑文本框；目标不可用时保留结果并给出明确提示。
-- **独立模型配置**：ASR 与改写阶段分别保存、验证和移除配置，互不覆盖。
-- **可控本地历史**：完整历史默认关闭；开启后才把成功结果持久化到本机。
-- **系统级体验**：原生 SwiftUI、菜单栏入口、开机启动、麦克风与辅助功能状态检查。
+1. 首次打开时，按欢迎页提示授予麦克风权限。自动写入和默认 `Fn` 快捷键需要辅助功能权限，授权后按提示重启。
+2. 从欢迎页打开模型设置，填写语音识别的模型、Base URL 和 API Key。点击“验证连接”，成功后点击“保存”。使用“轻量改写”时，再配置并保存改写模型。只用“原声”时，配置语音识别即可。
+3. 返回欢迎页，点击“开始使用声流”。如果暂不授予辅助功能权限，选择“先使用手动粘贴”，并在“录音与输入”设置组合键。
+4. 在“主页”选择输出模式。将光标放在可编辑文本框里，按一次快捷键开始录音，再按一次完成。录音时可按 `Esc` 取消。
+
+如果 `Fn` 同时触发输入源、表情或系统听写，请在 macOS“键盘”设置中关闭对应动作，或在“录音与输入”中更换快捷键。声流支持组合键和单独的 `F13`，可设为“按键切换”或“按住说话”。单独的 `Fn` 使用“按键切换”。
+
+## 主窗口与设置
+
+| 主窗口 | 可以做什么 |
+| --- | --- |
+| 主页 | 查看今日字数、平均输入速度、麦克风和快捷键。切换“原声”或“轻量改写”，从下一次输入生效。查看或复制最近一次输入的最终文字和原声。 |
+| 统计 | 查看近 3 个月的输入与模型用量，按日查看 ASR 或 LLM 明细。 |
+| 词典 | 搜索或添加人名、产品名和术语。轻量改写优先参考词典中的近音或同音词，并结合上下文判断。 |
+| 历史 | 搜索原声和最终文字，按输出模式筛选，展开或复制记录。 |
+
+从主窗口侧栏、菜单栏或 `⌘,` 打开设置。“模型”管理两阶段配置及导入导出，“录音与输入”管理麦克风、快捷键、提示音和波形灵敏度，“系统”管理权限、手动粘贴、主题、登录启动和本地历史。“关于”提供版本号、发布页和诊断日志入口。
 
 ## 一次输入如何完成
+
+录音浮层显示波形和实时识别结果。“原声”尽量保留说话时的用词和词序。“轻量改写”清理口头词、重复和自我修正，同时保留数字、否定和语气。
 
 ```mermaid
 sequenceDiagram
@@ -48,6 +61,9 @@ sequenceDiagram
     end
     User->>App: 再按一次 Fn 结束录音
     App->>ASR: 提交并结束会话
+    break 无法取得可用转写
+        App-->>User: 提示识别失败或未识别到文字
+    end
     ASR-->>App: 返回本次原声转写
 
     alt 轻量改写
@@ -61,39 +77,32 @@ sequenceDiagram
         App->>App: 保留原声结果
     end
 
-    alt 存在安全的可编辑目标
+    alt 自动写入成功
         App->>Target: 写入最终文本
-    else 目标不可用
-        App->>App: 保留结果并提示未找到文本框
+    else 已开启手动粘贴或无法自动写入
+        App-->>User: 提示手动粘贴，或保留结果供复制
     end
 ```
 
 ## 当前模型支持
 
-默认配置面向阿里云百炼：
+首次配置使用以下默认模型。
 
-| 阶段 | 默认模型 | 默认端点 | 作用 |
+| 阶段 | 默认模型 | 默认 Base URL | 其他支持 |
 | --- | --- | --- | --- |
-| 实时 ASR | `qwen3-asr-flash-realtime` | `wss://dashscope.aliyuncs.com/api-ws/v1/realtime` | 音频 → 原声转写 |
-| 轻量改写 | `qwen-flash` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | 原声转写 → 保守整理 |
+| 语音识别（ASR） | `qwen3-asr-flash-realtime` | `wss://dashscope.aliyuncs.com/api-ws/v1/realtime` | 豆包流式语音识别 2.0 小时版，资源 ID 为 `volc.seedasr.sauc.duration`。 |
+| 轻量改写（LLM） | `doubao-seed-2-0-mini-260428` | `https://ark.cn-beijing.volces.com/api/v3` | `qwen-flash`、`qwen-plus`，以及兼容 OpenAI Chat Completions 的服务。 |
 
-两个阶段各自拥有 `Base URL`、`API Key`、保存状态与真实连接验证。当前正式输入只开放 `qwen3-asr-flash-realtime`；改写阶段还保留 `qwen-plus` 作为可选模型。
+两阶段可分别编辑模型、Base URL 和 API Key，并独立验证与保存。使用豆包 ASR 时，在“高级配置”中选择“豆包实时 · WebSocket”，填写资源 ID 和 `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async`。改写卡片的“高级配置”还可调整系统提示词。
 
-## 环境要求
-
-- macOS 14 或更高版本
-- Swift 6 工具链
-- 可用的代码签名身份；正式日常使用建议采用稳定签名
-- 麦克风权限
-- 使用全局 `Fn` 与跨应用写入时需要辅助功能权限
-- 可访问所配置云端模型的网络与 API Key
-
-> 当前版本依赖云端 ASR 与云端改写，不是离线语音识别工具。模型费用、内容处理与保留策略以实际服务商条款和账户配置为准。
+语音识别会把音频发送到已配置的识别服务。选择轻量改写时，声流会把转写文本和改写请求发送到已配置的改写服务。服务费用与数据保留策略以服务商和账户配置为准。
 
 ## 本地构建
 
+需要 Swift 6 工具链和可用的代码签名身份。以下命令检出 0.1.84 的发布源码。
+
 ```bash
-git clone git@github.com:Panghu98/VoiceInput.git
+git clone --branch v0.1.84 git@github.com:Panghu98/VoiceInput.git
 cd VoiceInput
 ./mac-app/scripts/build-app.sh
 open mac-app/dist/VoiceInput.app
@@ -107,26 +116,16 @@ VOICEINPUT_SIGNING_IDENTITY=- ./mac-app/scripts/build-app.sh
 
 ad-hoc 签名不适合作为日常安装包：重新构建后 macOS 可能要求重新授予辅助功能权限。需要稳定使用时，请配置持久代码签名身份，并将构建出的 `VoiceInput.app` 放入“应用程序”目录。
 
-## 首次使用
-
-1. 打开“模型”，分别填写并保存 ASR 与改写阶段的 API Key。
-2. 对两个阶段分别执行“验证连接”，确认真实端点和模型权限可用。
-3. 打开“系统”，授予麦克风和辅助功能权限。
-4. 将光标放到普通文本框，按一次 `Fn` 开始录音，再按一次结束。
-5. 录音期间按 `Esc` 可以取消本次输入，不会产生历史记录。
-
-如果 `Fn` 同时触发输入源、表情或系统听写，请先在 macOS“键盘”设置中关闭对应动作，或在声流中改用普通组合键。
-
 ## 数据与隐私
 
 | 数据 | 默认行为 | 本地位置 |
 | --- | --- | --- |
 | 模型配置与 API Key | 保存在本机，目录权限 `0700`、文件权限 `0600` | `~/Library/Application Support/VoiceInput/model-config.json` |
-| 完整输入历史 | 默认关闭；开启后只保存成功结果 | `~/Library/Application Support/VoiceInput/input-history.json` |
-| 每日字符统计 | 只保存日期与聚合字符数，不保存正文 | `~/Library/Application Support/VoiceInput/daily-character-statistics.json` |
+| 完整输入历史 | 新安装默认保留 7 天，可改为 1 天、30 天或关闭。 | `~/Library/Application Support/VoiceInput/input-history.json` |
+| 字数与模型用量 | 独立保留近 3 个月的每日汇总，包括字符数、时长和 token 用量。 | `~/Library/Application Support/VoiceInput/daily-character-statistics.json`、`daily-model-usage.json` |
 | 诊断日志 | 记录阶段、事件、耗时和脱敏错误，不记录 API Key、音频或输入正文 | `~/Library/Logs/VoiceInput/voice-input.log` |
 
-API Key 当前保存在权限收紧的本地 JSON 文件中，而不是 macOS Keychain。不要把该文件、真实 `.env`、录音或诊断日志提交到仓库。密码字段或系统安全输入区域会在采集音频前阻止录音。
+导出模型配置时，请检查是否包含 API Key。请勿将个人配置、真实 `.env`、录音或诊断日志提交到仓库。声流检测到密码字段或系统安全输入时会阻止录音。
 
 ## 开发与验证
 
@@ -148,6 +147,8 @@ npm --prefix prototype run test:ui
 
 涉及真实模型、麦克风、辅助功能或跨应用输入的变更，必须在真实边界重新验收；单元测试和 Mock 不能替代这些检查。
 
+原生界面的布局和验收记录见 [窗口布局验收](https://github.com/Panghu98/VoiceInput/blob/v0.1.84/docs/changes/balanced-window-proportions/test-report.md)。`prototype/` 保存 Web 交互原型。
+
 ## 目录结构
 
 ```text
@@ -166,4 +167,4 @@ VoiceInput/
 
 ## 项目状态
 
-声流目前处于 **Beta / 主动开发** 阶段，适合本地试用与持续验证，尚未提供 App Store、Developer ID 公证安装包或公开 Release 下载。仓库当前也未声明开源许可证；未经许可，请勿将代码或构建产物用于再分发。
+声流处于 Beta 阶段。GitHub Release 中的安装包使用本地稳定身份签名，需要仓库访问权限。未经许可，请勿再分发代码或构建产物。
