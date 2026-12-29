@@ -22,7 +22,7 @@
 
 ## 安装与首次使用
 
-安装包适用于运行 macOS 14 或更新版本的 Apple Silicon Mac。下载 ZIP，解压后将 `VoiceInput.app` 拖入“应用程序”。发布页提供 ZIP 校验值 `SHA256SUMS.txt`。[GitHub 最新发布](https://github.com/Panghu98/VoiceInput/releases/latest)
+安装包适用于运行 macOS 14 或更新版本的 Apple Silicon Mac。首次安装或从 0.1.87 及更早版本升级时，打开 DMG，将 `VoiceInput.app` 拖入“应用程序”。[GitHub 最新发布](https://github.com/Panghu98/VoiceInput/releases/latest)
 
 1. 首次打开时，按欢迎页提示授予麦克风权限。自动写入和默认 `Fn` 快捷键需要辅助功能权限，授权后按提示重启。
 2. 从欢迎页打开模型设置，填写语音识别的模型、Base URL 和 API Key。点击“验证连接”，成功后点击“保存”。使用“轻量改写”时，再配置并保存改写模型。只用“原声”时，配置语音识别即可。
@@ -40,7 +40,9 @@
 | 词典 | 搜索或添加人名、产品名和术语。轻量改写优先参考词典中的近音或同音词，并结合上下文判断。 |
 | 历史 | 搜索原声和最终文字，按输出模式筛选，展开或复制记录。 |
 
-从主窗口侧栏、菜单栏或 `⌘,` 打开设置。“模型”管理两阶段配置及导入导出，“录音与输入”管理麦克风、快捷键、提示音和波形灵敏度，“系统”管理权限、手动粘贴、主题、登录启动和本地历史。在“关于”中点击“检查新版本”，声流会向 GitHub 查询最新正式版，并与本机版本比较。发现新版时，点击“前往下载…”可打开发布页。声流不会自动下载或安装更新。
+从主窗口侧栏、菜单栏或 `⌘,` 打开设置。“模型”管理两阶段配置及导入导出，“录音与输入”管理麦克风、快捷键、提示音和波形灵敏度，“系统”管理权限、手动粘贴、主题、登录启动和本地历史。
+
+打开“关于”时，声流会自动检查 GitHub 上的最新正式版本。也可以点应用菜单中的“检查更新…”，或点主页右下角的版本号。发现新版后，点击“更新到最新版本”，声流会在后台下载并校验更新，完成替换后自动重启。正在录音或处理语音时，等输入结束后再重试。
 
 ## 一次输入如何完成
 
@@ -99,10 +101,10 @@ sequenceDiagram
 
 ## 本地构建
 
-需要 Swift 6 工具链和可用的代码签名身份。以下命令检出 0.1.87 的发布源码。
+需要 Swift 6 工具链和可用的代码签名身份。以下命令检出 0.1.88 的发布源码。
 
 ```bash
-git clone --branch v0.1.87 https://github.com/Panghu98/VoiceInput.git
+git clone --branch v0.1.88 https://github.com/Panghu98/VoiceInput.git
 cd VoiceInput
 ./mac-app/scripts/build-app.sh
 open mac-app/dist/VoiceInput.app

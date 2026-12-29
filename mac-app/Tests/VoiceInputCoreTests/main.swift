@@ -1534,6 +1534,7 @@ for status in [403, 404, 503] {
 }
 tests.check(ReleaseCheck.evaluate(currentVersion: "0.1.87", status: 200, data: Data("{}".utf8)) == .unavailable,
             "UPDATE-14 缺少发布信息时不误报最新")
+try testReleaseUpdates(&tests)
 
 let settingsPages = SettingsPage.allCases
 tests.check(

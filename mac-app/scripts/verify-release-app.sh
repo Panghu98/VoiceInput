@@ -18,6 +18,8 @@ pass() {
 }
 
 [[ -x "$APP_PATH/Contents/MacOS/VoiceInput" ]] || fail "发布包可执行文件不存在"
+[[ -x "$APP_PATH/Contents/Helpers/VoiceInputUpdater" ]] || fail "更新助手缺失"
+/usr/bin/codesign --verify --strict "$APP_PATH/Contents/Helpers/VoiceInputUpdater"
 [[ -f "$PLIST_PATH" ]] || fail "Info.plist 不存在"
 
 short_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST_PATH")

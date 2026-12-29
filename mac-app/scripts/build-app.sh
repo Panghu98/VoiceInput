@@ -16,12 +16,15 @@ echo "Signing identity: $SIGNING_IDENTITY"
 
 "$APP_ROOT/scripts/generate-app-icon.sh"
 swift build --package-path "$APP_ROOT" -c release --product VoiceInput
+swift build --package-path "$APP_ROOT" -c release --product VoiceInputUpdater
 BIN_DIR="$(swift build --package-path "$APP_ROOT" -c release --show-bin-path)"
 
 if [[ -e "$TEMP_APP" ]]; then
   rm -rf "$TEMP_APP"
 fi
-mkdir -p "$TEMP_APP/Contents/MacOS" "$TEMP_APP/Contents/Resources"
+mkdir -p "$TEMP_APP/Contents/MacOS" "$TEMP_APP/Contents/Resources" "$TEMP_APP/Contents/Helpers"
+/usr/bin/ditto "$BIN_DIR/VoiceInputUpdater" "$TEMP_APP/Contents/Helpers/VoiceInputUpdater"
+/usr/bin/codesign --force --sign "$SIGNING_IDENTITY" "$TIMESTAMP_ARGUMENT" "$TEMP_APP/Contents/Helpers/VoiceInputUpdater"
 /usr/bin/ditto "$BIN_DIR/VoiceInput" "$TEMP_APP/Contents/MacOS/VoiceInput"
 /usr/bin/ditto "$APP_ROOT/Resources/Info.plist" "$TEMP_APP/Contents/Info.plist"
 /usr/bin/ditto "$APP_ROOT/Resources/VoiceInput.icns" "$TEMP_APP/Contents/Resources/VoiceInput.icns"

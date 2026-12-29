@@ -67,6 +67,7 @@ final class StatusBarController: NSObject {
         version.isEnabled = false
         menu.addItem(version)
         menu.addItem(action("关于声流", selector: #selector(showAbout)))
+        menu.addItem(action("检查更新…", selector: #selector(showAbout)))
         menu.addItem(action("退出声流", selector: #selector(quit), key: "q"))
         return menu
     }

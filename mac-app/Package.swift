@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "VoiceInputCore", targets: ["VoiceInputCore"]),
         .executable(name: "VoiceInput", targets: ["VoiceInput"]),
+        .executable(name: "VoiceInputUpdater", targets: ["VoiceInputUpdater"]),
         .executable(name: "VoiceInputCoreTests", targets: ["VoiceInputCoreTests"]),
         .executable(name: "VoiceInputRewriteIntegrationTests", targets: ["VoiceInputRewriteIntegrationTests"]),
         .executable(name: "VoiceInputDoubaoASRIntegrationTests", targets: ["VoiceInputDoubaoASRIntegrationTests"]),
@@ -14,6 +15,7 @@ let package = Package(
     targets: [
         .target(name: "VoiceInputCore"),
         .target(name: "VoiceInputAudioRing"),
+        .executableTarget(name: "VoiceInputUpdater"),
         .executableTarget(
             name: "VoiceInput",
             dependencies: ["VoiceInputCore", "VoiceInputAudioRing"]

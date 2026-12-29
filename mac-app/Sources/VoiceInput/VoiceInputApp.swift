@@ -41,6 +41,13 @@ final class VoiceInputAppCoordinator: ObservableObject {
         if recorderOverlayController == nil { recorderOverlayController = RecorderOverlayWindowController(model: model) }
         if statusController == nil {
             statusController = StatusBarController(model: model) { [weak self] page in self?.show(page) }
+            if ProcessInfo.processInfo.arguments.contains("--show-update-result") {
+                model.showSettings(.about)
+            } else if ProcessInfo.processInfo.arguments.contains("--update-rolled-back") {
+                model.settingsPage = .about
+                model.isSettingsPresented = true
+                Task { @MainActor [model] in model.updates.showRollback() }
+            }
         }
         recorderOverlayController?.synchronize(with: model.recorderState)
     }
@@ -125,6 +132,7 @@ private struct VoiceInputCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("关于声流") { coordinator.showSettings(.about) }
+            Button("检查更新…") { coordinator.showSettings(.about) }
         }
         CommandGroup(replacing: .appSettings) {
             Button("设置…") { coordinator.showSettings() }.keyboardShortcut(",", modifiers: .command)

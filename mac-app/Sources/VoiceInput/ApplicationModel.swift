@@ -84,6 +84,7 @@ private enum SystemPermissionKind: String {
 }
 
 final class ApplicationModel: ObservableObject, @unchecked Sendable {
+    let updates = UpdateController()
     @Published private(set) var currentPage: AppPage = .home
     @Published var settingsPage: SettingsPage = .models
     @Published var isSettingsPresented = false
@@ -109,6 +110,16 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         if let page { settingsPage = page }
         if settingsPage == .system { refreshSetupPermissions() }
         isSettingsPresented = true
+        if settingsPage == .about {
+            Task { @MainActor [updates] in updates.check() }
+        }
+    }
+
+    @MainActor func performUpdateAction() {
+        updates.perform(canRestart: { !self.isInputBusy && !self.hasPreparedForTermination }) { replacement in
+            try replacement.scheduleRelaunch()
+            self.quitApplication()
+        }
     }
 
     func showHome() {
