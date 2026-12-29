@@ -8,32 +8,49 @@ enum RecorderOverlayLayout {
     static let cornerRadius: CGFloat = 18
     static let compactWidth: CGFloat = 120
     static let compactHeight: CGFloat = 36
-    static let compactCornerRadius: CGFloat = 18
     static let detailedHeight: CGFloat = 44
     static let detailedCornerRadius: CGFloat = 22
 }
 
-/// Presentation-only transitions never delay the actual input delivery.
-struct FluidRecorderCard: View {
-    private struct TransitionInput: Equatable {
-        let state: RecorderUIState
-        let reduceMotion: Bool
+// A hidden or nonactivating panel can run layout far faster than the screen refresh rate.
+struct RecorderFrames<Content: View>: View {
+    enum Schedule: Equatable {
+        case paused, processing, until(ContinuousClock.Instant)
     }
 
+    let schedule: Schedule
+    @ViewBuilder let content: (ContinuousClock.Instant) -> Content
+    @State private var tick = ContinuousClock.now
+
+    var body: some View {
+        content(schedule == .paused ? .now : tick)
+            .task(id: schedule) {
+                guard schedule != .paused else { return }
+                let interval = Duration.seconds(1.0 / (schedule == .processing ? 30 : 60))
+                while !Task.isCancelled {
+                    tick = .now
+                    if case .until(let deadline) = schedule, tick >= deadline { return }
+                    do { try await Task.sleep(for: interval) }
+                    catch { return }
+                }
+            }
+    }
+}
+
+/// Presentation-only transitions never delay the actual input delivery.
+struct FluidRecorderCard: View {
     let state: RecorderUIState
     let transcript: String
-    let levels: [Double]
+    let waveform: RecorderWaveform
     let time: String
     let reduceMotion: Bool
-    var currentLevel: Double = 0.03
+    let isVisible: Bool
     var processingTitle: String = "正在处理"
     var usesRewriteAnimation = false
     var onCancelRewrite: () -> Void = {}
     var feedbackStartedAt: ContinuousClock.Instant?
     var onFeedbackPresented: (RecorderUIState) -> Void = { _ in }
-    @State private var expanded = true
-    @State private var recordingOpacity = 1.0
-    @State private var feedbackOpacity = 0.0
+    @State private var contractionStartedAt: ContinuousClock.Instant?
     @State private var savedTranscript = ""
     @State private var savedTime = "00:00"
 
@@ -47,71 +64,80 @@ struct FluidRecorderCard: View {
     private var isTerminal: Bool { state == .completed || state == .cancelled }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isTerminal || reduceMotion || feedbackStartedAt == nil)) { _ in
-            let elapsed = feedbackElapsedSeconds
+        let deadline = isTerminal ? feedbackStartedAt?.advanced(by: RecorderFeedbackTiming.totalDuration)
+            : contractionStartedAt?.advanced(by: .seconds(RecorderFeedbackTiming.contractionSeconds))
+        let end = isVisible && !reduceMotion ? deadline : nil
+        RecorderFrames(schedule: end.map { .until($0) } ?? .paused) { now in
+            let elapsed = feedbackStartedAt.map { seconds(since: $0, now: now) } ?? 0.300
             let frame = RecorderFeedbackTiming.frame(
                 elapsedSeconds: elapsed,
                 cancelled: state == .cancelled,
                 reduceMotion: reduceMotion
             )
             let rewriteFrame = RewriteFeedbackMotion.completion(elapsedSeconds: elapsed, reduceMotion: reduceMotion)
-            card(frame: frame, rewriteFrame: rewriteFrame)
+            card(frame: frame, rewriteFrame: rewriteFrame, now: now)
                 .opacity(state == .completed && usesRewriteAnimation ? rewriteFrame.opacity : isTerminal ? frame.opacity : 1)
         }
         .accessibilityElement(children: .contain)
         .onAppear { captureRecording() }
         .onChange(of: transcript) { _, _ in captureRecording() }
         .onChange(of: time) { _, _ in captureRecording() }
-        .onChange(of: TransitionInput(state: state, reduceMotion: reduceMotion), initial: true) { _, input in
-            transition(to: input.state)
+        .onChange(of: state, initial: true) { _, target in transition(to: target) }
+    }
+
+    private func seconds(since start: ContinuousClock.Instant, now: ContinuousClock.Instant) -> Double {
+        let duration = start.duration(to: now).components
+        return max(0, Double(duration.seconds) + Double(duration.attoseconds) / 1e18)
+    }
+
+    private func card(frame: RecorderFeedbackFrame, rewriteFrame: RewriteCompletionFrame,
+                      now: ContinuousClock.Instant) -> some View {
+        let recording = state == .starting || state == .recording
+        let duration = RecorderFeedbackTiming.contractionSeconds
+        let elapsed: Double
+        if recording {
+            elapsed = 0
+        } else if reduceMotion || (isTerminal && feedbackStartedAt == nil) {
+            elapsed = duration
+        } else {
+            elapsed = contractionStartedAt.map { seconds(since: $0, now: now) } ?? 0
         }
-    }
-
-    private var feedbackElapsedSeconds: Double {
-        guard let feedbackStartedAt else { return 0.300 } // Static QA fixtures have no live deadline.
-        let duration = feedbackStartedAt.duration(to: .now).components
-        return Double(duration.seconds) + Double(duration.attoseconds) / 1e18
-    }
-
-    private func card(frame: RecorderFeedbackFrame, rewriteFrame: RewriteCompletionFrame) -> some View {
-        ZStack(alignment: .top) {
+        let progress = UnitCurve.easeOut.value(at: min(1, elapsed / duration))
+        let recordingOpacity = max(0, 1 - elapsed / RecorderFeedbackTiming.recordingFadeSeconds)
+        let feedbackOpacity = min(1, elapsed / 0.090)
+        return ZStack(alignment: .top) {
             recordingContent.frame(width: RecorderOverlayLayout.width - 16).padding(.top, 8)
                 .opacity(isTerminal ? 0 : recordingOpacity)
                 .allowsHitTesting(state == .starting || state == .recording)
                 .accessibilityHidden(true)
             compactContent(frame: frame, rewriteFrame: rewriteFrame)
-            .frame(height: RecorderOverlayLayout.compactHeight)
-            .offset(y: expanded ? 6 : 0)
-            .opacity(isTerminal ? 1 : feedbackOpacity)
-            .allowsHitTesting(state == .processing && usesRewriteAnimation)
+                .frame(height: RecorderOverlayLayout.compactHeight)
+                .offset(y: 6 * (1 - progress))
+                .opacity(isTerminal ? 1 : feedbackOpacity)
+                .allowsHitTesting(state == .processing && usesRewriteAnimation)
         }
         .frame(
-            width: expanded ? RecorderOverlayLayout.width : RecorderOverlayLayout.compactWidth,
-            height: expanded ? RecorderOverlayLayout.height : RecorderOverlayLayout.compactHeight,
+            width: RecorderOverlayLayout.width + progress * (RecorderOverlayLayout.compactWidth - RecorderOverlayLayout.width),
+            height: RecorderOverlayLayout.height + progress * (RecorderOverlayLayout.compactHeight - RecorderOverlayLayout.height),
             alignment: .top
         )
-        .clipShape(RoundedRectangle(
-            cornerRadius: expanded ? RecorderOverlayLayout.cornerRadius : RecorderOverlayLayout.compactCornerRadius,
-            style: .continuous
-        ))
-        .background {
-            RecorderCardShell(cornerRadius: expanded ? RecorderOverlayLayout.cornerRadius : RecorderOverlayLayout.compactCornerRadius)
-        }
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius, style: .continuous))
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.cornerRadius) }
         // Keep the icon center fixed while the transcript region contracts upward.
-        .offset(y: expanded ? 0 : 6)
+        .offset(y: 6 * progress)
         .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height, alignment: .top)
     }
 
     @ViewBuilder
     private func compactContent(frame: RecorderFeedbackFrame, rewriteFrame: RewriteCompletionFrame) -> some View {
         if state == .processing && usesRewriteAnimation {
-            RewriteLoadingContent(reduceMotion: reduceMotion, onCancel: onCancelRewrite)
+            RewriteLoadingContent(reduceMotion: reduceMotion || !isVisible, onCancel: onCancelRewrite)
         } else if state == .completed && usesRewriteAnimation {
             RewriteCompletionContent(frame: rewriteFrame)
         } else {
             HStack(spacing: 7) {
                 if state == .processing || state == .completed {
-                    ProcessingCompletionIcon(completed: state == .completed, reduceMotion: reduceMotion,
+                    ProcessingCompletionIcon(completed: state == .completed, reduceMotion: reduceMotion || !isVisible,
                                              frame: frame, feedbackStartedAt: feedbackStartedAt)
                 } else if state == .cancelled {
                     CancellationMark(frame: frame)
@@ -131,8 +157,7 @@ struct FluidRecorderCard: View {
                     .accessibilityHidden(true)
                 Text(state == .starting ? "正在准备" : "正在听").font(.system(size: 13, weight: .medium))
                 Spacer(minLength: 4)
-                LiveWaveform(samples: state == .recording ? levels : [],
-                             currentLevel: state == .recording ? currentLevel : 0.03)
+                LiveWaveform(waveform: waveform, recording: state == .recording)
                 Text(state == .starting ? "取消" : state == .recording ? time : savedTime)
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                     .frame(width: 34, alignment: .trailing)
@@ -159,23 +184,12 @@ struct FluidRecorderCard: View {
 
     private func transition(to target: RecorderUIState) {
         let recording = target == .starting || target == .recording
-        if reduceMotion || recording {
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
-                expanded = recording
-                recordingOpacity = recording ? 1 : 0
-                feedbackOpacity = recording ? 0 : 1
-            }
+        if recording {
+            contractionStartedAt = nil
             captureRecording()
-        } else {
-            // No sleeps or processing minimum: the icon responds to the model in this frame.
-            // A terminal event can arrive during this contraction without restarting it.
-            if expanded {
-                withAnimation(.easeOut(duration: RecorderFeedbackTiming.contractionSeconds)) { expanded = false }
-            }
-            withAnimation(.linear(duration: RecorderFeedbackTiming.recordingFadeSeconds)) { recordingOpacity = 0 }
-            withAnimation(.linear(duration: 0.090)) { feedbackOpacity = 1 }
+        } else if contractionStartedAt == nil {
+            // A completion arriving during contraction must not restart it.
+            contractionStartedAt = .now
         }
         if target == .cancelled { savedTranscript = "" }
         if target == .completed || target == .cancelled { onFeedbackPresented(target) }
@@ -211,11 +225,11 @@ private struct ProcessingCompletionIcon: View {
 
     var body: some View {
         // Terminal frames come from the parent's existing deadline-driven timeline.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || completed)) { _ in
+        RecorderFrames(schedule: reduceMotion || completed ? .paused : .processing) { now in
             let progress = completed ? frame.glyphProgress : 0
             let seconds = RecorderWorkingGlyph.activityElapsedSeconds(
                 origin: activityStartedAt,
-                sampledAt: .now,
+                sampledAt: now,
                 completionStartedAt: completed ? feedbackStartedAt ?? activityStartedAt : nil
             )
             let segments = RecorderWorkingGlyph.segments(

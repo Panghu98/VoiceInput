@@ -157,11 +157,8 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         }
     }
     let microphoneSettings: MicrophoneSettingsModel
-    @Published private(set) var audioLevel: Double = 0.04
-    @Published private(set) var audioLevels: [Double] = []
+    let waveform = RecorderWaveform()
     @Published private(set) var elapsedSeconds = 0
-    @Published private(set) var processingElapsedSeconds = 0.0
-    @Published private(set) var hasProcessingElapsed = false
     @Published private(set) var processingFeedback = ProcessingFeedback.finalizingRecognition
     @Published private(set) var liveTranscript = ""
     @Published private(set) var grammarStatus = ""
@@ -280,10 +277,7 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private var processingTask: Task<Void, Never>?
     private var shortcutMachine = ShortcutStateMachine()
     private var capturedTextInputTarget: CapturedTextInputTarget?
-    private var waveform = WaveformBuffer(capacity: 32)
-    private var waveformDisplayCadence = WaveformDisplayCadence()
     private var timer: Timer?
-    private var processingTimer: Timer?
     private var processingStartedAt: ContinuousClock.Instant?
     private var completionFeedbackTask: Task<Void, Never>?
     private let completionSoundPlayer = CompletionSoundPlayer()
@@ -644,8 +638,6 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
         recordingPreparationTask = nil
         timer?.invalidate()
         timer = nil
-        processingTimer?.invalidate()
-        processingTimer = nil
         processingStartedAt = nil
         completionFeedbackTask?.cancel()
         completionFeedbackTask = nil
@@ -2419,20 +2411,11 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func appendAudioLevel(_ level: Double) {
-        // The current-level indicator must respond even while history is between buckets.
-        audioLevel = level
-        guard let displayedLevel = waveformDisplayCadence.sample(
-            level, at: ProcessInfo.processInfo.systemUptime
-        ) else { return }
-        waveform.append(displayedLevel)
-        audioLevels = waveform.samples
+        waveform.append(level, at: ProcessInfo.processInfo.systemUptime)
     }
 
     private func resetWaveform() {
         waveform.reset()
-        waveformDisplayCadence.reset()
-        audioLevels = []
-        audioLevel = 0.03
     }
 
     private func completeRecording(
@@ -3016,15 +2999,13 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             // Display-only fixture: no recording, pipeline completion, insertion or timers.
             liveTranscript = LeadingSpeechFillerSanitizer.sanitize(qaLiveTranscript ?? "")
             elapsedSeconds = 12
-            processingElapsedSeconds = 1.2
-            hasProcessingElapsed = qaRecorderPreviewState == .processing || qaRecorderPreviewState == .completed
             processingFeedback = qaRecorderPreviewState == .completed ? .completedVerbatim : .finalizingRecognition
             recorderStatusMessage = qaRecorderPreviewState == .blocked ? "语音服务暂时不可用，请稍后重试" : ""
             if qaRecorderPreviewState == .recording {
                 // Static fixtures already contain display-spaced samples.
-                [0.05, 0.14, 0.36, 0.84, 0.48, 0.27, 0.07].forEach { waveform.append($0) }
-                audioLevels = waveform.samples
-                audioLevel = audioLevels.last ?? 0.03
+                for (index, level) in [0.05, 0.14, 0.36, 0.84, 0.48, 0.27, 0.07].enumerated() {
+                    waveform.append(level, at: Double(index) * WaveformDisplayCadence.interval)
+                }
             }
             recorderState = qaRecorderPreviewState
             return
@@ -3060,39 +3041,21 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     }
 
     private func beginProcessingFeedback() {
-        processingTimer?.invalidate()
         completionFeedbackTask?.cancel()
         completionFeedbackTask = nil
         processingStartedAt = .now
-        processingElapsedSeconds = 0
-        hasProcessingElapsed = true
         processingFeedback = .finalizingRecognition
         recorderStatusMessage = processingFeedback.title
         recorderState = .processing
-        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
-            self?.updateProcessingElapsedSeconds()
-        }
-        processingTimer = timer
-        RunLoop.main.add(timer, forMode: .common)
-    }
-
-    private func updateProcessingElapsedSeconds() {
-        guard let processingStartedAt else { return }
-        processingElapsedSeconds = Self.seconds(processingStartedAt.duration(to: .now))
     }
 
     private func currentProcessingDurationMilliseconds() -> Int64 {
-        guard let processingStartedAt else {
-            return Int64((processingElapsedSeconds * 1_000).rounded())
-        }
+        guard let processingStartedAt else { return 0 }
         return Self.milliseconds(processingStartedAt.duration(to: .now))
     }
 
     @discardableResult
     private func finishProcessingMeasurement() -> Int64 {
-        updateProcessingElapsedSeconds()
-        processingTimer?.invalidate()
-        processingTimer = nil
         let milliseconds = currentProcessingDurationMilliseconds()
         processingStartedAt = nil
         return milliseconds
@@ -3101,13 +3064,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
     private func resetProcessingFeedback() {
         recorderFeedbackStartedAt = nil
         completionSoundGate.cancel()
-        processingTimer?.invalidate()
-        processingTimer = nil
         processingStartedAt = nil
         completionFeedbackTask?.cancel()
         completionFeedbackTask = nil
-        processingElapsedSeconds = 0
-        hasProcessingElapsed = false
         processingFeedback = .finalizingRecognition
     }
 
@@ -3127,16 +3086,9 @@ final class ApplicationModel: ObservableObject, @unchecked Sendable {
             self.recorderState = .idle
             self.liveTranscript = ""
             self.recorderStatusMessage = ""
-            self.processingElapsedSeconds = 0
-            self.hasProcessingElapsed = false
             self.processingFeedback = .finalizingRecognition
             self.completionFeedbackTask = nil
         }
-    }
-
-    private static func seconds(_ duration: Duration) -> Double {
-        let components = duration.components
-        return Double(components.seconds) + Double(components.attoseconds) / 1_000_000_000_000_000_000
     }
 
     private static func milliseconds(_ duration: Duration) -> Int64 {

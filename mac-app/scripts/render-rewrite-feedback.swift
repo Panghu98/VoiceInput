@@ -42,7 +42,7 @@ struct RenderRewriteFeedback {
         // This explicit opaque test backdrop does not claim to reproduce live glass.
         let view = content
             .background {
-                RoundedRectangle(cornerRadius: RecorderOverlayLayout.compactCornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius, style: .continuous)
                     .fill(scheme == .dark ? Color(white: 0.14) : Color(white: 0.94))
             }
             .environment(\.colorScheme, scheme)

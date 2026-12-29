@@ -1,0 +1,14 @@
+recording publications 117 home_body 100 panel_body 100 wave_body 100 main_layout 100 overlay_layout 27782 cpu_ms 1738.706
+recording publications 118 home_body 100 panel_body 100 wave_body 100 main_layout 100 overlay_layout 26337 cpu_ms 1751.652
+recording publications 116 home_body 100 panel_body 100 wave_body 100 main_layout 100 overlay_layout 25313 cpu_ms 1717.054
+contraction publications 9 home_body 3 panel_body 3 wave_body 1 main_layout 3 overlay_layout 3077 cpu_ms 295.315
+contraction wall_ms 300
+processing wall_ms 1000
+processing publications 10 home_body 10 panel_body 10 wave_body 0 main_layout 10 overlay_layout 30014 cpu_ms 998.839
+duration_ms 1300
+completion publications 9 home_body 2 panel_body 2 wave_body 0 main_layout 2 overlay_layout 15503 cpu_ms 549.416
+completion wall_ms 550
+idle publications 0 home_body 0 panel_body 0 wave_body 0 main_layout 0 overlay_layout 11688 cpu_ms 399.695
+idle wall_ms 400
+returned_idle true
+panel-before / 9.00 s / exit 0

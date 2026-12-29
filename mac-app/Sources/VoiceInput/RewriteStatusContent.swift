@@ -35,8 +35,8 @@ private struct RewriteWorkingIndicator: View {
     @State private var startedAt: ContinuousClock.Instant = .now
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { _ in
-            let duration = startedAt.duration(to: .now).components
+        RecorderFrames(schedule: reduceMotion ? .paused : .processing) { now in
+            let duration = startedAt.duration(to: now).components
             RewriteWordTiles(elapsedSeconds: Double(duration.seconds) + Double(duration.attoseconds) / 1e18,
                              reduceMotion: reduceMotion)
         }

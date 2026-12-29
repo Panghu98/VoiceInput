@@ -112,9 +112,9 @@ struct RecorderPanel: View {
     private var stateCapsule: some View {
         ZStack(alignment: .top) {
             FluidRecorderCard(state: capsuleState ?? model.recorderState, transcript: model.liveTranscript,
-                              levels: model.audioLevels, time: formattedTime,
+                              waveform: model.waveform, time: formattedTime,
                               reduceMotion: accessibilityReduceMotion,
-                              currentLevel: model.audioLevel,
+                              isVisible: model.recorderState != .idle,
                               processingTitle: model.processingFeedback.title,
                               usesRewriteAnimation: usesRewriteAnimation,
                               onCancelRewrite: { model.cancelRecording() },
