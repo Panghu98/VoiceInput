@@ -21,8 +21,8 @@ struct AboutView: View {
                 .accessibilityLabel(version.accessibilityDescription)
                 .accessibilityIdentifier("about-version")
             Divider()
-            Link("查看发布版本…", destination: URL(string: "https://github.com/Panghu98/VoiceInput/releases")!)
-                .help("在浏览器中打开声流的 GitHub 发布页")
+            ReleaseCheckRow(currentVersion: version.shortVersion)
+            Divider()
             HStack {
                 Text("诊断日志").foregroundStyle(.secondary)
                 Spacer()
@@ -38,5 +38,51 @@ struct AboutView: View {
             Text(value).font(.system(.body, design: .monospaced)).foregroundStyle(.secondary)
                 .textSelection(.enabled)
         }.accessibilityElement(children: .combine)
+    }
+}
+
+private struct ReleaseCheckRow: View {
+    let currentVersion: String?
+    @State private var checking = false
+    @State private var result: ReleaseCheck?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button("检查新版本") { checking = true }
+                .disabled(checking)
+                .accessibilityIdentifier("check-for-updates")
+                .help("与 GitHub 最新正式版比较，不会自动下载")
+            if checking {
+                ProgressView().controlSize(.small).accessibilityLabel("正在检查新版本")
+            } else if let result {
+                message(for: result)
+                    .font(AppTypography.secondary)
+                    .accessibilityIdentifier("update-check-result")
+            }
+            Spacer(minLength: 0)
+            if !checking, case .available = result {
+                Link("前往下载…", destination: URL(string: "https://github.com/Panghu98/VoiceInput/releases/latest")!)
+            } else {
+                Link("查看发布版本…", destination: URL(string: "https://github.com/Panghu98/VoiceInput/releases")!)
+            }
+        }
+        .task(id: checking) {
+            guard checking else { return }
+            let outcome = await ReleaseCheck.latest(for: currentVersion)
+            guard !Task.isCancelled else { return }
+            result = outcome
+            checking = false
+        }
+    }
+
+    private func message(for result: ReleaseCheck) -> Text {
+        switch result {
+        case .current: Text("已是最新版本")
+        case .available(let version): Text("发现新版本 \(version)").bold()
+        case .ahead: Text("本机版本高于 GitHub 最新版")
+        case .invalidVersion: Text("无法识别版本号，请查看发布页")
+        case .rateLimited: Text("检查次数过多，请稍后再试")
+        case .unavailable: Text("无法获取最新版本，请稍后重试")
+        }
     }
 }

@@ -1507,6 +1507,34 @@ tests.check(
     "UT-033 缺少 Bundle 版本时使用非空降级文案"
 )
 
+func checkRelease(_ current: String?, _ tag: String, status: Int = 200,
+                  draft: Bool = false, prerelease: Bool = false) -> ReleaseCheck {
+    let data = try! JSONSerialization.data(withJSONObject: [
+        "tag_name": tag, "draft": draft, "prerelease": prerelease
+    ])
+    return ReleaseCheck.evaluate(currentVersion: current, status: status, data: data)
+}
+
+tests.check(checkRelease("0.1.87", "v0.1.87") == .current, "UPDATE-01 发布标签与短版本相同")
+tests.check(checkRelease("0.1.87", "0.1.87") == .current, "UPDATE-02 接受无前缀标签")
+tests.check(checkRelease("0.1.9", "v0.1.10") == .available("0.1.10"), "UPDATE-03 按数字比较补丁版本")
+tests.check(checkRelease("0.1.100", "v0.2.0") == .available("0.2.0"), "UPDATE-04 次版本优先")
+tests.check(checkRelease("0.99.99", "V1.0.0") == .available("1.0.0"), "UPDATE-05 主版本优先")
+tests.check(checkRelease("0.1.100", "v0.1.87") == .ahead, "UPDATE-06 本地领先不提示降级")
+tests.check(checkRelease(nil, "v0.1.87") == .invalidVersion, "UPDATE-07 不猜测缺失的本地版本")
+tests.check(checkRelease("开发构建", "v0.1.87") == .invalidVersion, "UPDATE-08 本地短版本无效")
+for invalid in ["", "v0.1", "v0..1", "v0.1.-1", "v0.1.87-beta", "v0.1.87.1", "v0.1.87/other", "v0.1.9999999999999999999999"] {
+    tests.check(checkRelease("0.1.86", invalid) == .invalidVersion, "UPDATE-09 拒绝无效标签 \(invalid)")
+}
+tests.check(checkRelease("0.1.87", "v0.1.88", draft: true) == .unavailable, "UPDATE-10 忽略草稿")
+tests.check(checkRelease("0.1.87", "v0.1.88", prerelease: true) == .unavailable, "UPDATE-11 忽略预发布")
+tests.check(checkRelease("0.1.87", "v0.1.87", status: 429) == .rateLimited, "UPDATE-12 请求限流可重试")
+for status in [403, 404, 503] {
+    tests.check(checkRelease("0.1.87", "v0.1.87", status: status) == .unavailable, "UPDATE-13 HTTP \(status) 不误报最新")
+}
+tests.check(ReleaseCheck.evaluate(currentVersion: "0.1.87", status: 200, data: Data("{}".utf8)) == .unavailable,
+            "UPDATE-14 缺少发布信息时不误报最新")
+
 let settingsPages = SettingsPage.allCases
 tests.check(
     settingsPages.map(\.rawValue) == ["models", "input", "system", "about"],
