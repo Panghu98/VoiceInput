@@ -4,6 +4,9 @@ import VoiceInputCore
 struct ContentView: View {
     @EnvironmentObject private var model: ApplicationModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var focusedSidebarPage: AppPage?
+    @State private var showsSidebarFocus = false
+    @State private var sidebarFocusMonitor: Any?
 
     var body: some View {
         Group {
@@ -90,9 +93,30 @@ struct ContentView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .focused($focusedSidebarPage, equals: page)
                         .accessibilityIdentifier("navigate-" + page.rawValue)
                         .accessibilityAddTraits(model.selectedPage == page ? .isSelected : [])
                     }
+                }
+                // macOS can focus the first button automatically. Only show the ring for keyboard navigation.
+                .focusEffectDisabled(!showsSidebarFocus)
+                .onAppear {
+                    guard sidebarFocusMonitor == nil else { return }
+                    sidebarFocusMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { event in
+                        guard event.window?.identifier?.rawValue == "VoiceInput.main" else { return event }
+                        if event.type == .leftMouseDown {
+                            showsSidebarFocus = false
+                            if focusedSidebarPage != nil { focusedSidebarPage = nil }
+                        } else if event.keyCode == 48 { // Tab or Shift-Tab
+                            showsSidebarFocus = true
+                        }
+                        return event
+                    }
+                }
+                .onDisappear {
+                    if let sidebarFocusMonitor { NSEvent.removeMonitor(sidebarFocusMonitor) }
+                    sidebarFocusMonitor = nil
+                    showsSidebarFocus = false
                 }
                 Spacer()
                 Divider()
