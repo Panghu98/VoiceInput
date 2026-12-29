@@ -1,0 +1,17 @@
+Signing mode: local
+Signing identity: VoiceInput Local Code Signing
+Generated: /Users/panghu/work/voice-input-compact-workbench/mac-app/Resources/VoiceInputIcon.png
+Generated: /Users/panghu/work/voice-input-compact-workbench/mac-app/Resources/VoiceInput.icns
+Building for production...
+[0/6] Write sources
+[2/6] Write swift-version--1AB21518FC5DEDBE.txt
+[3/7] Compiling VoiceInputAudioRing VoiceInputAudioRing.c
+[5/7] Compiling VoiceInputCore ASRModelSwitchPolicy.swift
+[6/8] Compiling VoiceInput AboutView.swift
+[6/8] Write Objects.LinkFileList
+[7/8] Linking VoiceInput
+Build of product 'VoiceInput' complete! (38.13s)
+/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/.VoiceInput.app.tmp: replacing existing signature
+/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app/Contents/Info.plist: OK
+Built: /Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app
+Bundle size: 7012 KB

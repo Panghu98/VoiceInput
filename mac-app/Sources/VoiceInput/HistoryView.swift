@@ -1,171 +1,111 @@
 import SwiftUI
+import VoiceInputCore
 
 struct HistoryView: View {
     @EnvironmentObject private var model: ApplicationModel
+    @State private var search = ""
+    @State private var filter = InputHistoryFilter.all
+    @State private var expanded: Set<UUID> = []
+
+    private var entries: [LastInputResult] {
+        filter.entries(in: model.historyEntries, matching: search)
+    }
+    private var dates: [Date] {
+        Set(entries.map { Calendar.autoupdatingCurrent.startOfDay(for: $0.timestamp) }).sorted(by: >)
+    }
 
     var body: some View {
-        ScrollView {
-            if let result = model.lastInput {
-                resultContent(result)
-            } else {
-                emptyContent
-            }
-        }
-        .background(Color(nsColor: .windowBackgroundColor))
-        .alert("撤销本次输入？", isPresented: $model.isUndoConfirmationPresented) {
-            Button("取消", role: .cancel) {}
-            Button("撤销输入", role: .destructive) { model.confirmUndoHistory() }
-        } message: {
-            Text("最近一次结果会从当前窗口移除。不会修改系统中已经存在的文本。")
-        }
-    }
-
-    private func resultContent(_ result: LastInputResult) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("最近一次输入").font(.system(size: 28, weight: .bold))
-                    Text(result.timestamp, format: .dateTime.year().month().day().hour().minute())
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Label(
-                    model.isHistoryEntryPersisted(result.id) ? "已保存到本机" : "仅本次会话 · 5 分钟内可查看",
-                    systemImage: model.isHistoryEntryPersisted(result.id) ? "externaldrive.fill.badge.checkmark" : "clock.fill"
-                )
-                    .font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            }
-
-            if model.historyEntries.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(model.historyEntries) { entry in
-                            Button {
-                                model.selectHistoryEntry(entry.id)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(entry.timestamp, format: .dateTime.month().day().hour().minute())
-                                        .font(.caption.weight(.semibold))
-                                    Text(entry.rewrittenText)
-                                        .font(.caption2)
-                                        .lineLimit(1)
-                                        .frame(width: 180, alignment: .leading)
-                                }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .background(
-                                    entry.id == result.id ? Color.blue.opacity(0.12) : Color(nsColor: .controlBackgroundColor),
-                                    in: RoundedRectangle(cornerRadius: 10)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .stroke(entry.id == result.id ? Color.blue.opacity(0.45) : Color.primary.opacity(0.08))
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("选择 \(entry.timestamp.formatted(date: .abbreviated, time: .shortened)) 的输入")
-                        }
-                    }
-                }
-                .accessibilityLabel("历史记录")
-            }
-
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) {
-                    HStack(spacing: 10) {
-                        Image(systemName: model.historyUsingRaw ? "waveform" : "sparkles")
-                            .foregroundStyle(.blue)
-                            .frame(width: 32, height: 32)
-                            .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(model.historyUsingRaw ? "原声版本" : "轻量改写").font(.headline)
-                            Text(model.historyUsingRaw ? "已恢复原声转写" : "保留原意，清理口头表达")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    Button(model.historyUsingRaw ? "恢复改写" : "恢复原声", systemImage: "arrow.counterclockwise") {
-                        model.toggleHistoryVersion()
-                    }
-                    Button("复制", systemImage: "doc.on.doc") { model.copyHistoryResult() }
-                }
-                Text(model.historyUsingRaw ? result.rawText : result.rewrittenText)
-                    .font(.system(size: 16))
-                    .lineSpacing(7)
-                    .textSelection(.enabled)
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.1)))
-                Label(
-                    model.historyUsingRaw ? "这是识别模型返回的原始文字版本。" : "数字、专有名词、否定关系和不确定语气保持不变。",
-                    systemImage: "checkmark.shield.fill"
-                )
-                .font(.caption).foregroundStyle(.secondary)
-            }
-            .padding(22)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.blue.opacity(0.16)))
-
-            DisclosureGroup(isExpanded: $model.isOriginalExpanded) {
-                VStack(alignment: .leading, spacing: 12) {
-                    highlightedRawText(result)
-                        .font(.callout)
-                        .lineSpacing(7)
-                        .textSelection(.enabled)
-                        .padding(15)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    Label("浅黄色词语在轻量改写中被清理", systemImage: "square.fill")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
-                .padding(.top, 12)
-            } label: {
-                HStack {
-                    Label("原声转写", systemImage: "waveform")
-                    Spacer()
-                    Text("已标出被清理的口头词").font(.caption).foregroundStyle(.secondary)
-                }
-                .font(.callout.weight(.semibold))
-            }
-            .padding(18)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.primary.opacity(0.08)))
-
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
+                Text("历史记录").font(AppTypography.pageTitle)
                 Spacer()
-                Button("撤销本次输入", systemImage: "trash", role: .destructive) {
-                    model.isUndoConfirmationPresented = true
+                Button("保留 \(model.productPreferences.historyRetention.title) · 更改") {
+                    model.showSettings(.system)
+                }.buttonStyle(.plain).font(AppTypography.secondary).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 12) {
+                TextField("搜索历史记录", text: $search)
+                    .textFieldStyle(.roundedBorder).accessibilityLabel("搜索历史记录")
+                Picker("筛选输出模式", selection: $filter) {
+                    ForEach(InputHistoryFilter.allCases) { Text($0.title).tag($0) }
+                }.pickerStyle(.segmented).labelsHidden().frame(width: 232)
+                    .accessibilityLabel("筛选输出模式")
+            }
+            if !model.productPreferences.historyEnabled {
+                HStack {
+                    Text("历史保存已关闭，最近结果仅本次会话可见。").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("设置") { model.showSettings(.system) }
+                }.font(AppTypography.secondary)
+            }
+            if let notice = model.historyNotice { Text(notice).font(AppTypography.secondary).foregroundStyle(.red) }
+            if entries.isEmpty {
+                ContentUnavailableView(model.historyEntries.isEmpty ? "还没有输入记录" : "没有匹配的记录",
+                    systemImage: "clock.arrow.circlepath",
+                    description: Text(model.historyEntries.isEmpty ? "完成语音输入后，可在这里查看结果。" : "试试其他关键词，或选择全部模式。"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(dates, id: \.self) { date in
+                            Section {
+                                ForEach(entries.filter { Calendar.autoupdatingCurrent.isDate($0.timestamp, inSameDayAs: date) }) { entry in
+                                    row(entry)
+                                }
+                            } header: {
+                                Text(dayTitle(date)).font(AppTypography.secondary).foregroundStyle(.secondary)
+                                    .padding(.top, 2)
+                            }
+                        }
+                    }
                 }
             }
-        }
-        .padding(42)
-        .padding(.bottom, 110)
-        .frame(maxWidth: 920, alignment: .topLeading)
-    }
-
-    private var emptyContent: some View {
-        ContentUnavailableView {
-            Label("还没有最近输入", systemImage: "clock.arrow.circlepath")
-        } description: {
-            Text("完成一次语音输入后，本次最终结果和原声转写会立即出现在这里。")
-        } actions: {
-            Button("恢复演示内容", systemImage: "arrow.counterclockwise") { model.restoreDemoHistory() }
-        }
-        .frame(maxWidth: .infinity, minHeight: 600)
-        .padding(.bottom, 100)
-    }
-
-    private func highlightedRawText(_ result: LastInputResult) -> Text {
-        var attributed = AttributedString(result.rawText)
-        for token in result.removedTokens {
-            var searchStart = attributed.startIndex
-            while searchStart < attributed.endIndex,
-                  let range = attributed[searchStart...].range(of: token) {
-                attributed[range].backgroundColor = .yellow.opacity(0.28)
-                searchStart = range.upperBound
+            if model.historyEntries.contains(where: { $0.writingMode == nil }) {
+                Text("旧记录未保存输出模式，可在“全部”中查看。")
+                    .font(AppTypography.secondary).foregroundStyle(.secondary)
             }
         }
-        return Text(attributed)
+        .padding(.horizontal, WorkbenchLayout.horizontalPadding)
+        .padding(.vertical, WorkbenchLayout.verticalPadding)
+        .background(Color(nsColor: .textBackgroundColor))
+        .onAppear { model.pruneHistory() }
+        .accessibilityIdentifier("history-page")
+    }
+
+    private func row(_ entry: LastInputResult) -> some View {
+        let isExpanded = expanded.contains(entry.id)
+        return WorkbenchCard {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 10) {
+                    Text(entry.timestamp, format: .dateTime.hour().minute()).monospacedDigit()
+                        .accessibilityLabel(entry.timestamp.formatted(date: .complete, time: .shortened))
+                    Text(entry.writingMode?.displayName ?? "旧记录 · 模式未记录")
+                    Spacer()
+                    Button(isExpanded ? "收起" : "展开全文") {
+                        if isExpanded { expanded.remove(entry.id) } else { expanded.insert(entry.id) }
+                    }.accessibilityValue(isExpanded ? "已展开" : "已收起")
+                    Button("复制") { model.copyHistoryEntry(entry) }
+                        .accessibilityLabel("复制 \(entry.timestamp.formatted(date: .abbreviated, time: .shortened)) 的结果")
+                }.font(AppTypography.secondary).foregroundStyle(.secondary).buttonStyle(.plain)
+                Text(entry.rewrittenText).font(AppTypography.primary)
+                    .lineLimit(isExpanded ? nil : 2).fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .top, spacing: 6) {
+                    Text("原声：")
+                    Text(entry.rawText).lineLimit(isExpanded ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if isExpanded {
+                        Button("复制原声") { model.copyHistoryEntry(entry, raw: true) }.buttonStyle(.plain)
+                    }
+                }.font(AppTypography.secondary).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func dayTitle(_ date: Date) -> String {
+        let calendar = Calendar.autoupdatingCurrent
+        let prefix = calendar.isDateInToday(date) ? "今天 · " : calendar.isDateInYesterday(date) ? "昨天 · " : ""
+        return prefix + date.formatted(.dateTime.year().month().day())
     }
 }

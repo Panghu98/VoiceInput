@@ -1,0 +1,34 @@
+[
+  {
+    "name": "release-0159-build",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "exit_code": 0,
+    "duration_s": 9.812
+  },
+  {
+    "name": "release-0159-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.112
+  },
+  {
+    "name": "core-0159",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.577
+  }
+]

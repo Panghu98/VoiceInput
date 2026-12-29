@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-13",
+  "case": "UI-03",
+  "result": "阻塞",
+  "installed_version": "0.1.79 (79)",
+  "sanitization": "仅保留页面类型和版本；未输出或存储近期输入正文",
+  "foreground_input_attempted": false,
+  "retained_screenshot": null,
+  "screenshot_reason": "重开前主页含近期输入，未截图；用户现已进入统计页，但当前会话没有Computer Use工具，无法取得新截图",
+  "pending_user_action": null,
+  "blockers": [
+    "当前会话没有Computer Use工具，无法继续读取或拍摄真实界面；插件检索未找到相关连接入口"
+  ],
+  "implemented_source_changed_this_run": false,
+  "package_and_installed_sha256": "8937d6a0739009bf49b769e6be4187bfd10f4c94dfc0c2c1abd4b9e514a2c0c8",
+  "fresh_background_checks": [
+    {
+      "case": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "seconds": 0.126,
+      "exit": 0
+    },
+    {
+      "case": "zip-integrity",
+      "command": [
+        "/usr/bin/unzip",
+        "-t",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.79-79-macOS.zip"
+      ],
+      "seconds": 0.031,
+      "exit": 0
+    },
+    {
+      "case": "core",
+      "command": [
+        "swift",
+        "run",
+        "--package-path",
+        "mac-app",
+        "VoiceInputCoreTests"
+      ],
+      "seconds": 3.119,
+      "exit": 0
+    }
+  ],
+  "last_successful_cua_observation": {
+    "relative_time": "用户确认重开之前",
+    "running_window_version": "0.1.78 (78)",
+    "page": "主页",
+    "seconds": 0.107,
+    "method": "app.getAXState({emit:false,disableDiffing:true})",
+    "applies_to_current_session_after_restart": false
+  },
+  "user_reported_state": {
+    "restarted": true,
+    "page": "统计",
+    "verified_by_cua": false
+  },
+  "current_running_version_verified": null,
+  "app_restarted_by_assistant": false,
+  "background_input_guarantee": "点击、滚动及键盘输入的后台保证仍待确认；没有尝试前台动作"
+}

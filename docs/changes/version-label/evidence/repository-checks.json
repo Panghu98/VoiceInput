@@ -1,0 +1,32 @@
+[
+  {
+    "command": [
+      "git",
+      "add",
+      "docs/changes/version-label"
+    ],
+    "exit": 0,
+    "seconds": 0.015,
+    "output": ""
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--cached",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.014,
+    "output": ""
+  },
+  {
+    "command": [
+      "zsh",
+      "scripts/verify-repository-safety.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.717,
+    "output": "✓ REPO-SAFETY 敏感路径均被忽略，Git 索引未命中已知密钥模式\n"
+  }
+]

@@ -210,20 +210,20 @@ public enum RewriteSemanticPreserver {
     private static let outputFirstOrderedItem = try! NSRegularExpression(
         pattern: #"(?m)(?:^|[\s：:。；;])[\t ]*(1[.．、\)）][\t ]*(?=[^\d]))"#
     )
-    private static let firstNumericMarker = try! NSRegularExpression(
-        pattern: #"^1[.．、\)）][\t ]*"#
+    private static let lineNumericMarkers = try! NSRegularExpression(
+        pattern: #"(?m)^([\t ]*)([1-9]\d*)[.．、\)）](?:[\t ]+(?=\S)|(?=[^\d\s]))"#
     )
-    private static let laterNumericMarkers = try! NSRegularExpression(
-        pattern: #"\s*((?:[2-9]|[1-9]\d+))[.．、\)）][\t ]*(?=[^\d])"#
+    private static let inlineNumericMarkers = try! NSRegularExpression(
+        pattern: #"(?:(?<=[。！？!?；;])[\t ]*|(?<=\S)[\t ]+(?=\d+[.．\)）][\t ]+\S))((?:[2-9]|[1-9]\d+))[.．、\)）](?:[\t ]+(?=\S)|(?=[^\d\s]))"#
     )
     private static let outputFirstBulletItem = try! NSRegularExpression(
         pattern: #"(?m)(?:^|[\s：:。；;])[\t ]*([-•·][\t ]+(?=\S))"#
     )
-    private static let firstBulletMarker = try! NSRegularExpression(
-        pattern: #"^[-•·][\t ]+"#
+    private static let lineBulletMarkers = try! NSRegularExpression(
+        pattern: #"(?m)^([\t ]*)[-•·][\t ]+(?=\S)"#
     )
-    private static let laterBulletMarkers = try! NSRegularExpression(
-        pattern: #"\s*[-•·][\t ]+(?=\S)"#
+    private static let inlineBulletMarkers = try! NSRegularExpression(
+        pattern: #"(?:(?<=[。！？!?；;])[\t ]*|(?<=\S)[\t ]+)[-•·][\t ]+(?=\S)"#
     )
     private static let leadInTerminalCharacters = CharacterSet(
         charactersIn: " \t\r\n，,。.!！？；;：:"
@@ -326,13 +326,13 @@ public enum RewriteSemanticPreserver {
     private static func canonicalOrderedList(_ rawText: String) -> String {
         var text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         let firstRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        text = firstNumericMarker.stringByReplacingMatches(
+        text = lineNumericMarkers.stringByReplacingMatches(
             in: text,
             range: firstRange,
-            withTemplate: "1. "
+            withTemplate: "$1$2. "
         )
         let remainingRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        return laterNumericMarkers.stringByReplacingMatches(
+        return inlineNumericMarkers.stringByReplacingMatches(
             in: text,
             range: remainingRange,
             withTemplate: "\n$1. "
@@ -343,13 +343,13 @@ public enum RewriteSemanticPreserver {
     private static func canonicalBulletList(_ rawText: String) -> String {
         var text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         let firstRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        text = firstBulletMarker.stringByReplacingMatches(
+        text = lineBulletMarkers.stringByReplacingMatches(
             in: text,
             range: firstRange,
-            withTemplate: "- "
+            withTemplate: "$1- "
         )
         let remainingRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        return laterBulletMarkers.stringByReplacingMatches(
+        return inlineBulletMarkers.stringByReplacingMatches(
             in: text,
             range: remainingRange,
             withTemplate: "\n- "
@@ -366,90 +366,83 @@ public enum RewriteRequestBuilder {
         rawText: String,
         writingMode: WritingMode,
         grammarValidationEnabled: Bool,
-        dictionaryWords: [String]
+        dictionaryWords: [String],
+        systemPrompt: String? = nil
     ) throws -> URLRequest {
+        let model = model.normalized
+        guard model.isValid else { throw LocalModelConfigurationError.invalidModelID(.rewrite) }
         let validation = GrammarInputValidator.validate(rawText)
         guard validation.isValid else {
             throw SpeechPipelineError.invalidInput(validation.message ?? "输入无效")
         }
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw SpeechPipelineError.missingAPIKey }
-        guard var components = URLComponents(string: baseURL), components.scheme?.lowercased() == "https" else {
+        guard let url = ModelEndpointConfiguration.chatCompletionsURL(baseURL) else {
             throw SpeechPipelineError.invalidRewriteURL
         }
-        var path = components.path
-        if !path.hasSuffix("/chat/completions") {
-            if path.hasSuffix("/") { path.removeLast() }
-            path += "/chat/completions"
-        }
-        components.path = path
-        guard let url = components.url else { throw SpeechPipelineError.invalidRewriteURL }
 
-        let modeRule = writingMode == .rewrite
-            ? "清理无语义口头词、连续重复和自我修正。"
-            : "尽量保留原词序和用词，只整理标点和明显连续重复。"
         let grammarRule = grammarValidationEnabled
             ? "检查并修正明显语病、缺失助词和标点。"
             : "不要主动修正语法，只执行输出模式规则。"
-        let formattingRule: String
-        if writingMode == .verbatim {
-            formattingRule = "内容排版：保持原声结构，不生成列表或重排段落。"
-        } else {
-            switch model.requestProtocol {
-            case .doubaoChatCompletions:
-                formattingRule = "内容排版：只在关系明确时采用最小结构；步骤、顺序或排名必须逐行使用连续“1. ”编号，无序并列必须逐行使用“- ”项目列表，多个完整主题用空行，单一短句保持单段。原总领句放在列表前，只可把句末改为冒号；不新增标题、事实、事项，不合并、删除、重排或遗漏有效信息。"
-            case .qwenChatCompletions:
-                formattingRule = """
-                内容排版：只在原声关系明确时选择最小必要结构。
-                - 有先后关系、步骤、排名或明确编号时，保持原始顺序，使用连续的纯文本编号，每行以“1. ”、“2. ”、“3. ”开头。
-                - 多个无先后关系的并列事项时，保持原始顺序，使用纯文本项目列表，每行以“- ”开头，不得虚构先后关系。
-                - 多个完整主题不适合列举时，用空行分段。
-                - 单一短句或结构不明确时保持单段，不要强制列表化。
-                - 原文已有的总领句必须保留在列表之前，允许仅把句末标点改为冒号；尤其不得删除其中的目的、动作、范围、对象、数量和条件。
-                - 不要添加原文没有的标题、总结、表格、引言或结尾；原文已有的总领句不是可删除的标题或引言。
-                - 不得新增、合并、删除、重排任何事项，也不得删除列表项之外的有效信息。
-                """
-            }
-        }
-        let structuredOutputRule: String
-        switch model.requestProtocol {
-        case .doubaoChatCompletions:
-            structuredOutputRule = """
-            只返回 JSON 对象，且只能包含下面四个字段：
-            - rewritten_text 必须是非空字符串。
-            - removed_tokens 必须是字符串数组，没有内容时返回空数组 []。
-            - grammar_valid 必须是布尔值。
-            - grammar_issues 必须是字符串数组，没有内容时返回空数组 []。
-            """
-        case .qwenChatCompletions:
-            structuredOutputRule = "只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。"
-        }
         let dictionary = dictionaryWords.isEmpty ? "无" : dictionaryWords.joined(separator: "、")
-        let prompt = """
+        let verbatimPrompt = """
         你是中文语音输入整理器。请只处理下面这一次转写，严格保留原意；保留数字、否定、时间、专有名词和不确定语气，不补充事实。
-        输出模式：\(modeRule)
+        输出模式：尽量保留原词序和用词，只整理标点和明显连续重复。
         语法校验：\(grammarRule)
-        \(formattingRule)
+        内容排版：保持原声结构，不生成列表或重排段落。
+        中英混合术语纠错：保持原声写法，不主动恢复或翻译英文术语。
         个人词典：\(dictionary)
-        \(structuredOutputRule)
+        只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
+        rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
         grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
         原始转写：\(rawText)
         """
+        let systemContent: String
+        let userContent: String
+        if writingMode == .rewrite {
+            let instructions = RewritePromptConfiguration.normalized(systemPrompt) ?? RewritePromptConfiguration.defaultText
+            let rewriteGrammarRule = grammarValidationEnabled
+                ? "在执行上述整理规则的基础上，同时修正明显语病、缺失助词和标点。"
+                : "仍执行上述整理与排版规则，但不额外修正语法。"
+            systemContent = """
+            \(instructions)
+
+            处理 user 数据中的 raw_text。将 dictionary_words 作为疑似错词的优先候选，读音或拼写和实际用途均吻合时采用词条原样。中文译义不算读音命中：词典有 Terminal，“打开终端”仍写“打开终端”。缺少软件用途线索时不强配近音：词典有 Swift，“斯威夫特明天来访”仍写“斯威夫特明天来访”。
+            语法校验：\(rewriteGrammarRule)
+            只返回 JSON 对象，字段必须是 rewritten_text、removed_tokens、grammar_valid、grammar_issues。
+            rewritten_text 必须是字符串；removed_tokens 和 grammar_issues 必须是字符串数组，无内容时返回 []；grammar_valid 必须是布尔值。
+            grammar_valid 表示原始转写是否无需语法修正；grammar_issues 只列实际修正点。
+            输出合法 JSON，不要使用 Markdown 代码块。
+            """
+            let inputData = try JSONSerialization.data(withJSONObject: [
+                "raw_text": rawText,
+                "dictionary_words": dictionaryWords,
+            ] as [String: Any], options: [.sortedKeys])
+            userContent = String(decoding: inputData, as: UTF8.self)
+        } else {
+            systemContent = "输出合法 JSON，不要使用 Markdown 代码块。"
+            userContent = verbatimPrompt
+        }
         var body: [String: Any] = [
             "model": model.rawValue,
             "messages": [
-                ["role": "system", "content": "输出合法 JSON，不要使用 Markdown 代码块。"],
-                ["role": "user", "content": prompt],
+                ["role": "system", "content": systemContent],
+                ["role": "user", "content": userContent],
             ],
-            "response_format": ["type": "json_object"],
-            "temperature": 0,
             "stream": false,
         ]
-        switch model.requestProtocol {
+        let requestProtocol = model.requestProtocol(for: baseURL)
+        if requestProtocol != .openAIChatCompletions {
+            body["response_format"] = ["type": "json_object"]
+            body["temperature"] = 0
+        }
+        switch requestProtocol {
         case .doubaoChatCompletions:
             body["thinking"] = ["type": "disabled"]
         case .qwenChatCompletions:
             body["enable_thinking"] = false
+        case .openAIChatCompletions:
+            break
         }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = "POST"
@@ -518,7 +511,8 @@ public enum SpeechResultFactory {
             timestamp: timestamp,
             rewrittenText: finalText,
             rawText: trimmedRaw,
-            removedTokens: removedTokens
+            removedTokens: removedTokens,
+            writingMode: writingMode
         )
     }
 }

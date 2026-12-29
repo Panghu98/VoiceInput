@@ -1,0 +1,9 @@
+{
+  "version": "0.1.60",
+  "build": 60,
+  "exit_code": 0,
+  "duration_s": 0.114,
+  "sha256": "bd920174609224b7ebfda1202023be0557c3f42f89f1d6e7d51092641acdf332",
+  "same_as_dist_zip": true,
+  "previous_app_preserved": "/Applications/.VoiceInput-update-0.1.60.noindex/VoiceInput-0.1.59.app"
+}

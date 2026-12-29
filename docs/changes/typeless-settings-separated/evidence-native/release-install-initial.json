@@ -1,0 +1,16 @@
+{
+  "version": "0.1.71",
+  "build": "71",
+  "installed_app": "/Applications/VoiceInput.app",
+  "backup_app": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.70-70-20261105-003048.app",
+  "old_pids": [
+    69864
+  ],
+  "quit_seconds": 0.104,
+  "duration_seconds": 0.333,
+  "dist_sha256": "63d0a37ff550540d72aca47045c2be27793034b4c93d074517fdded855826883",
+  "unpacked_sha256": "63d0a37ff550540d72aca47045c2be27793034b4c93d074517fdded855826883",
+  "installed_sha256": "63d0a37ff550540d72aca47045c2be27793034b4c93d074517fdded855826883",
+  "verify_exit": 0,
+  "launch": "pending background CUA launch"
+}

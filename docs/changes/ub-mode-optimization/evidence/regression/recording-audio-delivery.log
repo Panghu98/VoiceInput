@@ -1,0 +1,8 @@
+通过 GATE-01 pending target keeps first audio local then flushes in order; duration_ms=0.138
+通过 GATE-02 secure or canceled target never sends buffered or late audio; duration_ms=0.004
+通过 GATE-03 overflow fails once without leaking buffered audio; duration_ms=0.003
+通过 GATE-04 repeated readiness cannot duplicate first chunks; duration_ms=0.006
+通过 GATE-05 a fresh session cannot receive old canceled chunks; duration_ms=0.005
+通过 GATE-06 concurrent readiness preserves a serial producer's complete stream; duration_ms=1.332
+通过 GATE-07 final snapshot includes short tail and remains readable after cancel; duration_ms=0.039
+7/7 通过；仅使用生成数据，不访问硬件或服务

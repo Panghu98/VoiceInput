@@ -1,0 +1,19 @@
+{
+  "version": "0.1.83",
+  "build": 83,
+  "zipDistInstalledSHA256": "ee6f2d7b8923d90a89d442cbe62f90fdf7a5cecbbf89f7598a4134f97cd29fb3",
+  "appVerified": true,
+  "onlyCurrentPromptUpdated": true,
+  "configMode": "0600",
+  "runningPid": 16922,
+  "oldPidsExited": true,
+  "removed": {
+    ".app": 107,
+    ".zip": 91,
+    ".dmg": 1
+  },
+  "configVerification": "saved_matches_default=true current_request_verified=true dictionary_count=7",
+  "productionLaunchLogged": true,
+  "coreSeconds": 1.1,
+  "buildSeconds": 5.12
+}

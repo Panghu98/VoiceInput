@@ -1,0 +1,6 @@
+{
+  "exit_code": 0,
+  "duration_seconds": 5.341,
+  "images": 18,
+  "scope": "SwiftUI components only, native Picker unsupported by ImageRenderer"
+}

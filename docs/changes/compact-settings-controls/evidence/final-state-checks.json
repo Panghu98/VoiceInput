@@ -1,0 +1,20 @@
+{
+  "changed_preference_keys": [],
+  "product_preferences_unchanged": true,
+  "data_files_unchanged": true,
+  "file_hashes": {
+    "model-config.json": "b96ed1ed176b386106aa46fc7e4b7165a021618043a794c45d96a7cc96027fa2",
+    "daily-character-statistics.json": "a5a4c5a98723482ac8d03f24ef9bbf375049065f2ba48b3d5dc0b53191faa98a",
+    "input-history.json": "e808310036e1162186f021ecc2eb8a2e4cdfb31b00c0315d8e9eb4d0beaced9f"
+  },
+  "normal_process_commands": [
+    "/Applications/VoiceInput.app/Contents/MacOS/VoiceInput"
+  ],
+  "normal_process_only": true,
+  "spotlight": [
+    "/Applications/VoiceInput.app"
+  ],
+  "installed_sha256": "a80c0b4d4c65f2dd23ad27efcd0c96ac9f3079fb2d2936a04d8fc670a2853b3b",
+  "release_binary_unchanged": true,
+  "total_elapsed_seconds": 392.12
+}

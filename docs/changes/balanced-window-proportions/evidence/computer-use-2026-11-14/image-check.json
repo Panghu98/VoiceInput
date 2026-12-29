@@ -1,0 +1,63 @@
+{
+  "exit": 0,
+  "images": [
+    {
+      "decoded": true,
+      "file": "settings-input-default.jpg",
+      "height_pixels": 1120,
+      "width_pixels": 1480,
+      "format": "JPEG",
+      "sha256": "d2073714a1c9d6af7e99b6e1289a23509fa15ed12fe6ea3b94df981499633ec3"
+    },
+    {
+      "decoded": true,
+      "file": "settings-input-sensitivity-menu.jpg",
+      "height_pixels": 1120,
+      "width_pixels": 1480,
+      "format": "JPEG",
+      "sha256": "0d647cbe48cfe2087e4e280116157742fb34cbede65603ee247e2e9280d4a575"
+    },
+    {
+      "decoded": true,
+      "file": "settings-system-version.jpg",
+      "height_pixels": 1120,
+      "width_pixels": 1480,
+      "format": "JPEG",
+      "sha256": "14a0f60dc1028ec440e04b87f9748db11e6f1635c121f973253e88e64df8ecb2"
+    },
+    {
+      "decoded": true,
+      "file": "statistics-asr.jpg",
+      "height_pixels": 1324,
+      "width_pixels": 1620,
+      "format": "JPEG",
+      "sha256": "17a90947059085b60a76ed4c3645e486219f98b402cb777054a0d81367656a80"
+    },
+    {
+      "decoded": true,
+      "file": "statistics-default.jpg",
+      "height_pixels": 1324,
+      "width_pixels": 1620,
+      "format": "JPEG",
+      "sha256": "c9906717a9422cdb648c3f44608937caf579ad15f14390cab290f29bf07e9e2d"
+    },
+    {
+      "decoded": true,
+      "file": "statistics-expanded-scrolled.jpg",
+      "height_pixels": 1324,
+      "width_pixels": 1620,
+      "format": "JPEG",
+      "sha256": "4fa9f8e53ea0513aa8df6e78524979f2d3f4633641afefd5b32b71c6c2d79c5b"
+    },
+    {
+      "decoded": true,
+      "file": "statistics-return.jpg",
+      "height_pixels": 1324,
+      "width_pixels": 1620,
+      "format": "JPEG",
+      "sha256": "4b360ee82fedf6b5a49072aaf837be5943d8434ccfa9815036f29a98f89fa639"
+    }
+  ],
+  "seconds": 0.04885399341583252,
+  "original_capture_bytes_preserved": true
+}

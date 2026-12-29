@@ -1,0 +1,26 @@
+[
+  {
+    "case": "compile-window-test",
+    "command": [
+      "swiftc",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "mac-app/Sources/VoiceInput/WorkbenchLayout.swift",
+      "mac-app/Sources/VoiceInput/MainWindowSizeMigration.swift",
+      "mac-app/scripts/test-main-window-size.swift",
+      "-o",
+      "mac-app/.build/test-main-window-size"
+    ],
+    "seconds": 1.364,
+    "exit": 0
+  },
+  {
+    "case": "window-test",
+    "command": [
+      "mac-app/.build/test-main-window-size"
+    ],
+    "seconds": 1.426,
+    "exit": 0
+  }
+]

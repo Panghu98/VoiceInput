@@ -1,0 +1,74 @@
+[
+  {
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.018,
+    "output": ""
+  },
+  {
+    "command": [
+      "git",
+      "add",
+      "mac-app/Resources/Info.plist",
+      "mac-app/scripts/verify-release-app.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.014,
+    "output": ""
+  },
+  {
+    "command": [
+      "zsh",
+      "scripts/verify-repository-safety.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.756,
+    "output": "✓ REPO-SAFETY 敏感路径均被忽略，Git 索引未命中已知密钥模式\n"
+  },
+  {
+    "command": [
+      "git",
+      "commit",
+      "-m",
+      "build: package VoiceInput 0.1.81 with one version source"
+    ],
+    "exit": 0,
+    "seconds": 0.027,
+    "output": "[codex/fix-ub-mode-optimization ca9e52b] build: package VoiceInput 0.1.81 with one version source\n 2 files changed, 9 insertions(+), 5 deletions(-)\n"
+  },
+  {
+    "command": [
+      "git",
+      "add",
+      "README.md",
+      "scripts/run-regression.py"
+    ],
+    "exit": 0,
+    "seconds": 0.015,
+    "output": ""
+  },
+  {
+    "command": [
+      "zsh",
+      "scripts/verify-repository-safety.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.717,
+    "output": "✓ REPO-SAFETY 敏感路径均被忽略，Git 索引未命中已知密钥模式\n"
+  },
+  {
+    "command": [
+      "git",
+      "commit",
+      "-m",
+      "test: extend live regression to streaming and model transfer"
+    ],
+    "exit": 0,
+    "seconds": 0.023,
+    "output": "[codex/fix-ub-mode-optimization 8a21cd9] test: extend live regression to streaming and model transfer\n 2 files changed, 33 insertions(+), 4 deletions(-)\n"
+  }
+]

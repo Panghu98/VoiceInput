@@ -165,6 +165,15 @@ public enum DoubaoASRServerEvent: Equatable, Sendable {
 
 public enum DoubaoASRFrameParser {
     public static func parse(_ data: Data) throws -> DoubaoASRServerEvent {
+        try parseResponse(data).event
+    }
+
+    public struct Response: Sendable {
+        public let event: DoubaoASRServerEvent
+        public let audioDurationMilliseconds: Double?
+    }
+
+    public static func parseResponse(_ data: Data) throws -> Response {
         let bytes = [UInt8](data)
         guard bytes.count >= 4 else { throw DoubaoASRProtocolError.truncatedFrame }
         guard bytes[0] >> 4 == 0x01 else { throw DoubaoASRProtocolError.invalidHeader }
@@ -180,7 +189,7 @@ public enum DoubaoASRFrameParser {
         case 0x09:
             return try parseServerResponse(bytes, headerSize: headerSize, flags: flags, compression: compression)
         case 0x0f:
-            return try parseErrorResponse(bytes, headerSize: headerSize)
+            return Response(event: try parseErrorResponse(bytes, headerSize: headerSize), audioDurationMilliseconds: nil)
         default:
             throw DoubaoASRProtocolError.unsupportedMessageType(messageType)
         }
@@ -191,7 +200,7 @@ public enum DoubaoASRFrameParser {
         headerSize: Int,
         flags: UInt8,
         compression: UInt8
-    ) throws -> DoubaoASRServerEvent {
+    ) throws -> Response {
         var offset = headerSize
         if flags == 0x01 || flags == 0x03 {
             guard bytes.count >= offset + 4 else { throw DoubaoASRProtocolError.truncatedFrame }
@@ -208,10 +217,16 @@ public enum DoubaoASRFrameParser {
             throw DoubaoASRProtocolError.invalidPayload
         }
         let text = resultText(from: object) ?? ""
-        if flags == 0x02 || flags == 0x03 {
-            return .completed(text)
+        struct Metadata: Decodable {
+            struct Audio: Decodable { let duration: Double }
+            let audio_info: Audio
         }
-        return text.isEmpty ? .ready : .partial(text)
+        let duration = (try? JSONDecoder().decode(Metadata.self, from: decoded))?.audio_info.duration
+        let validDuration = duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+        if flags == 0x02 || flags == 0x03 {
+            return Response(event: .completed(text), audioDurationMilliseconds: validDuration)
+        }
+        return Response(event: text.isEmpty ? .ready : .partial(text), audioDurationMilliseconds: validDuration)
     }
 
     private static func parseErrorResponse(
@@ -265,8 +280,8 @@ public enum DoubaoRealtimeASRSendAction: Equatable, Sendable {
 }
 
 public struct DoubaoRealtimeASRSendGate: Sendable {
+    // An upper bound for one packet, never a minimum amount to accumulate.
     private let packetSize: Int
-    private var bufferedAudio = Data()
     private var pendingPackets: [Data] = []
     private var isSessionReady = false
     private var isFinishRequested = false
@@ -277,49 +292,37 @@ public struct DoubaoRealtimeASRSendGate: Sendable {
 
     public mutating func append(_ data: Data) -> [DoubaoRealtimeASRSendAction] {
         guard !isFinishRequested, !data.isEmpty else { return [] }
-        bufferedAudio.append(data)
-        formCompletePackets()
-        return isSessionReady ? drainKeepingLastPacket() : []
+        var offset = data.startIndex
+        while offset < data.endIndex {
+            let end = min(offset + packetSize, data.endIndex)
+            pendingPackets.append(Data(data[offset..<end]))
+            offset = end
+        }
+        return isSessionReady ? drain() : []
     }
 
     public mutating func markSessionReady() -> [DoubaoRealtimeASRSendAction] {
         guard !isSessionReady else { return [] }
         isSessionReady = true
-        return isFinishRequested ? finishActions() : drainKeepingLastPacket()
+        return isFinishRequested ? finishActions() : drain()
     }
 
     public mutating func requestFinish() -> [DoubaoRealtimeASRSendAction] {
         guard !isFinishRequested else { return [] }
         isFinishRequested = true
-        if !bufferedAudio.isEmpty {
-            pendingPackets.append(bufferedAudio)
-            bufferedAudio.removeAll(keepingCapacity: false)
-        }
         return isSessionReady ? finishActions() : []
     }
 
-    private mutating func formCompletePackets() {
-        while bufferedAudio.count >= packetSize {
-            pendingPackets.append(Data(bufferedAudio.prefix(packetSize)))
-            bufferedAudio.removeFirst(packetSize)
-        }
-    }
-
-    private mutating func drainKeepingLastPacket() -> [DoubaoRealtimeASRSendAction] {
-        var actions: [DoubaoRealtimeASRSendAction] = []
-        while pendingPackets.count > 1 {
-            actions.append(.audio(pendingPackets.removeFirst(), isFinal: false))
-        }
+    private mutating func drain() -> [DoubaoRealtimeASRSendAction] {
+        let actions = pendingPackets.map { DoubaoRealtimeASRSendAction.audio($0, isFinal: false) }
+        pendingPackets.removeAll(keepingCapacity: true)
         return actions
     }
 
     private mutating func finishActions() -> [DoubaoRealtimeASRSendAction] {
-        var actions: [DoubaoRealtimeASRSendAction] = []
-        while pendingPackets.count > 1 {
-            actions.append(.audio(pendingPackets.removeFirst(), isFinal: false))
-        }
-        actions.append(.audio(pendingPackets.popLast() ?? Data(), isFinal: true))
-        return actions
+        // All actual audio is already sent in order. A separate empty terminal
+        // payload ends the stream without retaining, repeating or adding samples.
+        drain() + [.audio(Data(), isFinal: true)]
     }
 }
 

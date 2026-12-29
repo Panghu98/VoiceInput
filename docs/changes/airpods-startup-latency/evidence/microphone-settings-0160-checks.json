@@ -1,0 +1,15 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-microphone-settings.sh"
+  ],
+  "source": "worker execution result",
+  "version": "0.1.60",
+  "passed": 31,
+  "exit_code": 0,
+  "duration_s": 5.218,
+  "test_body_s": 2.445,
+  "red_duration_s": 0.479,
+  "red_exit_code": 1,
+  "diff_check_exit_code": 0
+}

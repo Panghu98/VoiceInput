@@ -27,22 +27,42 @@ public enum ShortcutRecorderState: Equatable, Sendable {
 
 public struct ShortcutStateMachine: Sendable {
     public private(set) var state: ShortcutRecorderState = .idle
+    private var awaitsHoldPress = false
 
     public init() {}
 
+    /// Align a mouse-initiated recording with shortcut handling. Hold mode waits
+    /// for a new press before accepting a release from that recording.
+    @discardableResult
+    public mutating func beginRecording() -> Bool {
+        guard state == .idle else { return false }
+        state = .recording
+        awaitsHoldPress = true
+        return true
+    }
+
     public mutating func handle(_ event: ShortcutEvent, mode: ShortcutMode) -> ShortcutAction {
         switch (mode, event, state) {
+        case (.hold, .pressed, .recording) where awaitsHoldPress:
+            awaitsHoldPress = false
+            return .none
+        case (.hold, .released, .recording) where awaitsHoldPress:
+            return .none
         case (.hold, .pressed, .idle):
             state = .recording
+            awaitsHoldPress = false
             return .start
         case (.hold, .released, .recording):
             state = .idle
+            awaitsHoldPress = false
             return .stop
         case (.toggle, .pressed, .idle):
             state = .recording
+            awaitsHoldPress = false
             return .start
         case (.toggle, .pressed, .recording):
             state = .idle
+            awaitsHoldPress = false
             return .stop
         default:
             return .none
@@ -52,6 +72,7 @@ public struct ShortcutStateMachine: Sendable {
     public mutating func cancel() -> ShortcutAction {
         guard state == .recording else { return .none }
         state = .idle
+        awaitsHoldPress = false
         return .cancel
     }
 }

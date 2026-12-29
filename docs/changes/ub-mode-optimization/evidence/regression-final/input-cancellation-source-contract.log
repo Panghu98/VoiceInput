@@ -1,0 +1,1 @@
+STATIC-INPUT-CANCEL passed: clipboard follows activation; every write path rechecks session validity. Does not prove real UI cancellation.

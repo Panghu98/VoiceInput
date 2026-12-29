@@ -1,0 +1,2 @@
+INT-PROMPT 诊断：HTTP=200 chars=9 last_scalar=12290 semantic_guard=false
+✓ INT-PROMPT HTTP 200；自定义规则、四字段JSON、生产解析与保护词通过；耗时 828 ms

@@ -1,0 +1,14 @@
+[
+  {
+    "action": "Up from System",
+    "selected": "row (selected) 数据与隐私"
+  },
+  {
+    "action": "Up from Privacy",
+    "selected": "row (selected) 录音与输入"
+  },
+  {
+    "action": "Tab focus change",
+    "selected": "row (selected) 录音与输入"
+  }
+]

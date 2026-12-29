@@ -1,0 +1,7 @@
+PASS GATE-01 pending target keeps first audio local then flushes in order
+PASS GATE-02 secure or canceled target never sends buffered or late audio
+PASS GATE-03 overflow fails once without leaking buffered audio
+PASS GATE-04 repeated readiness cannot duplicate first chunks
+PASS GATE-05 a fresh session cannot receive old canceled chunks
+PASS GATE-06 concurrent readiness preserves a serial producer's complete stream
+6/6 passed; generated data only, no hardware or service

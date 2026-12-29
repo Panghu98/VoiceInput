@@ -1,14 +1,20 @@
 import SwiftUI
+import VoiceInputCore
 
 struct RecorderPanel: View {
     @EnvironmentObject private var model: ApplicationModel
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @State private var lastCapsuleState: RecorderUIState?
+    @State private var lastUsesRewriteAnimation = false
 
     private var title: String {
         switch model.recorderState {
         case .idle: "待命"
+        case .starting: "正在准备"
         case .recording: "正在听"
-        case .processing: "正在处理"
+        case .processing, .completed: model.processingFeedback.title
         case .cancelled: "已取消"
+        case .microphoneUnavailable: "无法连接麦克风"
         case .blocked: "无法完成"
         }
     }
@@ -19,10 +25,12 @@ struct RecorderPanel: View {
             model.effectiveShortcutMode == .hold
                 ? "按住 \(model.shortcutConfiguration.displayName) 开始说话"
                 : "按 \(model.shortcutConfiguration.displayName) 开始说话"
+        case .starting: "麦克风就绪后开始说话"
         case .recording:
             model.liveTranscript.isEmpty ? "请开始说话" : model.liveTranscript
-        case .processing: "请稍候"
+        case .processing, .completed: model.processingFeedback.detail
         case .cancelled: "没有写入内容"
+        case .microphoneUnavailable: "请检查设备连接"
         case .blocked: model.recorderStatusMessage.isEmpty ? "请检查设置后重试" : model.recorderStatusMessage
         }
     }
@@ -32,115 +40,190 @@ struct RecorderPanel: View {
     }
 
     private var recordingActionHint: String {
-        model.effectiveShortcutMode == .hold
+        if model.isMouseRetryRecording && model.effectiveShortcutMode == .hold {
+            return "点击结束 · Esc 取消"
+        }
+        return model.effectiveShortcutMode == .hold
             ? "松开结束 · Esc 取消"
             : "再按 \(model.shortcutConfiguration.displayName) 结束 · Esc 取消"
     }
 
-    var body: some View {
-        Button(action: primaryAction) {
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    statusIcon
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title).font(.system(size: 13, weight: .semibold))
-                        Group {
-                            if model.recorderState == .recording && !model.liveTranscript.isEmpty {
-                                RecorderLiveTranscript(text: model.liveTranscript)
-                            } else {
-                                Text(hint).lineLimit(1)
-                            }
-                        }
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Group {
-                        if model.recorderState == .recording {
-                            LiveWaveform(samples: model.audioLevels)
-                        } else {
-                            Color.clear
-                        }
-                    }
-                    .frame(width: 136, height: 38, alignment: .trailing)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 55)
+    private var actionHint: String {
+        switch model.recorderState {
+        case .starting: "点击或按 Esc 取消准备"
+        case .recording: recordingActionHint
+        default: hint
+        }
+    }
 
-                HStack(spacing: 12) {
-                    Color.clear.frame(width: 30)
-                    Text(footerStatus)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(model.recorderState == .recording ? formattedTime : model.shortcutConfiguration.displayName)
-                        .font(.caption2.monospaced())
-                        .frame(width: 136, alignment: .trailing)
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 14)
-                .frame(height: 34)
-                .background(Color.white.opacity(0.54), in: RoundedRectangle(cornerRadius: 11))
+    private var usesStateCapsule: Bool {
+        capsuleState != nil
+    }
+
+    // Preserve identity until the native panel is ordered out at the shared deadline.
+    private var capsuleState: RecorderUIState? {
+        switch model.recorderState {
+        case .starting, .recording, .cancelled:
+            model.recorderState
+        case .processing:
+            model.processingFeedback.overlayStyle == .compactLoading ? .processing : nil
+        case .completed:
+            model.processingFeedback.overlayStyle == .compactSuccess ? .completed : nil
+        case .idle:
+            lastCapsuleState
+        case .blocked, .microphoneUnavailable:
+            nil
+        }
+    }
+
+    private var usesRewriteAnimation: Bool {
+        if model.recorderState == .idle { return lastUsesRewriteAnimation }
+        return model.processingFeedback.usesRewriteAnimation(writingMode: model.productPreferences.writingMode)
+    }
+
+    private var isRecordingActionAvailable: Bool {
+        model.recorderState == .starting || model.recorderState == .recording
+    }
+
+    var body: some View {
+        Group {
+            if model.recorderState == .microphoneUnavailable {
+                MicrophoneErrorCard(
+                    canRetry: model.canRetryMicrophoneConnection,
+                    retryHint: model.microphoneConnectionHint,
+                    onRetry: { model.retryMicrophoneConnection() }
+                )
+            } else if usesStateCapsule {
+                stateCapsule
+            } else {
+                recorderActionButton
             }
-            .frame(width: 410, height: 89)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.primary.opacity(0.1)))
-            .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+        }
+        .onExitCommand { model.handleEscape() }
+        .onChange(of: model.recorderState) { _, state in
+            if state != .idle {
+                lastCapsuleState = capsuleState
+                lastUsesRewriteAnimation = usesRewriteAnimation
+            }
+            if state == .completed && !usesStateCapsule { model.recorderFeedbackDidAppear(.completed) }
+        }
+    }
+
+    private var stateCapsule: some View {
+        ZStack(alignment: .top) {
+            FluidRecorderCard(state: capsuleState ?? model.recorderState, transcript: model.liveTranscript,
+                              levels: model.audioLevels, time: formattedTime,
+                              reduceMotion: accessibilityReduceMotion,
+                              currentLevel: model.audioLevel,
+                              processingTitle: model.processingFeedback.title,
+                              usesRewriteAnimation: usesRewriteAnimation,
+                              onCancelRewrite: { model.cancelRecording() },
+                              feedbackStartedAt: model.recorderFeedbackStartedAt,
+                              onFeedbackPresented: { model.recorderFeedbackDidAppear($0) })
+            // Keep the card's identity stable as recording becomes interactive loading.
+            Button(action: primaryAction) {
+                Color.clear
+                    .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height)
+                    .contentShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.cornerRadius))
+            }
+            .buttonStyle(.plain)
+            .disabled(!isRecordingActionAvailable)
+            .allowsHitTesting(isRecordingActionAvailable)
+            .accessibilityHidden(!isRecordingActionAvailable)
+            .accessibilityLabel(model.recorderState == .starting ? "取消准备" : "结束录音并输入")
+            .accessibilityHint(actionHint)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("recorder-state-capsule")
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(accessibilityValue)
+    }
+
+    private var recorderActionButton: some View {
+        Button(action: primaryAction) {
+            detailedOverlay
         }
         .buttonStyle(.plain)
         .disabled(
             model.recorderState == .processing
+                || model.recorderState == .completed
                 || (model.recorderState != .recording && model.microphoneState != .authorized)
         )
-        .accessibilityLabel(title)
-        .accessibilityHint(model.recorderState == .recording ? recordingActionHint : hint)
-        .onExitCommand { model.handleEscape() }
+        .accessibilityIdentifier("recorder-detailed-overlay")
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(accessibilityValue)
+        .accessibilityHint(actionHint)
     }
 
-    private var footerStatus: String {
-        switch model.recorderState {
-        case .idle: model.microphoneState == .authorized ? "随时可以开始" : "需要授权"
-        case .recording: recordingActionHint
-        case .processing: "请稍候"
-        case .cancelled: "未写入"
-        case .blocked: "未写入"
+    private var detailedOverlay: some View {
+        HStack(spacing: 9) {
+            Image(systemName: model.recorderState == .completed ? "checkmark.circle" : "exclamationmark.circle")
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            Text(model.recorderState == .blocked ? hint : title)
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
         }
-    }
-
-    @ViewBuilder
-    private var statusIcon: some View {
-        let icon = switch model.recorderState {
-        case .idle: "mic.fill"
-        case .recording: "waveform"
-        case .processing: "cloud"
-        case .cancelled: "xmark"
-        case .blocked: "mic.slash"
-        }
-        Image(systemName: icon)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.primary)
-            .frame(width: 30, height: 30)
-            .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 9))
+        .padding(.horizontal, 13)
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.detailedHeight)
+        .background { RecorderCardShell(cornerRadius: RecorderOverlayLayout.detailedCornerRadius) }
+        .clipShape(RoundedRectangle(cornerRadius: RecorderOverlayLayout.detailedCornerRadius, style: .continuous))
+        .offset(y: 2)
+        .frame(width: RecorderOverlayLayout.width, height: RecorderOverlayLayout.height, alignment: .top)
+        .help(hint)
     }
 
     private func primaryAction() {
         switch model.recorderState {
+        case .starting: model.cancelRecording()
         case .recording: model.finishRecording()
-        case .processing: break
+        case .processing, .completed, .cancelled: break
         default: model.performMicrophoneAction()
+        }
+    }
+
+    private var accessibilityLabel: String {
+        switch model.recorderState {
+        case .processing:
+            usesRewriteAnimation ? "正在改写" : model.processingFeedback.accessibilityLabel
+        case .completed:
+            model.processingFeedback.accessibilityLabel
+        case .idle, .starting, .recording, .cancelled, .blocked, .microphoneUnavailable:
+            title
+        }
+    }
+
+    private var accessibilityValue: String {
+        switch model.recorderState {
+        case .starting:
+            hint
+        case .recording where !model.liveTranscript.isEmpty:
+            "实时转写：\(model.liveTranscript)，录音时长 \(formattedTime)"
+        case .recording:
+            "录音时长 \(formattedTime)"
+        case .idle, .processing, .completed, .cancelled, .blocked, .microphoneUnavailable:
+            ""
         }
     }
 }
 
-private struct RecorderLiveTranscript: View {
+
+struct RecorderLiveTranscript: View {
     let text: String
     private let endAnchor = "recorder-live-transcript-end"
+    @State private var followsTail = true
+    private var singleLineText: String {
+        text.split(whereSeparator: \.isNewline).joined(separator: " ")
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
-                    Text(text)
+                    Text(singleLineText)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                     Color.clear
@@ -150,7 +233,8 @@ private struct RecorderLiveTranscript: View {
             }
             .scrollIndicators(.hidden)
             .onAppear { scrollToEnd(proxy) }
-            .onChange(of: text) { _, _ in scrollToEnd(proxy) }
+            .onChange(of: text) { _, _ in if followsTail { scrollToEnd(proxy) } }
+            .modifier(TranscriptScrollTracking(followsTail: $followsTail))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("实时转写")
@@ -160,6 +244,23 @@ private struct RecorderLiveTranscript: View {
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
         DispatchQueue.main.async {
             proxy.scrollTo(endAnchor, anchor: .trailing)
+        }
+    }
+}
+
+private struct TranscriptScrollTracking: ViewModifier {
+    @Binding var followsTail: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.onScrollPhaseChange { _, phase, context in
+                if phase == .interacting { followsTail = false }
+                if phase == .idle {
+                    let geometry = context.geometry
+                    followsTail = geometry.contentOffset.x + geometry.containerSize.width >= geometry.contentSize.width - 2
+                }
+            }
+        } else {
+            content
         }
     }
 }

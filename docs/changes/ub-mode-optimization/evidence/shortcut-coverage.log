@@ -1,0 +1,19 @@
+✔ normalizes every supported key alias (0.644667ms)
+✔ keeps modifier order for all combinations (0.101792ms)
+✔ ignores a modifier without a primary key (0.047459ms)
+✔ preserves function keys, punctuation and non-Latin keys (0.0475ms)
+✔ matches the saved shortcut and rejects a different key or modifier (0.045375ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.77125
+--------------|---------|----------|---------|---------|-------------------
+File          | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+--------------|---------|----------|---------|---------|-------------------
+All files     |     100 |      100 |     100 |     100 |
+ shortcuts.js |     100 |      100 |     100 |     100 |
+--------------|---------|----------|---------|---------|-------------------

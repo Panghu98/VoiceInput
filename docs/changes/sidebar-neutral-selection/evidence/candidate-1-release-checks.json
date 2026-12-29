@@ -1,0 +1,90 @@
+{
+  "version": "0.1.46",
+  "build": "47",
+  "checks": [
+    {
+      "name": "verify-dist",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "name": "zip-create",
+      "command": [
+        "ditto",
+        "-c",
+        "-k",
+        "--sequesterRsrc",
+        "--keepParent",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.46-47.zip"
+      ],
+      "exit_code": 0,
+      "seconds": 0.07
+    },
+    {
+      "name": "zip-integrity",
+      "command": [
+        "unzip",
+        "-t",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.46-47.zip"
+      ],
+      "exit_code": 0,
+      "seconds": 0.02
+    },
+    {
+      "name": "zip-unpack",
+      "command": [
+        "ditto",
+        "-x",
+        "-k",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.46-47.zip",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-Neutral-g_dcljp0.noindex"
+      ],
+      "exit_code": 0,
+      "seconds": 0.01
+    },
+    {
+      "name": "verify-unpacked",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-Neutral-g_dcljp0.noindex/VoiceInput.app"
+      ],
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "name": "stage",
+      "command": [
+        "ditto",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app",
+        "/Applications/.VoiceInput-neutral-stage.app"
+      ],
+      "exit_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "name": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "exit_code": 0,
+      "seconds": 0.11
+    }
+  ],
+  "hashes": {
+    "dist": "a7bd762aedf1b4b6bafbc6c975d9c761887bd25970b786f4040a71bc005aaa4c",
+    "unpacked": "a7bd762aedf1b4b6bafbc6c975d9c761887bd25970b786f4040a71bc005aaa4c",
+    "installed": "a7bd762aedf1b4b6bafbc6c975d9c761887bd25970b786f4040a71bc005aaa4c"
+  },
+  "zip": "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.46-47.zip",
+  "unpacked": "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-Neutral-g_dcljp0.noindex",
+  "backup": "/Users/panghu/Library/Caches/VoiceInput/release-backups/0.1.45-46-before-neutral.noindex/VoiceInput.app"
+}

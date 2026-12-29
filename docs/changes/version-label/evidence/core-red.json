@@ -1,0 +1,13 @@
+{
+  "command": [
+    "swift",
+    "run",
+    "--package-path",
+    "mac-app",
+    "-c",
+    "release",
+    "VoiceInputCoreTests"
+  ],
+  "exit": 1,
+  "seconds": 32.54
+}

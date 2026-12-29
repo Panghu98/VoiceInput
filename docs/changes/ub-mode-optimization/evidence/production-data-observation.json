@@ -1,0 +1,14 @@
+{
+  "whole_run_byte_comparison": false,
+  "file_modified_times": {
+    "model-config.json": "2026-11-05T22:48:19.212517+08:00",
+    "input-history.json": "2026-11-15T12:19:02.460243+08:00",
+    "daily-character-statistics.json": "2026-11-15T12:19:02.458437+08:00",
+    "daily-model-usage.json": "2026-11-15T12:19:02.440673+08:00"
+  },
+  "latest_history_timestamp": "2026-11-15T12:19:02.454722+08:00",
+  "latest_raw_matches_any_executed_cloud_fixture": false,
+  "voiceinput_process": "PID STARTED                      COMM\n39769 Sat Nov 14 18:16:55 2026     /Applications/VoiceInput.app/Contents/MacOS/VoiceInput",
+  "attribution": "The three activity files changed together while the normal app was running. Latest raw input does not match the executed cloud fixtures. Concurrent normal use is consistent with these observations, but the writer process was not traced. Do not attribute the change conclusively or roll back user data.",
+  "restored_user_data": false
+}

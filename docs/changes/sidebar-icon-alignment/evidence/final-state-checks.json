@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-10-06 11:35:11 CST",
+  "os": "27.0.1",
+  "architecture": "arm64",
+  "changed_preference_keys": [],
+  "production_files_unchanged": {
+    "model-config.json": true,
+    "daily-character-statistics.json": true,
+    "input-history.json": true
+  },
+  "installed_sha256": "e4f68fe2c258b7edc142c936c4c049332941dbaf7dcc66ea0f065325e3584833",
+  "normal_installed_process": true,
+  "spotlight_exit_code": 0,
+  "spotlight": [
+    "/Applications/VoiceInput.app"
+  ]
+}

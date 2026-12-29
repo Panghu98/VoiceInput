@@ -6,7 +6,7 @@ requirements:
   - REQ-003
   - REQ-004
   - REQ-005
-status: 实施中
+status: 已完成
 updated_at: 2026-08-13
 ---
 
@@ -65,14 +65,14 @@ updated_at: 2026-08-13
   - 测试：UT-049 至 UT-052、API-005
   - 验证：实现前退出 `1`；缺少 `save(asr:)`、`save(rewrite:)` 与 `InputCompletionNavigationPolicy`，符合预期失败原因
 
-- [ ] `TEST-002` 执行核心与真实模型回归
+- [x] `TEST-002` 执行核心与真实模型回归
   - 需求：REQ-004、REQ-005
   - 依赖：SHARED-001、SHARED-002、FE-002、FE-003
   - 报告：`test-report.md`
   - 测试：全部核心、API-005、API-006、API-007
   - 验证：真实服务、协议、结构、语义保护、耗时和脱敏约束有新鲜证据
 
-- [ ] `TEST-003` 用 Computer Use 验证真实安装包并保存内联证据
+- [x] `TEST-003` 用 Computer Use 验证真实安装包并保存内联证据
   - 需求：REQ-001 至 REQ-005
   - 依赖：FE-001 至 FE-003、INT-001
   - 报告：`test-report.md`
@@ -81,7 +81,7 @@ updated_at: 2026-08-13
 
 ## 集成
 
-- [ ] `INT-001` 递增版本并构建、压缩、安装同一 Release App
+- [x] `INT-001` 递增版本并构建、压缩、安装同一 Release App
   - 需求：REQ-005
   - 依赖：FE-001 至 FE-003、TEST-001
   - 修改：`mac-app/Resources/Info.plist`、`mac-app/scripts/verify-release-app.sh`
@@ -92,6 +92,6 @@ updated_at: 2026-08-13
 ## 当前状态
 
 - 变更前基线：`179 通过，0 失败`，耗时 `5.55s`，退出 `0`。
-- 当前验证：核心测试 `185 通过，0 失败`；Release 产品编译通过。
-- 当前任务：INT-001、TEST-002。
+- 最终验证：核心测试 `185 通过，0 失败`；API-006 / API-007 真实服务回归通过；UI-054 至 UI-059 通过。
+- 正式交付：`0.1.16 (17)` 已构建、稳定签名、压缩并安装到 `/Applications/VoiceInput.app`，dist 与安装主程序 SHA-256 一致。
 - 剩余阻塞：无。

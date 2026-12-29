@@ -1,0 +1,40 @@
+{
+  "syntax": "passed",
+  "selfContained": true,
+  "noExternalCalls": true,
+  "screenshotDecoding": {
+    "evidence/01-default-light.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 720
+    },
+    "evidence/06-custom-llm.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 720
+    },
+    "evidence/03-asr-file.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 720
+    },
+    "evidence/04-dark-missing.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 720
+    },
+    "evidence/05-narrow-dark.jpg": {
+      "pixelWidth": 320,
+      "pixelHeight": 1090
+    },
+    "evidence/07-custom-sticky-actions.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 720
+    },
+    "evidence/08-save-failure.jpg": {
+      "pixelWidth": 1280,
+      "pixelHeight": 720
+    },
+    "evidence/09-narrow-sticky-dark.jpg": {
+      "pixelWidth": 320,
+      "pixelHeight": 779
+    }
+  },
+  "previewSHA256": "6b82c54d67d296ebbbdd14bcebd603b88d50cd436335ceced5025e32467280cc"
+}

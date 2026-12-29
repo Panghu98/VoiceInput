@@ -1,0 +1,44 @@
+{
+  "environment": "macOS-27.0.1-arm64-arm-64bit",
+  "runs": [
+    {
+      "case": "core",
+      "command": [
+        "swift",
+        "run",
+        "--package-path",
+        "mac-app",
+        "VoiceInputCoreTests"
+      ],
+      "seconds": 3.732,
+      "exit": 0
+    },
+    {
+      "case": "verify-dist",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh"
+      ],
+      "seconds": 0.092,
+      "exit": 0
+    },
+    {
+      "case": "concise-settings",
+      "command": [
+        "zsh",
+        "mac-app/scripts/test-concise-settings.sh"
+      ],
+      "seconds": 0.021,
+      "exit": 0
+    },
+    {
+      "case": "signing-policy",
+      "command": [
+        "zsh",
+        "mac-app/scripts/test-signing-policy.sh"
+      ],
+      "seconds": 0.052,
+      "exit": 0
+    }
+  ]
+}

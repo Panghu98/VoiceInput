@@ -18,13 +18,38 @@ private func globalHotKeyHandler(
     return noErr
 }
 
+private func functionKeyTapCallback(
+    _ proxy: CGEventTapProxy,
+    _ type: CGEventType,
+    _ event: CGEvent,
+    _ userInfo: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
+    if let userInfo {
+        let controller = Unmanaged<GlobalHotKeyController>.fromOpaque(userInfo).takeUnretainedValue()
+        controller.handleFunctionKeyEvent(type: type, event: event)
+    }
+    // This tap only observes; the input method must still receive its events.
+    return Unmanaged.passUnretained(event)
+}
+
+enum GlobalHotKeyRegistrationState: String {
+    case unregistered
+    case combination
+    case functionKey = "function_key"
+}
+
 final class GlobalHotKeyController {
     var onEvent: ((ShortcutEvent) -> Void)?
+    var onFunctionKeyAvailabilityChanged: ((GlobalHotKeyError?) -> Void)?
+    private(set) var registrationState: GlobalHotKeyRegistrationState = .unregistered
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
-    private var globalFunctionKeyMonitor: Any?
-    private var localFunctionKeyMonitor: Any?
-    private var isFunctionKeyPressed = false
+    private var functionKeyTap: CFMachPort?
+    private var functionKeySource: CFRunLoopSource?
+    private var functionKeyHealthTimer: Timer?
+    private var inputSourceObserver: NSObjectProtocol?
+    private var wakeObserver: NSObjectProtocol?
+    private var functionKeyState = FunctionKeyEdgeState()
 
     init() {
         var eventTypes = [
@@ -59,25 +84,27 @@ final class GlobalHotKeyController {
         guard status == noErr else {
             throw GlobalHotKeyError.registrationFailed(status)
         }
+        registrationState = .combination
     }
 
     func unregister() {
+        registrationState = .unregistered
         if let hotKeyRef {
             UnregisterEventHotKey(hotKeyRef)
             self.hotKeyRef = nil
         }
-        if let globalFunctionKeyMonitor {
-            NSEvent.removeMonitor(globalFunctionKeyMonitor)
-            self.globalFunctionKeyMonitor = nil
+        functionKeyHealthTimer?.invalidate()
+        functionKeyHealthTimer = nil
+        if let inputSourceObserver {
+            DistributedNotificationCenter.default().removeObserver(inputSourceObserver)
+            self.inputSourceObserver = nil
         }
-        if let localFunctionKeyMonitor {
-            NSEvent.removeMonitor(localFunctionKeyMonitor)
-            self.localFunctionKeyMonitor = nil
+        if let wakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+            self.wakeObserver = nil
         }
-        if isFunctionKeyPressed {
-            isFunctionKeyPressed = false
-            emit(.released)
-        }
+        removeFunctionKeyTap()
+        if let released = functionKeyState.reset(functionDown: false) { emit(released) }
     }
 
     static var isAccessibilityAuthorized: Bool {
@@ -113,28 +140,127 @@ final class GlobalHotKeyController {
             throw GlobalHotKeyError.accessibilityPermissionRequired
         }
 
-        localFunctionKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFunctionKeyEvent(event)
-            return event
+        try installFunctionKeyTap()
+        inputSourceObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.rebuildFunctionKeyTap(reason: "input_source_changed") }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.rebuildFunctionKeyTap(reason: "wake") }
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.checkFunctionKeyHealth()
         }
-        globalFunctionKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFunctionKeyEvent(event)
-        }
+        timer.tolerance = 0.025
+        functionKeyHealthTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
 
-        guard localFunctionKeyMonitor != nil, globalFunctionKeyMonitor != nil else {
-            unregister()
+    private var physicalFunctionKeyDown: Bool {
+        CGEventSource.flagsState(.hidSystemState).contains(.maskSecondaryFn)
+    }
+
+    private func installFunctionKeyTap() throws {
+        guard let tap = CGEvent.tapCreate(
+            tap: .cghidEventTap,
+            place: .headInsertEventTap,
+            options: .listenOnly,
+            eventsOfInterest: CGEventMask(1) << CGEventType.flagsChanged.rawValue,
+            callback: functionKeyTapCallback,
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else { throw GlobalHotKeyError.functionKeyMonitorUnavailable }
+        guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            CFMachPortInvalidate(tap)
             throw GlobalHotKeyError.functionKeyMonitorUnavailable
+        }
+        // Keep the previous tap alive until the replacement has been created.
+        removeFunctionKeyTap()
+        if let released = functionKeyState.reset(functionDown: physicalFunctionKeyDown) { emit(released) }
+        functionKeyTap = tap
+        functionKeySource = source
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        guard CGEvent.tapIsEnabled(tap: tap) else {
+            removeFunctionKeyTap()
+            throw GlobalHotKeyError.functionKeyMonitorUnavailable
+        }
+        registrationState = .functionKey
+        DiagnosticLog.shared.write(.info, component: "hotkey", event: "hid_tap.registered",
+                                   metadata: ["mode": "listen_only", "input_source": currentInputSourceID])
+    }
+
+    private var currentInputSourceID: String {
+        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+              let raw = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return "unknown" }
+        return Unmanaged<CFString>.fromOpaque(raw).takeUnretainedValue() as String
+    }
+
+    private func removeFunctionKeyTap() {
+        if let functionKeySource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), functionKeySource, .commonModes)
+            CFRunLoopSourceInvalidate(functionKeySource)
+        }
+        if let functionKeyTap { CFMachPortInvalidate(functionKeyTap) }
+        functionKeySource = nil
+        functionKeyTap = nil
+    }
+
+    private func rebuildFunctionKeyTap(reason: String) {
+        do {
+            guard Self.isAccessibilityAuthorized else { throw GlobalHotKeyError.accessibilityPermissionRequired }
+            try installFunctionKeyTap()
+            onFunctionKeyAvailabilityChanged?(nil)
+        } catch {
+            // Do not claim that a stale or inaccessible listener is usable.
+            removeFunctionKeyTap()
+            registrationState = .unregistered
+            if let released = functionKeyState.reset(functionDown: physicalFunctionKeyDown) { emit(released) }
+            onFunctionKeyAvailabilityChanged?(Self.isAccessibilityAuthorized
+                ? .functionKeyMonitorUnavailable : .accessibilityPermissionRequired)
+        }
+        DiagnosticLog.shared.write(.info, component: "hotkey", event: "hid_tap.recovery",
+                                   metadata: ["reason": reason, "state": registrationState.rawValue])
+    }
+
+    private func checkFunctionKeyHealth() {
+        guard let functionKeyTap else { return }
+        if IsSecureEventInputEnabled() {
+            if let released = functionKeyState.reset(functionDown: physicalFunctionKeyDown) { emit(released) }
+            return
+        }
+        if !CGEvent.tapIsEnabled(tap: functionKeyTap) {
+            recoverDisabledFunctionKeyTap()
+        }
+        // Repair only releases. Never manufacture a press from a sampled flag.
+        if let released = functionKeyState.reconcile(functionDown: physicalFunctionKeyDown) { emit(released) }
+    }
+
+    private func recoverDisabledFunctionKeyTap() {
+        guard let functionKeyTap, !IsSecureEventInputEnabled() else { return }
+        if let released = functionKeyState.reset(functionDown: physicalFunctionKeyDown) { emit(released) }
+        CGEvent.tapEnable(tap: functionKeyTap, enable: true)
+        if !CGEvent.tapIsEnabled(tap: functionKeyTap) {
+            removeFunctionKeyTap()
+            registrationState = .unregistered
+            onFunctionKeyAvailabilityChanged?(Self.isAccessibilityAuthorized
+                ? .functionKeyMonitorUnavailable : .accessibilityPermissionRequired)
+        } else if registrationState != .functionKey {
+            registrationState = .functionKey
+            onFunctionKeyAvailabilityChanged?(nil)
         }
     }
 
-    private func handleFunctionKeyEvent(_ event: NSEvent) {
-        guard UInt32(event.keyCode) == ShortcutConfiguration.functionKeyCode else { return }
-        let pressed = event.modifierFlags.contains(.function)
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.isFunctionKeyPressed != pressed else { return }
-            self.isFunctionKeyPressed = pressed
-            self.emit(pressed ? .pressed : .released)
+    fileprivate func handleFunctionKeyEvent(type: CGEventType, event: CGEvent) {
+        guard functionKeyTap != nil else { return }
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            recoverDisabledFunctionKeyTap()
+            return
         }
+        guard type == .flagsChanged, !IsSecureEventInputEnabled() else { return }
+        if let edge = functionKeyState.handle(
+            keyCode: UInt32(event.getIntegerValueField(.keyboardEventKeycode)),
+            functionDown: event.flags.contains(.maskSecondaryFn)
+        ) { emit(edge) }
     }
 }
 
@@ -147,7 +273,7 @@ enum GlobalHotKeyError: LocalizedError {
         switch self {
         case .registrationFailed(let status): "快捷键注册失败（\(status)），可能与其他应用冲突"
         case .accessibilityPermissionRequired: "单独使用 Fn 需要辅助功能权限；授权后请再次保存"
-        case .functionKeyMonitorUnavailable: "Fn 监听器启动失败，请重新打开应用后再试"
+        case .functionKeyMonitorUnavailable: "无法启动 Fn 全局监听，请检查系统的辅助功能与输入监控权限，或更换录音快捷键"
         }
     }
 }

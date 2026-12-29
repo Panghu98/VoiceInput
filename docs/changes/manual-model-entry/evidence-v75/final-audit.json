@@ -1,0 +1,42 @@
+{
+  "taskFilesChecked": 122,
+  "secretMatches": 0,
+  "screenshots": [
+    {
+      "file": "docs/changes/manual-model-entry/evidence-v75/models-asr.png",
+      "width": 1435,
+      "height": 881
+    },
+    {
+      "file": "docs/changes/manual-model-entry/evidence-v75/models-llm.png",
+      "width": 1435,
+      "height": 558
+    },
+    {
+      "file": "docs/changes/manual-model-entry/evidence-v75/sidebar-home.png",
+      "width": 1960,
+      "height": 631
+    },
+    {
+      "file": "docs/changes/manual-model-entry/evidence-v75/sidebar-statistics.png",
+      "width": 1960,
+      "height": 631
+    },
+    {
+      "file": "docs/changes/manual-model-entry/evidence-v75/system-version.png",
+      "width": 1435,
+      "height": 1166
+    },
+    {
+      "file": "docs/changes/sidebar-hit-area/../manual-model-entry/evidence-v75/sidebar-home.png",
+      "width": 1960,
+      "height": 631
+    },
+    {
+      "file": "docs/changes/sidebar-hit-area/../manual-model-entry/evidence-v75/sidebar-statistics.png",
+      "width": 1960,
+      "height": 631
+    }
+  ],
+  "installedVersion": "0.1.75 (75)"
+}

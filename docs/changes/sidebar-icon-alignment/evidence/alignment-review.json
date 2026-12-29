@@ -1,0 +1,360 @@
+{
+  "baseline_source" : "before.jpg measurements preserved in preliminary-alignment-review.json; final screenshots independently remeasured.",
+  "captures" : [
+    {
+      "file" : "before.jpg",
+      "icon_left_range_px" : 9,
+      "icon_left_x_px_in_row_order" : [
+        38,
+        43,
+        38,
+        41,
+        42,
+        45,
+        36
+      ],
+      "image_sha256" : "8bf0fc48456e50f7bb719bc04a25bc70797d28589517f8e2f7f3707fefda0c68",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "rows" : [
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 39,
+            "x" : 38,
+            "y" : 157
+          },
+          "id" : "home",
+          "selected" : false,
+          "text_ink_y_px" : 163,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 29,
+            "x" : 43,
+            "y" : 220
+          },
+          "id" : "dictionary",
+          "selected" : false,
+          "text_ink_y_px" : 227,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 37,
+            "x" : 38,
+            "y" : 285
+          },
+          "id" : "history",
+          "selected" : false,
+          "text_ink_y_px" : 290,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 33,
+            "width" : 34,
+            "x" : 41,
+            "y" : 414
+          },
+          "id" : "models",
+          "selected" : false,
+          "text_ink_y_px" : 419,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 32,
+            "x" : 42,
+            "y" : 477
+          },
+          "id" : "input",
+          "selected" : false,
+          "text_ink_y_px" : 483,
+          "text_leading_ink_x_px" : 94
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 28,
+            "x" : 45,
+            "y" : 541
+          },
+          "id" : "privacy",
+          "selected" : false,
+          "text_ink_y_px" : 548,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 45,
+            "x" : 36,
+            "y" : 604
+          },
+          "id" : "system",
+          "selected" : true,
+          "text_ink_y_px" : 610,
+          "text_leading_ink_x_px" : 93
+        }
+      ],
+      "selected_background_color_bounds_px" : {
+        "height" : 63,
+        "width" : 409,
+        "x" : 20,
+        "y" : 590
+      }
+    },
+    {
+      "file" : "after.jpg",
+      "icon_left_range_px" : 0,
+      "icon_left_x_px_in_row_order" : [
+        41,
+        41,
+        41,
+        41,
+        41,
+        41,
+        41
+      ],
+      "image_sha256" : "dbf92d816077ffe4c9118a82fc21902d2ed48e45660c006fe1ad72abccaf3070",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "rows" : [
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 39,
+            "x" : 41,
+            "y" : 157
+          },
+          "id" : "home",
+          "selected" : false,
+          "text_ink_y_px" : 163,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 29,
+            "x" : 41,
+            "y" : 220
+          },
+          "id" : "dictionary",
+          "selected" : false,
+          "text_ink_y_px" : 227,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 37,
+            "x" : 41,
+            "y" : 285
+          },
+          "id" : "history",
+          "selected" : false,
+          "text_ink_y_px" : 290,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 33,
+            "width" : 34,
+            "x" : 41,
+            "y" : 414
+          },
+          "id" : "models",
+          "selected" : false,
+          "text_ink_y_px" : 419,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 31,
+            "x" : 41,
+            "y" : 477
+          },
+          "id" : "input",
+          "selected" : false,
+          "text_ink_y_px" : 483,
+          "text_leading_ink_x_px" : 94
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 28,
+            "x" : 41,
+            "y" : 541
+          },
+          "id" : "privacy",
+          "selected" : false,
+          "text_ink_y_px" : 548,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 45,
+            "x" : 41,
+            "y" : 604
+          },
+          "id" : "system",
+          "selected" : true,
+          "text_ink_y_px" : 610,
+          "text_leading_ink_x_px" : 93
+        }
+      ],
+      "selected_background_color_bounds_px" : {
+        "height" : 63,
+        "width" : 409,
+        "x" : 20,
+        "y" : 590
+      }
+    },
+    {
+      "file" : "input-selected.jpg",
+      "icon_left_range_px" : 2,
+      "icon_left_x_px_in_row_order" : [
+        41,
+        41,
+        41,
+        41,
+        42,
+        41,
+        40
+      ],
+      "image_sha256" : "c87822a49b409bab807fe6dd1ba22115fb70ced59da9c3f9f43d52bb73de00eb",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "rows" : [
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 35,
+            "width" : 39,
+            "x" : 41,
+            "y" : 157
+          },
+          "id" : "home",
+          "selected" : false,
+          "text_ink_y_px" : 163,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 29,
+            "x" : 41,
+            "y" : 220
+          },
+          "id" : "dictionary",
+          "selected" : false,
+          "text_ink_y_px" : 227,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 37,
+            "x" : 41,
+            "y" : 285
+          },
+          "id" : "history",
+          "selected" : false,
+          "text_ink_y_px" : 290,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 33,
+            "width" : 34,
+            "x" : 41,
+            "y" : 414
+          },
+          "id" : "models",
+          "selected" : false,
+          "text_ink_y_px" : 419,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 34,
+            "width" : 30,
+            "x" : 42,
+            "y" : 478
+          },
+          "id" : "input",
+          "selected" : true,
+          "text_ink_y_px" : 483,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 28,
+            "x" : 41,
+            "y" : 541
+          },
+          "id" : "privacy",
+          "selected" : false,
+          "text_ink_y_px" : 548,
+          "text_leading_ink_x_px" : 93
+        },
+        {
+          "icon_ink_bounds_px" : {
+            "height" : 36,
+            "width" : 46,
+            "x" : 40,
+            "y" : 604
+          },
+          "id" : "system",
+          "selected" : false,
+          "text_ink_y_px" : 610,
+          "text_leading_ink_x_px" : 94
+        }
+      ],
+      "selected_background_color_bounds_px" : {
+        "height" : 63,
+        "width" : 409,
+        "x" : 20,
+        "y" : 462
+      }
+    }
+  ],
+  "checked_at_utc" : "2026-10-06T03:35:41Z",
+  "limits" : "Measured visible ink in two final light-mode screenshots at 2x. No claim about AX frame geometry, other font sizes, other macOS versions, or unobserved appearances. Selected background bounds are a color-threshold extent, not a directly queried native frame.",
+  "method" : {
+    "capture_scale" : 2,
+    "coordinates" : "Original image pixels, top-left; measured visible glyph ink rather than SwiftUI layout frames.",
+    "decoder" : "AppKit NSBitmapImageRep",
+    "edge_uncertainty_px" : 1,
+    "scope" : "Existing before and first-candidate screenshots only. No source edits.",
+    "thresholds" : "Blue icon: B-R>0.22, B>0.6,G>0.2. Selected white icon/text: all RGB>0.8. Dark text: all RGB<0.4. Each icon/text uses a separate row and x ROI; selected background uses saturated blue pixels."
+  },
+  "release" : {
+    "build" : "46",
+    "installed_sha256" : "e4f68fe2c258b7edc142c936c4c049332941dbaf7dcc66ea0f065325e3584833",
+    "source" : "release-checks.json and final-capture confirmation",
+    "version" : "0.1.45"
+  },
+  "results" : {
+    "conclusion" : "Visible icon left alignment passes. System-selected final screenshot has seven exact 41 px left edges; input-selected screenshot agrees within 1 px rasterization tolerance. Text leading glyph positions and the system selection region are unchanged from baseline.",
+    "input_selected_icon_left_edges_within_1_px_of_41" : true,
+    "selected_background_preserved" : true,
+    "status" : "PASS",
+    "system_selected_all_seven_icon_left_edges_exactly_41_px" : true,
+    "text_column_and_vertical_positions_preserved" : true,
+    "visual_review" : "Both final screenshots opened. Icons appear left aligned; text and selection backgrounds retain their prior positions. The selected waveform and unselected system symbol can differ by one threshold pixel due to selected/unselected rasterization."
+  }
+}

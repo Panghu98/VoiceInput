@@ -1,0 +1,22 @@
+{
+  "accepted_caller_count": 7,
+  "accepted_detection_reason_count": 8,
+  "audio_capture_started": false,
+  "case_count": 29,
+  "discarded_field_count": 11,
+  "duration_ms": 56.446,
+  "events_scanned": 28,
+  "exit_code": 0,
+  "failed_count": 0,
+  "legacy_reason_regression_passed": true,
+  "passed_count": 29,
+  "production_log_read": false,
+  "raw_records_saved": false,
+  "rejected_injected_caller_count": 4,
+  "rejected_injected_reason_count": 4,
+  "rejected_wrong_event_field_count": 3,
+  "schema_version": 1,
+  "script_sha256": "a0aec702e13c6b3af24e47ccd4bdaaf9a4ac92021eccb0317249aa24cb6968ca",
+  "tail_boolean_regression_passed": true,
+  "temporary_files_removed": true
+}

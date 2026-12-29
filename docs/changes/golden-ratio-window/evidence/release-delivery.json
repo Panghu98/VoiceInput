@@ -1,0 +1,98 @@
+{
+  "version": "0.1.78 (78)",
+  "archive": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.78-78-macOS.zip",
+  "installed": "/Applications/VoiceInput.app",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.77-77-20261110-001517.app",
+  "retained_staging": "/Applications/.VoiceInput-install-0.1.78-qov5c0dj.noindex",
+  "cleanup": "保留验证暂存资料；无生产数据",
+  "running_app_restarted": false,
+  "real_ui_verified": false,
+  "runs": [
+    {
+      "case": "verify-dist",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app"
+      ],
+      "seconds": 0.116,
+      "exit": 0
+    },
+    {
+      "case": "zip-create",
+      "command": [
+        "/usr/bin/ditto",
+        "-c",
+        "-k",
+        "--sequesterRsrc",
+        "--keepParent",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.78-78-macOS.zip"
+      ],
+      "seconds": 0.11,
+      "exit": 0
+    },
+    {
+      "case": "zip-integrity",
+      "command": [
+        "/usr/bin/unzip",
+        "-t",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.78-78-macOS.zip"
+      ],
+      "seconds": 0.032,
+      "exit": 0
+    },
+    {
+      "case": "zip-extract",
+      "command": [
+        "/usr/bin/ditto",
+        "-x",
+        "-k",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.78-78-macOS.zip",
+        "/Applications/.VoiceInput-install-0.1.78-qov5c0dj.noindex"
+      ],
+      "seconds": 0.012,
+      "exit": 0
+    },
+    {
+      "case": "verify-unpacked",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/.VoiceInput-install-0.1.78-qov5c0dj.noindex/VoiceInput.app"
+      ],
+      "seconds": 0.102,
+      "exit": 0
+    },
+    {
+      "case": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "seconds": 0.102,
+      "exit": 0
+    },
+    {
+      "case": "core-after-package",
+      "command": [
+        "swift",
+        "run",
+        "--package-path",
+        "mac-app",
+        "VoiceInputCoreTests"
+      ],
+      "seconds": 0.927,
+      "exit": 0
+    }
+  ],
+  "sha256": {
+    "dist": "1cdb220db0a76c0b941ac2e6b0f9443cd520a090348d0e1e934ae435fe371a06",
+    "zip": "1cdb220db0a76c0b941ac2e6b0f9443cd520a090348d0e1e934ae435fe371a06",
+    "installed": "1cdb220db0a76c0b941ac2e6b0f9443cd520a090348d0e1e934ae435fe371a06"
+  },
+  "same_binary": true,
+  "status": "passed",
+  "seconds": 1.412
+}

@@ -1,0 +1,11 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-recorder-sink.sh"
+  ],
+  "exit_status": 1,
+  "elapsed_seconds": 3.829,
+  "started_at_utc": "2026-10-24T13:50:57.102519+00:00",
+  "expected_failure": "SINK-007 缺少原始与转换信号诊断",
+  "scope": "仅合成缓冲，无硬件或网络"
+}

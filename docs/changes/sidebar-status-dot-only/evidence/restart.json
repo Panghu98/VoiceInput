@@ -1,0 +1,10 @@
+{
+  "previous_pid": 64892,
+  "previous_path": "/Applications/VoiceInput.app/Contents/MacOS/VoiceInput",
+  "signal": "SIGTERM",
+  "exited": true,
+  "seconds": 0.11,
+  "background_relaunch": "passed via cua.getApp; native homepage observed",
+  "current_pid": 67241,
+  "current_path": "/Applications/VoiceInput.app/Contents/MacOS/VoiceInput"
+}

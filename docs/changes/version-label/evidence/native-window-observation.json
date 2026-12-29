@@ -1,0 +1,12 @@
+{
+  "case": "UI-01",
+  "backgroundReadOnly": true,
+  "observedPage": "关于",
+  "observedVersion": "0.1.81 (81)",
+  "observedVersionRows": 3,
+  "expectedDisplay": "0.1.82",
+  "expectedVersionRows": 1,
+  "status": "blocked",
+  "reason": "The currently running app was not restarted. Background native click, quit and restart are not guaranteed. No foreground action was performed.",
+  "toolRecovery": "Previous-turn app handle was unavailable; selecting the running app again restored read-only access."
+}

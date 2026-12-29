@@ -1,0 +1,160 @@
+{
+  "dimensions": [
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "foreground": "rgb(36, 36, 38)",
+      "height": 80,
+      "iconWidth": 28,
+      "iconX": 218,
+      "iconY": 94,
+      "phase": "recording",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "transcriptHidden": false,
+      "waveformHidden": false,
+      "width": 288,
+      "x": 208,
+      "y": 84
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "visible",
+      "foreground": "rgb(36, 36, 38)",
+      "height": 36,
+      "iconWidth": 22,
+      "iconX": 341,
+      "iconY": 97,
+      "phase": "rewriting",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "transcriptHidden": true,
+      "waveformHidden": true,
+      "width": 120,
+      "x": 292,
+      "y": 90
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "foreground": "rgb(36, 36, 38)",
+      "height": 36,
+      "iconWidth": 22,
+      "iconX": 341,
+      "iconY": 97,
+      "phase": "completed",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "transcriptHidden": true,
+      "waveformHidden": true,
+      "width": 120,
+      "x": 292,
+      "y": 90
+    },
+    {
+      "background": "rgb(240, 240, 242)",
+      "cancelVisible": "hidden",
+      "foreground": "rgb(36, 36, 38)",
+      "height": 36,
+      "iconWidth": 22,
+      "iconX": 341,
+      "iconY": 97,
+      "phase": "cancelled",
+      "rootWidth": 704,
+      "scrollWidth": 704,
+      "transcriptHidden": true,
+      "waveformHidden": true,
+      "width": 120,
+      "x": 292,
+      "y": 90
+    }
+  ],
+  "naturalPlayback": [
+    {
+      "scenario": "play",
+      "elapsedMs": 4130,
+      "state": "hidden",
+      "result": "明天下午三点开会。",
+      "position": "3900"
+    },
+    {
+      "scenario": "cancel-recording",
+      "elapsedMs": 1756,
+      "state": "hidden",
+      "result": "尚未输入文字",
+      "position": "1500"
+    },
+    {
+      "scenario": "cancel-rewriting",
+      "elapsedMs": 3573,
+      "state": "hidden",
+      "result": "尚未输入文字",
+      "position": "3300"
+    }
+  ],
+  "manual": [
+    {
+      "case": "finish-then-click-cancel",
+      "result": "尚未输入文字"
+    },
+    {
+      "case": "recording-click-cancel",
+      "result": "尚未输入文字"
+    },
+    {
+      "case": "rewriting-escape",
+      "result": "尚未输入文字"
+    },
+    {
+      "case": "restart-during-cancel",
+      "phase": "rewriting"
+    },
+    {
+      "case": "pause-survives-speed-change",
+      "before": "2052",
+      "after": "2052"
+    }
+  ],
+  "appearance": [
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "dark",
+      "foreground": "rgb(242, 242, 244)",
+      "height": 36,
+      "width": 120
+    },
+    {
+      "case": "narrow-dark-reduced",
+      "iconTransition": "0s",
+      "scrollWidth": 288,
+      "shellTransition": "0s",
+      "width": 288
+    },
+    {
+      "case": "narrow-recording",
+      "scrollWidth": 288,
+      "shellHeight": 80,
+      "shellWidth": 288,
+      "width": 288
+    }
+  ],
+  "edges": [
+    {
+      "case": "reduced-rewriting",
+      "phase": "rewriting",
+      "ringTransform": "rotate(0deg)",
+      "transitions": "0s"
+    },
+    {
+      "case": "reduced-success",
+      "result": "明天下午三点开会。"
+    },
+    {
+      "case": "early-stop",
+      "captured": "嗯，明天下午三点",
+      "result": "明天下午三点",
+      "expected": "明天下午三点"
+    }
+  ],
+  "errorLogs": []
+}

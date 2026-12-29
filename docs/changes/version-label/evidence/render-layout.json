@@ -1,0 +1,62 @@
+[
+  {
+    "file": "light-settings-system.png",
+    "height": 560,
+    "offscreenOnly": true,
+    "scrollGeometryReliable": false,
+    "scrolls": [
+      {
+        "contentHeight": 0,
+        "contentWidth": 0,
+        "visibleHeight": 492,
+        "visibleWidth": 596
+      }
+    ],
+    "width": 740
+  },
+  {
+    "file": "light-settings-about.png",
+    "height": 560,
+    "offscreenOnly": true,
+    "scrollGeometryReliable": false,
+    "scrolls": [
+      {
+        "contentHeight": 0,
+        "contentWidth": 0,
+        "visibleHeight": 492,
+        "visibleWidth": 596
+      }
+    ],
+    "width": 740
+  },
+  {
+    "file": "dark-settings-system.png",
+    "height": 560,
+    "offscreenOnly": true,
+    "scrollGeometryReliable": false,
+    "scrolls": [
+      {
+        "contentHeight": 0,
+        "contentWidth": 0,
+        "visibleHeight": 492,
+        "visibleWidth": 596
+      }
+    ],
+    "width": 740
+  },
+  {
+    "file": "dark-settings-about.png",
+    "height": 560,
+    "offscreenOnly": true,
+    "scrollGeometryReliable": false,
+    "scrolls": [
+      {
+        "contentHeight": 0,
+        "contentWidth": 0,
+        "visibleHeight": 492,
+        "visibleWidth": 596
+      }
+    ],
+    "width": 740
+  }
+]

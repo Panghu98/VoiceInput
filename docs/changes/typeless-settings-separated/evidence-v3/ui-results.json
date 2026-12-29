@@ -1,0 +1,45 @@
+{
+  "checks": [
+    {
+      "case": "HOME-01",
+      "seconds": 9.606,
+      "result": "Home restored; modes/raw+translate+rewrite, copy toast, shortcut-to-input-settings and return passed."
+    },
+    {
+      "case": "HOME-02",
+      "seconds": 11.814,
+      "result": "Both entries show Stats; 92 bars; LLM8460 / ASR402; metric/day/arrow interaction passed."
+    },
+    {
+      "case": "HOME-03",
+      "seconds": 2.16,
+      "result": [
+        {
+          "from": "statistics",
+          "heading": "把想法，变成文字。"
+        },
+        {
+          "from": "history",
+          "heading": "把想法，变成文字。"
+        },
+        {
+          "from": "settings",
+          "heading": "把想法，变成文字。",
+          "settingsHidden": true
+        },
+        {
+          "from": "closed",
+          "heading": "把想法，变成文字。",
+          "windowVisible": true
+        }
+      ],
+      "windowCount": 1
+    },
+    {
+      "case": "HOME-04",
+      "seconds": 23.658,
+      "result": "Settings returns Stats preserving ASR and Nov3; history7default with1/7/30; microphone menu-to-settings synced; light/dark and980px no horizontal overflow."
+    }
+  ],
+  "totalSeconds": 73.739
+}

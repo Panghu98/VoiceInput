@@ -17,6 +17,9 @@ public enum ModelValidationRequestBuilder {
         model: ASRModel,
         apiKey: String
     ) throws -> URLRequest {
+        let model = model.normalized
+        guard model.isValid else { throw LocalModelConfigurationError.invalidModelID(.asr) }
+        guard model.supportsLiveInput else { throw ModelValidationRequestError.unsupportedRealtimeASRModel }
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw ModelValidationRequestError.missingAPIKey }
         let normalizedBaseURL = try normalizedASRBaseURL(baseURL: baseURL, model: model)
@@ -58,7 +61,9 @@ public enum ModelValidationRequestBuilder {
     }
 
     public static func normalizedASRBaseURL(baseURL: String, model: ASRModel) throws -> String {
-        guard var components = URLComponents(string: baseURL), components.scheme?.lowercased() == "wss" else {
+        let baseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard ModelEndpointConfiguration.isValidBaseURL(baseURL, for: .asr),
+              var components = URLComponents(string: baseURL) else {
             throw ModelValidationRequestError.invalidASRURL
         }
         switch model.protocolKind {
@@ -66,17 +71,11 @@ public enum ModelValidationRequestBuilder {
             let normalizedPath = components.path.hasSuffix("/api-ws/v1/inference")
                 ? String(components.path.dropLast("/inference".count)) + "/realtime"
                 : components.path
-            guard normalizedPath.hasSuffix("/api-ws/v1/realtime") else {
-                throw ModelValidationRequestError.incompatibleASREndpoint
-            }
             components.path = normalizedPath
             let retainedQueryItems = (components.queryItems ?? []).filter { $0.name != "model" }
             components.queryItems = retainedQueryItems.isEmpty ? nil : retainedQueryItems
         case .doubaoBigModel:
-            guard components.path.hasSuffix("/api/v3/sauc/bigmodel_async") else {
-                throw ModelValidationRequestError.incompatibleDoubaoASREndpoint
-            }
-            components.queryItems = nil
+            break
         }
         guard let value = components.url?.absoluteString else {
             throw ModelValidationRequestError.invalidASRURL
@@ -89,31 +88,31 @@ public enum ModelValidationRequestBuilder {
         model: RewriteModel,
         apiKey: String
     ) throws -> URLRequest {
+        let model = model.normalized
+        guard model.isValid else { throw LocalModelConfigurationError.invalidModelID(.rewrite) }
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw ModelValidationRequestError.missingAPIKey }
-        guard var components = URLComponents(string: baseURL), components.scheme?.lowercased() == "https" else {
+        guard let url = ModelEndpointConfiguration.chatCompletionsURL(baseURL) else {
             throw ModelValidationRequestError.invalidRewriteURL
         }
-        var path = components.path
-        if !path.hasSuffix("/chat/completions") {
-            if path.hasSuffix("/") { path.removeLast() }
-            path += "/chat/completions"
-        }
-        components.path = path
-        guard let url = components.url else { throw ModelValidationRequestError.invalidRewriteURL }
 
         var body: [String: Any] = [
             "model": model.rawValue,
             "messages": [["role": "user", "content": "ping"]],
-            "max_tokens": 1,
-            "temperature": 0,
             "stream": false,
         ]
-        switch model.requestProtocol {
+        let requestProtocol = model.requestProtocol(for: baseURL)
+        if requestProtocol != .openAIChatCompletions {
+            body["max_tokens"] = 1
+            body["temperature"] = 0
+        }
+        switch requestProtocol {
         case .doubaoChatCompletions:
             body["thinking"] = ["type": "disabled"]
         case .qwenChatCompletions:
             body["enable_thinking"] = false
+        case .openAIChatCompletions:
+            break
         }
         var request = URLRequest(url: url, timeoutInterval: 15)
         request.httpMethod = "POST"
@@ -156,12 +155,12 @@ public enum ModelValidationRequestError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .missingAPIKey: "请先填写并保存 API Key"
-        case .invalidASRURL: "ASR 验证需要 wss 地址"
+        case .missingAPIKey: "请填写 API Key"
+        case .invalidASRURL: "ASR 需要有效的 wss 地址，本机回环服务也可使用 ws"
         case .incompatibleASREndpoint: "Qwen3 实时 ASR 地址需要以 /api-ws/v1/realtime 结尾"
         case .incompatibleDoubaoASREndpoint: "豆包实时 ASR 地址需要以 /api/v3/sauc/bigmodel_async 结尾"
         case .unsupportedRealtimeASRModel: "当前实时输入链路不支持所选 ASR 模型"
-        case .invalidRewriteURL: "改写验证需要 https 地址"
+        case .invalidRewriteURL: "改写需要有效的 https 地址，本机回环服务也可使用 http"
         }
     }
 }

@@ -1,0 +1,12 @@
+{
+  "case": "UI-01–08",
+  "status": "blocked",
+  "method": "read-only native accessibility",
+  "observed_tool_error": "The Mac is locked and automatic unlock could not unlock it. Ask the user to unlock the Mac manually before continuing.",
+  "native_background_input_guaranteed": false,
+  "foreground_interaction_attempted": false,
+  "running_app_restarted": false,
+  "installed_version_ui_verified": false,
+  "screenshot": null,
+  "reason_no_screenshot": "Locked Mac; no production content captured."
+}

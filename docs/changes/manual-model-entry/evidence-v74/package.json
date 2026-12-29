@@ -1,0 +1,12 @@
+{
+  "version": "0.1.74",
+  "build": "74",
+  "distApp": "/Users/panghu/work/voice-input-model-entry/mac-app/dist/VoiceInput-0.1.74-74.noindex/VoiceInput.app",
+  "unpackedApp": "/Users/panghu/work/voice-input-model-entry/mac-app/dist/VoiceInput-0.1.74-unpacked-e_6_bgmh.noindex/VoiceInput.app",
+  "zip": "/Users/panghu/work/voice-input-model-entry/mac-app/dist/VoiceInput-0.1.74-74.zip",
+  "zipEntries": 10,
+  "binarySHA256": "9846a50b817f8591d84855a07030fd5d53fafa914ab93315f226aa3be92a880c",
+  "zipSHA256": "b1e538800b194ecb819d0bc8fe561b5344fb42cb0d1bd746f28d01dc822ff6bd",
+  "exit": 0,
+  "seconds": 0.244
+}

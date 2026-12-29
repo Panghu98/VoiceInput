@@ -1,0 +1,36 @@
+{
+  "checked_at": "2026-10-06 11:27:47 CST",
+  "os": "27.0.1",
+  "architecture": "arm64",
+  "version": "0.1.44",
+  "build": "45",
+  "sha256": "83ee52c5f7c7fccdeb0cdc9847bc3a9bcd2dbdf0df115a23796f17bd7f349f53",
+  "matches_release": true,
+  "changed_preference_keys": [],
+  "production_files": {
+    "model-config.json": {
+      "exists": true,
+      "unchanged": true
+    },
+    "daily-character-statistics.json": {
+      "exists": true,
+      "unchanged": true
+    },
+    "input-history.json": {
+      "exists": true,
+      "unchanged": true
+    }
+  },
+  "spotlight": [
+    "/Applications/VoiceInput.app"
+  ],
+  "spotlight_exit_code": 0,
+  "processes": [
+    {
+      "pid": 85131,
+      "normal_installed_run": true,
+      "has_qa_flags": false
+    }
+  ],
+  "qa_cleanup": "QA process exited; isolated noindex data and recoverable signed backups retained; normal installed app running"
+}

@@ -36,3 +36,31 @@ public struct WaveformBuffer: Equatable, Sendable {
         samples.removeAll(keepingCapacity: true)
     }
 }
+
+/// Only paces the displayed history. PCM capture and ASR never pass through it.
+public struct WaveformDisplayCadence: Sendable {
+    public static let interval: TimeInterval = 0.100
+    private var lastEmission: TimeInterval?
+    private var pendingPeak: Double?
+
+    public init() {}
+
+    public mutating func sample(_ rawValue: Double, at timestamp: TimeInterval) -> Double? {
+        guard timestamp.isFinite else { return nil }
+        let value = rawValue.isFinite ? min(max(rawValue, 0), 1) : 0
+        guard let lastEmission else {
+            self.lastEmission = timestamp
+            return value // The first real level is visible without waiting for a bucket.
+        }
+        pendingPeak = max(pendingPeak ?? value, value)
+        guard timestamp - lastEmission >= Self.interval - 1e-9 else { return nil }
+        self.lastEmission = timestamp
+        defer { pendingPeak = nil }
+        return pendingPeak
+    }
+
+    public mutating func reset() {
+        lastEmission = nil
+        pendingPeak = nil
+    }
+}

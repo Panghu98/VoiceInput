@@ -1,0 +1,13 @@
+Building for production...
+[0/7] Write sources
+[2/9] Write swift-version--1AB21518FC5DEDBE.txt
+[4/11] Compiling VoiceInputDoubaoASRIntegrationTests main.swift
+[4/11] Write Objects.LinkFileList
+[5/11] Linking VoiceInputDoubaoASRIntegrationTests
+[7/11] Compiling VoiceInputRewriteIntegrationTests main.swift
+[7/11] Write Objects.LinkFileList
+[8/11] Linking VoiceInputRewriteIntegrationTests
+[10/11] Compiling VoiceInput AboutView.swift
+[10/12] Write Objects.LinkFileList
+[11/12] Linking VoiceInput
+Build complete! (9.51s)

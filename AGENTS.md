@@ -7,10 +7,16 @@
 - 每次问题修复最终完成后，无论涉及何种测试层级，都必须在对应变更目录创建或更新 `test-report.md`，记录本分支最新一次验证的环境、用例、输入、预期与实际输出、耗时、退出状态、失败或阻塞、清理结果和未覆盖项；不得复用旧分支或修复前的测试结果。
 - 只有本次修复要求的全部测试、真实集成验收和下述发布门禁均通过后，才可以推送该修复分支并向 `main` 发起 Pull Request。任一必需用例失败、阻塞或未验证时，必须保留分支并在测试报告中写明，不得创建 PR 或宣称修复完成。
 
+## 项目级设计 Skills
+
+- Impeccable 与 Emil 的 Skills 安装在本仓库 `.agents/skills/`，仅在本项目使用。不得将它们复制或链接到用户级 Skills 目录，也不安装对应插件或全局 hooks。
+- Impeccable 本项目采用直接读取现有设计资料与 `reference/` 的文档流程。不运行会默认下载到 `~/.impeccable/` 的 launcher；后续若确需运行组件，先确保全部文件与缓存位于项目内。
+- 优化声流时保留当前原生 macOS 视觉规范。Web 示例、字体与动效建议须转译为适用的 Mac 行为；用户指定的交互与已批准设计优先。
+
 ## 交付、打包与版本硬约束
 
 - 每次用户要求的功能、修复或配置变更完成后，都必须递增 `CFBundleShortVersionString` 与 `CFBundleVersion`，重新构建 Release `VoiceInput.app`，生成带新版本号的 ZIP，并把同一构建安装到 `/Applications/VoiceInput.app`；未完成打包、安装和一致性校验时不得宣称任务完成。
-- 应用“设置 → 系统”必须只读展示当前运行 Bundle 的版本号与构建号，格式为 `<CFBundleShortVersionString> (<CFBundleVersion>)`。每次交付必须使用真实安装包打开设置页，确认界面版本、`Info.plist` 版本、发布验证脚本期望值和 ZIP 文件名完全一致。
+- 应用“关于”页只保留一行“版本号”；所有面向用户的版本展示只读使用当前运行 Bundle 的 `CFBundleShortVersionString`，不附加构建号或括号。`CFBundleVersion` 仍须递增并参与发布校验。每次交付必须使用真实安装包打开设置页，确认界面版本、`Info.plist` 短版本、发布验证脚本期望值和 ZIP 文件名中的版本一致，并单独核对内部构建号。
 - 打包后至少执行核心测试、Release 构建、`mac-app/scripts/verify-release-app.sh`、ZIP 完整性检查，以及 `dist` 与 `/Applications` 主二进制 SHA-256 一致性检查；任何失败或因环境阻塞的真实 UI 验收都必须写入对应 `test-report.md`，不得用旧包或先前测试结果代替。
 
 ## 集成测试硬约束

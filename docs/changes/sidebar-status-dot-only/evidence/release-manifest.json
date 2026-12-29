@@ -1,0 +1,118 @@
+{
+  "target": {
+    "version": "0.1.69",
+    "build": "69",
+    "sha256": "2df00e04f27fb9bb04628f766025268d863b2305bddc489de266519aa6a23e73"
+  },
+  "previous": {
+    "version": "0.1.68",
+    "build": "68",
+    "sha256": "d9a2f63e980d2479ea0de6d46aafee260bdf5e5cb9977410c50bd4d211829350"
+  },
+  "installed": "/Applications/VoiceInput.app",
+  "dist": "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-69.noindex/VoiceInput.app",
+  "zip": "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-69.zip",
+  "unpacked": "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-3puky_hv.noindex/VoiceInput.app",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.68-68-20261103-002236.app",
+  "staging": "/Applications/.VoiceInput-0.1.69-20261103-002236.noindex",
+  "checks": [
+    {
+      "name": "zip-create",
+      "command": [
+        "ditto",
+        "-c",
+        "-k",
+        "--sequesterRsrc",
+        "--keepParent",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput.app",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-69.zip"
+      ],
+      "exit": 0,
+      "seconds": 0.106
+    },
+    {
+      "name": "zip-check",
+      "command": [
+        "unzip",
+        "-t",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-69.zip"
+      ],
+      "exit": 0,
+      "seconds": 0.029
+    },
+    {
+      "name": "zip-extract",
+      "command": [
+        "ditto",
+        "-x",
+        "-k",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-69.zip",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-3puky_hv.noindex"
+      ],
+      "exit": 0,
+      "seconds": 0.011
+    },
+    {
+      "name": "verify-unpacked",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput-0.1.69-3puky_hv.noindex/VoiceInput.app"
+      ],
+      "exit": 0,
+      "seconds": 0.106
+    },
+    {
+      "name": "stage-copy",
+      "command": [
+        "ditto",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput.app",
+        "/Applications/.VoiceInput-0.1.69-20261103-002236.noindex/VoiceInput.app"
+      ],
+      "exit": 0,
+      "seconds": 0.005
+    },
+    {
+      "name": "verify-staging",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/.VoiceInput-0.1.69-20261103-002236.noindex/VoiceInput.app"
+      ],
+      "exit": 0,
+      "seconds": 0.119
+    },
+    {
+      "name": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "exit": 0,
+      "seconds": 0.105
+    },
+    {
+      "name": "unregister-dist",
+      "command": [
+        "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+        "-u",
+        "/Users/panghu/work/voice-input-status-dot-only/mac-app/dist/VoiceInput.app"
+      ],
+      "exit": 0,
+      "seconds": 0.007
+    },
+    {
+      "name": "register-installed",
+      "command": [
+        "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+        "-f",
+        "/Applications/VoiceInput.app"
+      ],
+      "exit": 0,
+      "seconds": 0.02
+    }
+  ],
+  "seconds": 0.536,
+  "retained_temporary_files": true
+}

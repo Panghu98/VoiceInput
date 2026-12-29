@@ -1,0 +1,12 @@
+[
+  "--qa-defaults-suite",
+  "VoiceInputQA.CompactControls.20261006",
+  "--qa-model-config",
+  "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactControls-b_6wh_ec.noindex/model-config.json",
+  "--qa-history-file",
+  "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactControls-b_6wh_ec.noindex/history.json",
+  "--qa-statistics-file",
+  "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactControls-b_6wh_ec.noindex/statistics.json",
+  "-AppleKeyboardUIMode",
+  "3"
+]

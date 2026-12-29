@@ -16,6 +16,7 @@
 model-config.json
 input-history.json
 daily-character-statistics.json
+daily-model-usage.json
 voice-input.log*
 
 # Audio captured for local or integration testing may contain private speech.
@@ -49,3 +50,10 @@ pnpm-debug.log*
 *.swp
 *.swo
 *~
+
+# Local quality snapshots and mutation workers.
+.metrics/
+target/mutation-workers/
+target/mutator-backup/
+__pycache__/
+*.py[cod]

@@ -1,0 +1,352 @@
+{
+  "checked_at_utc" : "2026-10-06T03:28:12Z",
+  "method" : {
+    "capture_scale" : 2,
+    "coordinate_origin" : "top-left; width and height are pixel extents",
+    "edge_tolerance_px" : 2,
+    "measurement_distinction" : "Card bounds, image sizes, horizontal centers and edge deviations are pixel measurements. Text baselines, icon alignment and content readability are visual observations, not exact numeric measurements. NSPanel transparent margins are intentionally excluded from acceptance.",
+    "pixel_analysis" : "AppKit NSBitmapImageRep; device RGB mean below 249/255; retain rows containing more than image_width/4 matching pixels; derive visible-card min/max bounds. Bounds include material outline and JPEG antialiasing.",
+    "visual_review" : "Each of the eight overlay images was opened and reviewed for rounded corners, text clipping, single-line transcript presentation, and icon/title/control alignment."
+  },
+  "other_ui_images" : [
+    {
+      "classification" : "Main system settings screenshot, excluded from overlay geometry",
+      "file" : "ui-3-installed-version.jpg",
+      "image_size_px" : {
+        "height" : 1504,
+        "width" : 1960
+      },
+      "visual_observation" : "Version 0.1.44 (45) is visible."
+    }
+  ],
+  "overlays" : [
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 80,
+        "width" : 288
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 160,
+        "width" : 576,
+        "x" : 40,
+        "y" : 72
+      },
+      "file" : "ui-1-long-tail.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "8804cd0c3bf16f6d619ea011f2dc4d026ae7adefaa6e1bc0e0ff3bd109195431",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 162,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "state" : "recording-long",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "transcript_horizontal_alignment" : "Latest tail is visible in one line, ending with 最新尾部9876。; no line wrap visible.",
+        "transcript_visible_rows" : 1,
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 80,
+        "width" : 288
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 160,
+        "width" : 576,
+        "x" : 40,
+        "y" : 72
+      },
+      "file" : "ui-1-short.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "160740b0374d4b017e2804cbcfbaa49ff681ca8686e5ce0da3d8ec9f834df196",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 162,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "state" : "recording-short",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "transcript_horizontal_alignment" : "Short text starts at the left inset of the transcript field.",
+        "transcript_visible_rows" : 1,
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 80,
+        "width" : 288
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 160,
+        "width" : 576,
+        "x" : 40,
+        "y" : 72
+      },
+      "file" : "ui-1-starting.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "d385d618b8f4d847fc8b7b21e21c902143e17bcc0385188859d35b1bc73b2de2",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 162,
+        "width" : 578,
+        "x" : 39,
+        "y" : 71
+      },
+      "state" : "starting",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "transcript_horizontal_alignment" : "Short text starts at the left inset of the transcript field.",
+        "transcript_visible_rows" : 1,
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 44,
+        "width" : 136
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 88,
+        "width" : 272,
+        "x" : 192,
+        "y" : 76
+      },
+      "file" : "ui-2-cancelled.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "9a1776c3b458a94afe8c148cb8e900c077e87ce6d205452405d99212fe89fe92",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 90,
+        "width" : 274,
+        "x" : 191,
+        "y" : 75
+      },
+      "state" : "cancelled",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "indicator" : "Gray cross within a gray circle.",
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 44,
+        "width" : 136
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 88,
+        "width" : 272,
+        "x" : 192,
+        "y" : 76
+      },
+      "file" : "ui-2-completed.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "d14b71934f13d631164b00a0c12321af41fb6baaf18e0fe0a5ea96cdf6c5c8fc",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 90,
+        "width" : 274,
+        "x" : 191,
+        "y" : 75
+      },
+      "state" : "completed",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "indicator" : "Complete white checkmark within a green circle; stroke animation timing not measured.",
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 44,
+        "width" : 136
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 88,
+        "width" : 272,
+        "x" : 192,
+        "y" : 76
+      },
+      "file" : "ui-2-processing.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "5422f18c5beb596b8c144ef08f011ac4465d140fa62d30802c6626483fd2081b",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 90,
+        "width" : 274,
+        "x" : 191,
+        "y" : 75
+      },
+      "state" : "processing",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "indicator" : "Three dots visible; animation timing cannot be verified from a still image.",
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 1,
+        "left" : -1,
+        "right_exclusive" : 1,
+        "top" : -1
+      },
+      "expected_size_pt" : {
+        "height" : 44,
+        "width" : 288
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 88,
+        "width" : 576,
+        "x" : 40,
+        "y" : 76
+      },
+      "file" : "ui-3-microphone.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "1ba791e3b4f14b424dd41b70fae0f5b9a692f4e9c54e022d605a5e4aabd46e98",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 90,
+        "width" : 578,
+        "x" : 39,
+        "y" : 75
+      },
+      "state" : "microphone-unavailable",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "retry_button" : "Visible at right, vertically aligned with the title and microphone icon.",
+        "visible_text_or_controls_clipped" : false
+      }
+    },
+    {
+      "edge_deltas_px" : {
+        "bottom_exclusive" : 0,
+        "left" : 0,
+        "right_exclusive" : 0,
+        "top" : 0
+      },
+      "expected_size_pt" : {
+        "height" : 44,
+        "width" : 288
+      },
+      "expected_visible_card_bounds_px" : {
+        "height" : 88,
+        "width" : 576,
+        "x" : 40,
+        "y" : 76
+      },
+      "file" : "ui-3-warning.jpg",
+      "geometry_result" : "PASS",
+      "image_sha256" : "838b71acc2467dc383672aba9e566192c50e8ec5acb0d7c1a3666e5a9745c88f",
+      "image_size_px" : {
+        "height" : 304,
+        "width" : 656
+      },
+      "pixel_measured_horizontal_center" : 328,
+      "pixel_measured_visible_card_bounds" : {
+        "height" : 88,
+        "width" : 576,
+        "x" : 40,
+        "y" : 76
+      },
+      "state" : "warning",
+      "visual_review" : {
+        "complete_outer_rounded_corners" : true,
+        "icon_text_vertical_alignment" : "visually consistent; no numerical font-baseline measurement",
+        "visible_text_or_controls_clipped" : false
+      }
+    }
+  ],
+  "release_provenance" : {
+    "build" : "45",
+    "installed_binary_sha256" : "83ee52c5f7c7fccdeb0cdc9847bc3a9bcd2dbdf0df115a23796f17bd7f349f53",
+    "source" : "release-checks.json and parent-agent capture record",
+    "version" : "0.1.44"
+  },
+  "scope" : "Existing final-installed screenshots only; no source changes, new UI interactions, or additional tests.",
+  "summary" : {
+    "all_geometry_pass" : true,
+    "conclusion" : "All eight visible cards match their requested sizes within 2 px per edge: listening/preparing 288 x 80 pt; processing/completed/cancelled 136 x 44 pt; warning/microphone 288 x 44 pt. Cards are horizontally centered. Visual inspection shows consistent title/icon alignment, complete rounded corners, and one-line short/long transcript presentation.",
+    "limits" : "Still images do not prove transition timing, live ASR behavior, manual scrolling, retry action success, or exact NSPanel frame geometry.",
+    "measured_horizontal_center_px" : 328,
+    "overlay_count" : 8
+  }
+}

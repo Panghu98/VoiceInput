@@ -1,0 +1,10 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-recorder-sink.sh"
+  ],
+  "exit_status": 1,
+  "elapsed_seconds": 3.552,
+  "started_at_utc": "2026-10-24T13:51:43.616049+00:00",
+  "scope": "仅合成缓冲，无硬件或网络"
+}

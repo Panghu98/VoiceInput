@@ -1,0 +1,22 @@
+[
+  {
+    "file": "dark-settings-about.png",
+    "bytes": 94109,
+    "decodePassed": true
+  },
+  {
+    "file": "dark-settings-system.png",
+    "bytes": 145683,
+    "decodePassed": true
+  },
+  {
+    "file": "light-settings-about.png",
+    "bytes": 92960,
+    "decodePassed": true
+  },
+  {
+    "file": "light-settings-system.png",
+    "bytes": 143432,
+    "decodePassed": true
+  }
+]

@@ -1,0 +1,126 @@
+No coverage data for prototype/src/App.jsx; its sites are uncovered. Pass --no-coverage to run them anyway.
+Wrote /Users/panghu/work/voice-input-ub-mode/.metrics/mutate/App.edn
+UNCOVERED prototype/src/App.jsx:82 - -> +
+UNCOVERED prototype/src/App.jsx:83 delete !
+UNCOVERED prototype/src/App.jsx:91 / -> *
+UNCOVERED prototype/src/App.jsx:110 ?? -> ||
+UNCOVERED prototype/src/App.jsx:111 delete !
+UNCOVERED prototype/src/App.jsx:111 || -> &&
+UNCOVERED prototype/src/App.jsx:118 === -> !==
+UNCOVERED prototype/src/App.jsx:118 1 -> 0
+UNCOVERED prototype/src/App.jsx:123 === -> !==
+UNCOVERED prototype/src/App.jsx:138 && -> ||
+UNCOVERED prototype/src/App.jsx:140 && -> ||
+UNCOVERED prototype/src/App.jsx:146 === -> !==
+UNCOVERED prototype/src/App.jsx:238 !== -> ===
+UNCOVERED prototype/src/App.jsx:310 === -> !==
+UNCOVERED prototype/src/App.jsx:336 delete !
+UNCOVERED prototype/src/App.jsx:359 delete !
+UNCOVERED prototype/src/App.jsx:389 delete !
+UNCOVERED prototype/src/App.jsx:410 delete !
+UNCOVERED prototype/src/App.jsx:415 delete !
+UNCOVERED prototype/src/App.jsx:429 ?. -> .
+UNCOVERED prototype/src/App.jsx:432 delete !
+UNCOVERED prototype/src/App.jsx:434 === -> !==
+UNCOVERED prototype/src/App.jsx:434 && -> ||
+UNCOVERED prototype/src/App.jsx:453 delete !
+UNCOVERED prototype/src/App.jsx:458 ?. -> .
+UNCOVERED prototype/src/App.jsx:462 delete !
+UNCOVERED prototype/src/App.jsx:466 === -> !==
+UNCOVERED prototype/src/App.jsx:473 true -> false
+UNCOVERED prototype/src/App.jsx:474 true -> false
+UNCOVERED prototype/src/App.jsx:477 delete !
+UNCOVERED prototype/src/App.jsx:479 === -> !==
+UNCOVERED prototype/src/App.jsx:479 && -> ||
+UNCOVERED prototype/src/App.jsx:491 || -> &&
+UNCOVERED prototype/src/App.jsx:497 delete !
+UNCOVERED prototype/src/App.jsx:505 === -> !==
+UNCOVERED prototype/src/App.jsx:514 === -> !==
+UNCOVERED prototype/src/App.jsx:515 === -> !==
+UNCOVERED prototype/src/App.jsx:515 === -> !==
+UNCOVERED prototype/src/App.jsx:515 === -> !==
+UNCOVERED prototype/src/App.jsx:516 === -> !==
+UNCOVERED prototype/src/App.jsx:516 === -> !==
+UNCOVERED prototype/src/App.jsx:516 === -> !==
+UNCOVERED prototype/src/App.jsx:522 === -> !==
+UNCOVERED prototype/src/App.jsx:529 === -> !==
+UNCOVERED prototype/src/App.jsx:536 === -> !==
+UNCOVERED prototype/src/App.jsx:539 === -> !==
+UNCOVERED prototype/src/App.jsx:544 !== -> ===
+UNCOVERED prototype/src/App.jsx:544 && -> ||
+UNCOVERED prototype/src/App.jsx:555 false -> true
+UNCOVERED prototype/src/App.jsx:556 true -> false
+UNCOVERED prototype/src/App.jsx:558 false -> true
+UNCOVERED prototype/src/App.jsx:560 false -> true
+UNCOVERED prototype/src/App.jsx:562 0 -> 1
+UNCOVERED prototype/src/App.jsx:563 false -> true
+UNCOVERED prototype/src/App.jsx:568 false -> true
+UNCOVERED prototype/src/App.jsx:580 !== -> ===
+UNCOVERED prototype/src/App.jsx:581 + -> -
+UNCOVERED prototype/src/App.jsx:581 1 -> 0
+UNCOVERED prototype/src/App.jsx:587 !== -> ===
+UNCOVERED prototype/src/App.jsx:588 false -> true
+UNCOVERED prototype/src/App.jsx:589 === -> !==
+UNCOVERED prototype/src/App.jsx:596 delete !
+UNCOVERED prototype/src/App.jsx:605 0 -> 1
+UNCOVERED prototype/src/App.jsx:615 false -> true
+UNCOVERED prototype/src/App.jsx:616 true -> false
+UNCOVERED prototype/src/App.jsx:632 === -> !==
+UNCOVERED prototype/src/App.jsx:633 !== -> ===
+UNCOVERED prototype/src/App.jsx:638 || -> &&
+UNCOVERED prototype/src/App.jsx:638 || -> &&
+UNCOVERED prototype/src/App.jsx:638 delete !
+UNCOVERED prototype/src/App.jsx:641 === -> !==
+UNCOVERED prototype/src/App.jsx:642 === -> !==
+UNCOVERED prototype/src/App.jsx:643 !== -> ===
+UNCOVERED prototype/src/App.jsx:647 === -> !==
+UNCOVERED prototype/src/App.jsx:647 && -> ||
+UNCOVERED prototype/src/App.jsx:647 !== -> ===
+UNCOVERED prototype/src/App.jsx:647 && -> ||
+UNCOVERED prototype/src/App.jsx:647 !== -> ===
+UNCOVERED prototype/src/App.jsx:648 || -> &&
+UNCOVERED prototype/src/App.jsx:654 || -> &&
+UNCOVERED prototype/src/App.jsx:654 !== -> ===
+UNCOVERED prototype/src/App.jsx:654 || -> &&
+UNCOVERED prototype/src/App.jsx:654 delete !
+UNCOVERED prototype/src/App.jsx:655 || -> &&
+UNCOVERED prototype/src/App.jsx:655 !== -> ===
+UNCOVERED prototype/src/App.jsx:658 === -> !==
+UNCOVERED prototype/src/App.jsx:670 delete !
+UNCOVERED prototype/src/App.jsx:684 true -> false
+UNCOVERED prototype/src/App.jsx:686 false -> true
+UNCOVERED prototype/src/App.jsx:691 false -> true
+UNCOVERED prototype/src/App.jsx:696 === -> !==
+UNCOVERED prototype/src/App.jsx:697 === -> !==
+UNCOVERED prototype/src/App.jsx:698 === -> !==
+UNCOVERED prototype/src/App.jsx:699 === -> !==
+UNCOVERED prototype/src/App.jsx:710 true -> false
+UNCOVERED prototype/src/App.jsx:726 true -> false
+UNCOVERED prototype/src/App.jsx:748 === -> !==
+UNCOVERED prototype/src/App.jsx:748 === -> !==
+UNCOVERED prototype/src/App.jsx:749 === -> !==
+UNCOVERED prototype/src/App.jsx:770 false -> true
+UNCOVERED prototype/src/App.jsx:774 false -> true
+UNCOVERED prototype/src/App.jsx:777 false -> true
+Function                     Namespace  Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------
+App                          App             0         0         54     54    n/a
+ConfirmDialog                App             0         0          4      4    n/a
+DictionaryPage               App             0         0          1      1    n/a
+HistoryPage                  App             0         0          4      4    n/a
+HomePage                     App             0         0          1      1    n/a
+ModesPage                    App             0         0          0      0    n/a
+RecorderCapsule              App             0         0         14     14    n/a
+SectionHeader                App             0         0          2      2    n/a
+SettingsPage                 App             0         0          2      2    n/a
+ShortcutDialog               App             0         0         11     11    n/a
+StatusPill                   App             0         0          0      0    n/a
+createCompletedHistoryResult App             0         0          0      0    n/a
+createDemoHistoryResult      App             0         0          0      0    n/a
+createHistoryResult          App             0         0          0      0    n/a
+formatDuration               App             0         0          1      1    n/a
+highlightedRawText           App             0         0          2      2    n/a
+matchesShortcut              App             0         0          1      1    n/a
+normalizeShortcut            App             0         0          5      5    n/a
+----------------------------------------------------------------------------------
+Total                                        0         0        102    102     n/a

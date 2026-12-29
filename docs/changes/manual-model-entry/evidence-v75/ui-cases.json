@@ -1,0 +1,159 @@
+[
+  {
+    "id": "UI-PROTOCOL",
+    "passed": true,
+    "detail": "Changing only protocol now enables Save, shows unsaved state, and retains code, URL and key; no network request",
+    "seconds": 2.8487
+  },
+  {
+    "id": "UI-ASR-DRAFT",
+    "passed": true,
+    "seconds": 2.33,
+    "detail": "Custom ASR code and URL editable; LLM unchanged; draft not saved or sent"
+  },
+  {
+    "id": "UI-ASR-EMPTY",
+    "passed": true,
+    "seconds": 2.358,
+    "detail": "Empty model code rejected without overwriting saved configuration"
+  },
+  {
+    "id": "UI-ASR-SAVE",
+    "passed": true,
+    "detail": "Original ASR code restored, outer spaces normalized on Save; original endpoint and key retained"
+  },
+  {
+    "id": "UI-LLM-DRAFT",
+    "passed": true,
+    "seconds": 1.537,
+    "detail": "LLM custom code and URL editable; ASR unchanged; no request to synthetic endpoint"
+  },
+  {
+    "id": "UI-LLM-SAVE",
+    "passed": true,
+    "seconds": 4.844,
+    "detail": "Original LLM model restored and normalized on Save; original URL and key retained"
+  },
+  {
+    "id": "UI-REOPEN",
+    "passed": true,
+    "seconds": 1.889,
+    "detail": "Close and reopen Settings retains both saved models and endpoints; ASR protocol collapsed; secure fields remain masked"
+  },
+  {
+    "id": "UI-SYSTEM",
+    "passed": true,
+    "detail": "Installed Settings > System visibly shows read-only 0.1.75 (75), matching package"
+  },
+  {
+    "id": "UI-HIT-STATS-RIGHT",
+    "passed": true,
+    "detail": "Clicked right-side whitespace at screenshot coordinate 360,397",
+    "seconds": 0.6792
+  },
+  {
+    "id": "UI-HIT-主页-right",
+    "passed": true,
+    "seconds": 0.627,
+    "detail": "Clicked 360,303 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-统计-icon",
+    "passed": true,
+    "seconds": 0.775,
+    "detail": "Clicked 87,397 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-主页-icon",
+    "passed": true,
+    "seconds": 0.683,
+    "detail": "Clicked 87,303 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-统计-text",
+    "passed": true,
+    "seconds": 0.767,
+    "detail": "Clicked 151,397 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-主页-text",
+    "passed": true,
+    "seconds": 0.684,
+    "detail": "Clicked 151,303 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-统计-top",
+    "passed": true,
+    "seconds": 0.754,
+    "detail": "Clicked 260,361 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-主页-top",
+    "passed": true,
+    "seconds": 0.697,
+    "detail": "Clicked 260,267 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-统计-bottom",
+    "passed": true,
+    "seconds": 0.766,
+    "detail": "Clicked 260,431 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-主页-bottom",
+    "passed": true,
+    "seconds": 0.687,
+    "detail": "Clicked 260,339 and verified selected page"
+  },
+  {
+    "id": "UI-HIT-SETTINGS-right",
+    "passed": true,
+    "seconds": 0.619,
+    "detail": "Settings 模型 row at 300,115 opens expected page"
+  },
+  {
+    "id": "UI-HIT-SETTINGS-top",
+    "passed": true,
+    "seconds": 0.72,
+    "detail": "Settings 系统 row at 280,265 opens expected page"
+  },
+  {
+    "id": "UI-HIT-SETTINGS-bottom",
+    "passed": true,
+    "seconds": 0.609,
+    "detail": "Settings 模型 row at 280,150 opens expected page"
+  },
+  {
+    "id": "UI-HIT-SETTINGS-icon",
+    "passed": true,
+    "seconds": 0.578,
+    "detail": "Settings 系统 row at 68,299 opens expected page"
+  },
+  {
+    "id": "UI-HIT-SETTINGS-text",
+    "passed": true,
+    "seconds": 0.61,
+    "detail": "Settings 模型 row at 130,115 opens expected page"
+  },
+  {
+    "id": "UI-FIELDS",
+    "passed": true,
+    "detail": "Actual ASR and LLM screenshots show model code, Base URL and masked API Key outside disclosures; only ASR protocol is collapsed",
+    "evidence": [
+      "models-asr.png",
+      "models-llm.png"
+    ]
+  },
+  {
+    "id": "UI-ASR-VALIDATE",
+    "passed": true,
+    "seconds": 9.062,
+    "detail": "Validate button rejects empty ASR model before any network request"
+  },
+  {
+    "id": "UI-LLM-VALIDATE",
+    "passed": true,
+    "seconds": 0.47,
+    "detail": "Validate button rejects empty LLM model before any network request"
+  }
+]

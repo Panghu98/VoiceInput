@@ -4,7 +4,7 @@ import SwiftUI
 
 final class RecorderOverlayWindowController {
     private enum Layout {
-        static let panelSize = NSSize(width: 450, height: 129)
+        static let panelSize = NSSize(width: RecorderOverlayLayout.width + 40, height: RecorderOverlayLayout.height + 40)
         static let contentPadding: CGFloat = 20
         static let contentBottomMargin: CGFloat = 24
     }
@@ -67,23 +67,33 @@ final class RecorderOverlayWindowController {
                 height: Layout.panelSize.height,
                 alignment: .center
             )
-            .accessibilityIdentifier("recorder-overlay")
 
         let hostingView = NSHostingView(rootView: rootView)
+        hostingView.sizingOptions = []
+        hostingView.safeAreaRegions = []
         hostingView.frame = NSRect(origin: .zero, size: Layout.panelSize)
         panel.contentView = hostingView
+        // A titled panel adds titlebar height to its contentRect even when hidden.
+        panel.setFrame(NSRect(origin: .zero, size: Layout.panelSize), display: false)
         panel.orderOut(nil)
     }
 
     private func updateVisibility(for state: RecorderUIState) {
         guard state != .idle else {
+            // The final 133ms already faded the card within its 500ms lifetime.
+            // Adding a native-window fade here would extend feedback after logical idle.
             panel.orderOut(nil)
+            panel.alphaValue = 1
             return
         }
 
-        guard positionOnCurrentScreen() else {
-            panel.orderOut(nil)
-            return
+        panel.alphaValue = 1
+        // Keep the panel anchored for the entire session, including error feedback.
+        if !panel.isVisible {
+            guard positionOnCurrentScreen() else {
+                panel.orderOut(nil)
+                return
+            }
         }
         panel.orderFrontRegardless()
     }

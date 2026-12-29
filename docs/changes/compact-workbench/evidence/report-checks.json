@@ -1,0 +1,8 @@
+{
+  "html_images": 23,
+  "selector_targets": 23,
+  "all_local_links_exist": true,
+  "markdown_evidence_links_exist": true,
+  "html_browser_render_verified": false,
+  "reason": "报告静态完整性检查；未操作用户浏览器。"
+}

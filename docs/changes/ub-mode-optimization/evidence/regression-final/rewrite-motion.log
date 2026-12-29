@@ -1,0 +1,20 @@
+PASS REWRITE-MOTION-1 字块完整且顺序为正在改写
+PASS REWRITE-MOTION-2 识别收尾和改写选择相同活动界面
+PASS REWRITE-MOTION-3 原声、回退和仅复制不采用改写完成动效
+PASS REWRITE-MOTION-4 只有改写完成使用已完成文案
+PASS REWRITE-MOTION-5 字块 正 的循环接续
+PASS REWRITE-MOTION-6 字块 在 的循环接续
+PASS REWRITE-MOTION-7 字块 改 的循环接续
+PASS REWRITE-MOTION-8 字块 写 的循环接续
+PASS REWRITE-MOTION-9 整理后按正确语序等距排列
+PASS REWRITE-MOTION-10 每帧字块都留在64乘24活动区域
+PASS REWRITE-MOTION-11 减少动态效果固定显示正确语序
+PASS REWRITE-MOTION-12 画勾期间圈和文字不可见
+PASS REWRITE-MOTION-13 勾完整后才开始画圈
+PASS REWRITE-MOTION-14 圈未画完文字绝不提前出现
+PASS REWRITE-MOTION-15 文案出现后仍保持同一完整勾圈
+PASS REWRITE-MOTION-16 400到500毫秒淡出，与共享隐藏截止一致
+PASS REWRITE-MOTION-17 减少动态效果直接显示勾圈和文字
+PASS REWRITE-MOTION-18 每次完成从勾重新开始且过期后不会重现
+PASS REWRITE-MOTION-19 所有进度始终有界，且描绘次序单调
+19/19 passed. Pure production motion values; native acceptance remains separate.

@@ -1,0 +1,43 @@
+[
+  {
+    "name": "core-baseline",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "exit_code": 0,
+    "duration_s": 23.867
+  },
+  {
+    "name": "routing-baseline",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-microphone-routing.sh"
+    ],
+    "exit_code": 0,
+    "duration_s": 1.335
+  },
+  {
+    "name": "microphone-settings-baseline",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-microphone-settings.sh"
+    ],
+    "exit_code": 0,
+    "duration_s": 3.912
+  },
+  {
+    "name": "signing-policy",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "exit_code": 0,
+    "duration_s": 0.058
+  }
+]

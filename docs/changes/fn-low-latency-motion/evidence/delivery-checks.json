@@ -1,0 +1,22 @@
+[
+  {
+    "name": "delivery-compile",
+    "command": [
+      "swiftc",
+      "mac-app/Sources/VoiceInput/RecordingAudioDeliveryGate.swift",
+      "mac-app/scripts/test-recording-audio-delivery.swift",
+      "-o",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-gate-7zsaxand.noindex/test"
+    ],
+    "exit": 0,
+    "seconds": 0.419
+  },
+  {
+    "name": "delivery-test",
+    "command": [
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-gate-7zsaxand.noindex/test"
+    ],
+    "exit": 0,
+    "seconds": 0.909
+  }
+]

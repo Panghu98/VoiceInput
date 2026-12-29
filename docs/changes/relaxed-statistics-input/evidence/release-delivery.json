@@ -1,0 +1,109 @@
+{
+  "version": "0.1.79 (79)",
+  "archive": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.79-79-macOS.zip",
+  "staged_app": "/Applications/.VoiceInput-install-0.1.79-lgduzwlq.noindex/VoiceInput.app",
+  "retained_staging": "/Applications/.VoiceInput-install-0.1.79-lgduzwlq.noindex",
+  "running_app_restarted": false,
+  "real_ui_verified": false,
+  "runs": [
+    {
+      "case": "verify-dist",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app"
+      ],
+      "seconds": 0.104,
+      "exit": 0
+    },
+    {
+      "case": "zip-create",
+      "command": [
+        "/usr/bin/ditto",
+        "-c",
+        "-k",
+        "--sequesterRsrc",
+        "--keepParent",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput.app",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.79-79-macOS.zip"
+      ],
+      "seconds": 0.104,
+      "exit": 0
+    },
+    {
+      "case": "zip-integrity",
+      "command": [
+        "/usr/bin/unzip",
+        "-t",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.79-79-macOS.zip"
+      ],
+      "seconds": 0.028,
+      "exit": 0
+    },
+    {
+      "case": "zip-extract",
+      "command": [
+        "/usr/bin/ditto",
+        "-x",
+        "-k",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.79-79-macOS.zip",
+        "/Applications/.VoiceInput-install-0.1.79-lgduzwlq.noindex"
+      ],
+      "seconds": 0.01,
+      "exit": 0
+    },
+    {
+      "case": "verify-unpacked",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/.VoiceInput-install-0.1.79-lgduzwlq.noindex/VoiceInput.app"
+      ],
+      "seconds": 0.084,
+      "exit": 0
+    },
+    {
+      "case": "core-after-package",
+      "command": [
+        "swift",
+        "run",
+        "--package-path",
+        "mac-app",
+        "VoiceInputCoreTests"
+      ],
+      "seconds": 0.749,
+      "exit": 0
+    },
+    {
+      "case": "image-check",
+      "command": [
+        "swift",
+        "-e",
+        "import Foundation\nimport ImageIO\nlet dir = URL(fileURLWithPath: CommandLine.arguments[1])\nlet layouts = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent(\"layout.json\"))) as! [[String: Any]]\nfor item in layouts {\n let url = dir.appendingPathComponent(item[\"file\"] as! String)\n guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { fatalError(\"PNG decode failed\") }\n precondition(image.width == Int(item[\"width\"] as! Double) * 2 && image.height == Int(item[\"height\"] as! Double) * 2)\n}\nprint(\"完整解码及尺寸检查通过：\\(layouts.count) 个 PNG。\")\n",
+        "/Users/panghu/work/voice-input-compact-workbench/docs/changes/relaxed-statistics-input/evidence/rendered"
+      ],
+      "seconds": 0.243,
+      "exit": 0
+    },
+    {
+      "case": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "seconds": 0.098,
+      "exit": 0
+    }
+  ],
+  "sha256": {
+    "dist": "8937d6a0739009bf49b769e6be4187bfd10f4c94dfc0c2c1abd4b9e514a2c0c8",
+    "zip": "8937d6a0739009bf49b769e6be4187bfd10f4c94dfc0c2c1abd4b9e514a2c0c8",
+    "installed": "8937d6a0739009bf49b769e6be4187bfd10f4c94dfc0c2c1abd4b9e514a2c0c8"
+  },
+  "status": "passed",
+  "installed": "/Applications/VoiceInput.app",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.78-78-20261110-003202.app",
+  "same_binary": true,
+  "cleanup": "保留发布验证暂存资料及上一版安装包；无生产配置写入"
+}

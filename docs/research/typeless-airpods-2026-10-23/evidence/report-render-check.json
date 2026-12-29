@@ -1,0 +1,20 @@
+[
+  {
+    "name": "desktop",
+    "viewportWidth": 1440,
+    "bodyWidth": 1440,
+    "noViewportOverflow": true,
+    "imagesLoaded": true,
+    "title": "Typeless 与 VoiceInput：AirPods 首字诊断",
+    "detailCount": 10
+  },
+  {
+    "name": "mobile",
+    "viewportWidth": 390,
+    "bodyWidth": 390,
+    "noViewportOverflow": true,
+    "imagesLoaded": true,
+    "title": "Typeless 与 VoiceInput：AirPods 首字诊断",
+    "detailCount": 10
+  }
+]

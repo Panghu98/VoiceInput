@@ -1,0 +1,20 @@
+[
+  {
+    "name": "settings-contract",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-concise-settings.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.022
+  },
+  {
+    "name": "signing-policy",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "exit": 0,
+    "seconds": 0.05
+  }
+]

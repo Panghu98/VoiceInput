@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "version_visible": "0.1.46 (47)",
+  "coordinator_reported_binary_sha256": "22fed119c083131f4ed55ab378bae299b068a580c333e7905c8f463b89138c1b",
+  "scope": "All five final images visually inspected; pixel analysis restricted to sidebar navigation. No new UI interaction or binary verification.",
+  "image_px": [1960, 1504],
+  "scale": 2,
+  "roi_px_half_open": [20, 110, 435, 675],
+  "row_order": ["home", "dictionary", "history", "models", "input", "privacy", "system"],
+  "method": "AppKit deviceRGB. Blue: B-R>0.12 and B-G>0.06. Core ink: maximum channel difference from row background>0.18. Original pixels; JPEG/antialias tolerance 1px.",
+  "baseline": {"file": "before.jpg", "blue_pixels": 28177, "icon_left_px": [41, 42, 41, 41, 42, 42, 40], "text_left_px": [93, 93, 93, 93, 93, 93, 93]},
+  "results": [
+    {"file": "light-system.jpg", "blue_pixels": 0, "selected_background_rgb": [222, 222, 222], "max_channel_spread_255": 8, "icon_left_px": [41, 42, 41, 42, 42, 42, 41], "text_left_px": [93, 93, 93, 93, 93, 93, 93], "status": "PASS"},
+    {"file": "light-input.jpg", "blue_pixels": 0, "selected_background_rgb": [222, 222, 222], "max_channel_spread_255": 9, "icon_left_px": [41, 42, 41, 42, 42, 42, 41], "text_left_px": [93, 93, 93, 93, 93, 93, 93], "status": "PASS"},
+    {"file": "dark-system.jpg", "blue_pixels": 0, "selected_background_rgb": [78, 78, 78], "max_channel_spread_255": 12, "icon_left_px": [41, 42, 41, 42, 42, 42, 41], "text_left_px": [93, 92, 92, 92, 93, 93, 93], "status": "PASS"},
+    {"file": "dark-input.jpg", "blue_pixels": 0, "selected_background_rgb": [78, 78, 78], "max_channel_spread_255": 15, "icon_left_px": [41, 42, 41, 42, 42, 42, 41], "text_left_px": [93, 92, 92, 92, 93, 93, 93], "status": "PASS"},
+    {"file": "dark-focus-restored.jpg", "blue_pixels": 0, "selected_background_rgb": [78, 78, 78], "max_channel_spread_255": 6, "icon_left_px": [41, 42, 41, 42, 42, 42, 41], "text_left_px": [93, 92, 92, 92, 93, 93, 93], "status": "PASS"}
+  ],
+  "conclusion": "No blue navigation highlights/icons. Light gray selected rows with dark content, dark gray selected rows with light content; labels/symbols legible. Icon and text left edges differ from baseline by at most 1px; no visible column shift. Restored focus retains gray styling.",
+  "exclusions": "Titlebar screen-sharing control and detail-area blue switches excluded. Keyboard/Tab/hide-reactivate testing belongs to coordinator. Not a formal contrast audit."
+}

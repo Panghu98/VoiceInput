@@ -1,0 +1,19 @@
+Archive:  /Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.78-78-macOS.zip
+    testing: VoiceInput.app/          OK
+    testing: VoiceInput.app/Contents/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/   OK
+    testing: VoiceInput.app/Contents/_CodeSignature/CodeResources   OK
+    testing: VoiceInput.app/Contents/MacOS/   OK
+    testing: VoiceInput.app/Contents/MacOS/VoiceInput   OK
+    testing: VoiceInput.app/Contents/Resources/   OK
+    testing: VoiceInput.app/Contents/Resources/Completion.wav   OK
+    testing: __MACOSX/                OK
+    testing: __MACOSX/VoiceInput.app/   OK
+    testing: __MACOSX/VoiceInput.app/Contents/   OK
+    testing: __MACOSX/VoiceInput.app/Contents/Resources/   OK
+    testing: __MACOSX/VoiceInput.app/Contents/Resources/._Completion.wav   OK
+    testing: VoiceInput.app/Contents/Resources/VoiceInput.icns   OK
+    testing: __MACOSX/VoiceInput.app/Contents/Resources/._VoiceInput.icns   OK
+    testing: VoiceInput.app/Contents/Info.plist   OK
+    testing: __MACOSX/VoiceInput.app/Contents/._Info.plist   OK
+No errors detected in compressed data of /Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.78-78-macOS.zip.

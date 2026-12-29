@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-11-03T00:27:21.529008+08:00",
+  "request": "automatically perform UI acceptance then push code to GitHub",
+  "repository": "Panghu98/VoiceInput",
+  "visibility": "private",
+  "push_permission": true,
+  "remote_branch_exists": false,
+  "ui_status": "partial",
+  "passed": [
+    "current native sidebar green dot only",
+    "readiness accessibility description",
+    "installed signed bundle and matching hashes"
+  ],
+  "blocked": [
+    "native System page version",
+    "native hover and click",
+    "native missing-configuration state"
+  ],
+  "blocker": "Native CUA input documentation does not guarantee background operation; persistent user instruction forbids taking focus. AGENTS.md requires all required UI and release checks before push.",
+  "git_push": "not executed",
+  "pull_request": "not created"
+}

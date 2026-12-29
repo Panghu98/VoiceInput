@@ -1,0 +1,10 @@
+API-004 输入：kind=ordered model=doubao-seed-2-0-mini-260428 chars=86 protected=6
+API-004 ordered 生产诊断：semantic_guard_applied=true lead_in_present=true numeric_markers=[true, true, true] spoken_markers=[true, true, true]
+API-004 ordered 结构诊断：lines=4 lead_in=true blank_separator=true numbered_prefixes=[true, true, true]
+✓ API-004 ordered HTTP 200；结构、四字段、总领句、保护词和顺序通过；semantic_guard_applied=true；耗时 1029 ms
+API-004 输入：kind=unordered model=doubao-seed-2-0-mini-260428 chars=62 protected=5
+API-004 unordered 结构诊断：lines=4 lead_in=true blank_separator=true bullet_prefixes=[true, true, true]
+✓ API-004 unordered HTTP 200；结构、四字段、总领句、保护词和顺序通过；semantic_guard_applied=true；耗时 813 ms
+API-004 输入：kind=single model=doubao-seed-2-0-mini-260428 chars=40 protected=4
+✓ API-004 single HTTP 200；结构、四字段、总领句、保护词和顺序通过；semantic_guard_applied=false；耗时 724 ms
+✓ API-004 三类内容感知排版通过；总耗时 2572 ms；未输出密钥、原始正文或改写正文

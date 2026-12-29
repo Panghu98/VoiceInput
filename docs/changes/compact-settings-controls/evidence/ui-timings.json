@@ -1,0 +1,32 @@
+[
+  {
+    "case": "UI-1",
+    "seconds": 23,
+    "result": "移除弹窗取消，语法校验已开启"
+  },
+  {
+    "case": "UI-2",
+    "seconds": 11,
+    "result": "鼠标on通过；普通Tab/Space未切换，继续检查系统键盘导航"
+  },
+  {
+    "case": "UI-2-final",
+    "seconds": 21,
+    "result": "Tab焦点环可见；Space on→off→on，AX单一开关、标签和值正确"
+  },
+  {
+    "case": "UI-3-before-restart",
+    "seconds": 26,
+    "result": "三个隔离开关均为on；移除取消；临时草稿重置/撤销正常，最终恢复默认草稿"
+  },
+  {
+    "case": "UI-3-restart-and-UI-4",
+    "seconds": 12,
+    "result": "三个开关重启均保持on；深色普通/移除/禁用按钮及开关通过"
+  },
+  {
+    "case": "UI-5",
+    "seconds": 1,
+    "result": "普通安装版显示0.1.47 (48)，登录项仍为on，主题仍浅色"
+  }
+]

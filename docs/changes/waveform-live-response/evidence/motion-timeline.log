@@ -1,0 +1,23 @@
+PASS MOTION-01 one 500ms budget includes the final fade
+PASS MOTION-02 success begins immediately at 0.76 without old spinner delay
+PASS MOTION-03 success reaches 1.10 at 166.667ms
+PASS MOTION-04 checkmark finishes by 183.333ms
+PASS MOTION-05 success settles at 300ms
+PASS MOTION-06 success halo is gone at 366.667ms
+PASS MOTION-07 the whole card is half faded at 433.333ms
+PASS MOTION-08 success is completely hidden at 500ms
+PASS MOTION-09 cancel begins immediately at 1.06
+PASS MOTION-10 cancel cross finishes by 100ms
+PASS MOTION-11 cancel contracts to 0.88 at 116.667ms
+PASS MOTION-12 cancel settles at 300ms without halo
+PASS MOTION-13 cancel uses the same 366.667-500ms fade
+PASS MOTION-14 reduced motion success stays static until 500ms
+PASS MOTION-15 reduced motion cancel stays static until 500ms
+PASS MOTION-16 recording shrink runs independently for 220ms
+PASS MOTION-17 300ms no longer hides success or cancellation
+PASS MOTION-18 success motion is still progressing at the old 100ms peak
+PASS MOTION-19 negative scheduler offset cannot rewind the initial pose
+PASS MOTION-20 success frames stay bounded and never reappear after hiding
+PASS MOTION-21 cancel frames stay bounded and never reappear after hiding
+21/21 passed; 0.001s. Deterministic timeline only; real animation acceptance is still required.
+Retained test binary: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T//voiceinput-motion.oSpgsl/test.noindex/check-motion

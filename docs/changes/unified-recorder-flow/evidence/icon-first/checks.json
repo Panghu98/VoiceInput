@@ -1,0 +1,138 @@
+[
+  {
+    "activeIcon": "listening icon-active",
+    "box": {
+      "bottom": 164,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 84,
+      "width": 288,
+      "x": 208,
+      "y": 84
+    },
+    "iconSizes": [
+      "20px"
+    ],
+    "label": "正在听",
+    "phase": "recording",
+    "timer": "block",
+    "visibleText": "00:05\n嗯，明天下午三点开会。",
+    "waveform": "flex"
+  },
+  {
+    "activeIcon": "rewriting icon-active",
+    "box": {
+      "bottom": 164,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 84,
+      "width": 288,
+      "x": 208,
+      "y": 84
+    },
+    "iconSizes": [
+      "28px",
+      "12px"
+    ],
+    "label": "正在改写",
+    "phase": "rewriting",
+    "timer": "none",
+    "visibleText": "嗯，明天下午三点开会。",
+    "waveform": "none"
+  },
+  {
+    "activeIcon": "success icon-active",
+    "box": {
+      "bottom": 164,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 84,
+      "width": 288,
+      "x": 208,
+      "y": 84
+    },
+    "iconSizes": [
+      "32px"
+    ],
+    "label": "输入完成",
+    "phase": "completed",
+    "timer": "none",
+    "visibleText": "",
+    "waveform": "none"
+  },
+  {
+    "activeIcon": "cancelled icon-active",
+    "box": {
+      "bottom": 164,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 84,
+      "width": 288,
+      "x": 208,
+      "y": 84
+    },
+    "iconSizes": [
+      "32px"
+    ],
+    "label": "已取消",
+    "phase": "cancelled",
+    "timer": "none",
+    "visibleText": "",
+    "waveform": "none"
+  },
+  {
+    "scrollWidth": 288,
+    "test": "narrow-dark",
+    "viewport": 288
+  },
+  {
+    "activeIcon": "rewriting icon-active",
+    "test": "live-rewriting",
+    "timer": "none",
+    "waveform": "none"
+  },
+  {
+    "test": "play",
+    "elapsedMs": 4194,
+    "result": "明天下午三点开会。"
+  },
+  {
+    "test": "cancel-recording",
+    "elapsedMs": 1729,
+    "result": "尚未输入文字"
+  },
+  {
+    "activeIcon": "rewriting icon-active",
+    "test": "live-rewriting",
+    "timer": "none",
+    "waveform": "none"
+  },
+  {
+    "test": "cancel-rewriting",
+    "elapsedMs": 3375,
+    "result": "尚未输入文字"
+  },
+  {
+    "test": "manual-stop",
+    "phase": "rewriting",
+    "waveformVisible": false
+  },
+  {
+    "test": "manual-cancel",
+    "result": "尚未输入文字"
+  },
+  {
+    "test": "escape",
+    "result": "尚未输入文字"
+  },
+  {
+    "reduced": "true",
+    "ring": "rotate(0deg)",
+    "test": "reduced",
+    "waveform": "none"
+  }
+]

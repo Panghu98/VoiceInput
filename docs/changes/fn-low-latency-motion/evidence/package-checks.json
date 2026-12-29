@@ -1,0 +1,75 @@
+[
+  {
+    "name": "signing-policy",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "exit_code": 0,
+    "seconds": 0.057
+  },
+  {
+    "name": "input-cancel-static",
+    "command": [
+      "python3",
+      "mac-app/scripts/check-input-cancellation.py"
+    ],
+    "exit_code": 0,
+    "seconds": 0.02
+  },
+  {
+    "name": "release-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "seconds": 0.104
+  },
+  {
+    "name": "zip-create",
+    "command": [
+      "ditto",
+      "-c",
+      "-k",
+      "--keepParent",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.53-53.zip"
+    ],
+    "exit_code": 0,
+    "seconds": 0.072
+  },
+  {
+    "name": "zip-integrity",
+    "command": [
+      "unzip",
+      "-t",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.53-53.zip"
+    ],
+    "exit_code": 0,
+    "seconds": 0.022
+  },
+  {
+    "name": "zip-extract",
+    "command": [
+      "ditto",
+      "-x",
+      "-k",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.53-53.zip",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-release-rksd0wku.noindex"
+    ],
+    "exit_code": 0,
+    "seconds": 0.008
+  },
+  {
+    "name": "zip-release-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-release-rksd0wku.noindex/VoiceInput.app"
+    ],
+    "exit_code": 0,
+    "seconds": 0.096
+  }
+]

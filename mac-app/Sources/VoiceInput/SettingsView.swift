@@ -1,39 +1,73 @@
+import AppKit
 import SwiftUI
 import VoiceInputCore
-
-private enum SettingsTypography {
-    static let primary = Font.body
-    static let sectionTitle = Font.headline
-    static let supporting = Font.callout
-    static let metadata = Font.footnote
-}
 
 struct SettingsView: View {
     @EnvironmentObject private var model: ApplicationModel
     let page: SettingsPage
+    var showsStatusFooter = true
+    @State private var promptBeforeReset: String?
+    @State private var credentialRemovalStage: ModelStage?
+    @State private var configurationSheet: ModelConfigurationTransferSheet?
+    @State private var lastTransferSheet: ModelConfigurationTransferSheet?
+    @FocusState private var transferButtonFocused: ModelConfigurationTransferSheet?
+    @FocusState private var promptFocused: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                PageHeading(title: page.title, description: pageDescription)
-                pageContent
+        VStack(alignment: .leading, spacing: page == .input ? 18 : 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(page.title).font(AppTypography.pageTitle)
+                Spacer(minLength: 0)
+                if page == .models { configurationTransferButtons }
             }
-            .padding(42)
-            .padding(.bottom, 120)
-            .frame(maxWidth: 920, minHeight: 650, alignment: .topLeading)
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            ScrollView {
+                VStack(alignment: .leading, spacing: page == .input ? 20 : 10) { pageContent }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 14)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .font(AppTypography.primary)
+        .buttonStyle(SettingsActionButtonStyle())
+        .background(Color(nsColor: .textBackgroundColor))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if showsStatusFooter { ConfigurationStatusFooter(
+                ready: model.configurationIssues.isEmpty,
+                title: model.configurationStatusTitle,
+                detail: model.configurationStatusDetail,
+                canNavigate: model.configurationDestination.rawValue != page.rawValue,
+                isBusy: model.isInputBusy
+            ) { model.showOnboardingSettings(model.configurationDestination) } }
+        }
         .sheet(isPresented: $model.isShortcutSheetPresented) {
             ShortcutCaptureSheet().environmentObject(model)
         }
-    }
-
-    private var pageDescription: String {
-        switch page {
-        case .models: "配置语音识别与轻量改写模型。"
-        case .input: "调整录音反馈、语法校验和全局录音快捷键。"
-        case .privacy: "控制本地历史并了解云端数据处理方式。"
-        case .system: "管理系统启动、权限、版本和诊断。"
+        .alert(credentialRemovalStage == .asr ? "移除语音识别的 API Key？" : "移除轻量改写的 API Key？", isPresented: Binding(
+            get: { credentialRemovalStage != nil },
+            set: { if !$0 { credentialRemovalStage = nil } }
+        ), presenting: credentialRemovalStage) { stage in
+            Button("取消", role: .cancel) {}
+            Button("移除密钥", role: .destructive) {
+                model.removeCredential(stage)
+            }
+        } message: { stage in
+            Text("将移除\(stage == .asr ? "语音识别" : "轻量改写")的 API Key。移除后，需要重新填写该阶段的密钥才能继续使用。")
+        }
+        .sheet(item: $configurationSheet, onDismiss: {
+            transferButtonFocused = lastTransferSheet
+        }) { sheet in
+            switch sheet {
+            case .importConfiguration:
+                ModelConfigurationImportSheet {
+                    promptBeforeReset = nil
+                    promptFocused = false
+                }
+                .environmentObject(model)
+            case .exportConfiguration:
+                ModelConfigurationExportSheet().environmentObject(model)
+            }
         }
     }
 
@@ -43,188 +77,215 @@ struct SettingsView: View {
         case .models:
             modelSettings
         case .input:
-            inputPreferenceSettings
+            settingsSection(title: "麦克风") {
+                MicrophoneSettingsView(microphone: model.microphoneSettings,
+                    permission: model.microphoneState,
+                    permissionAction: model.performMicrophonePermissionAction)
+            }
             shortcutSettings
-        case .privacy:
-            historySettings
-            cloudProcessingSettings
         case .system:
-            systemSettings
-            permissionSettings
-            aboutApplicationSettings
-            diagnosticSettings
+            compactSystemSettings
+        case .about:
+            AboutView()
         }
     }
 
     private var modelSettings: some View {
-        settingsSection(title: "模型配置", subtitle: "两个阶段分别保存；修改一个阶段不会覆盖另一个阶段。验证只检查当前填写内容，不会自动保存。") {
-            HStack {
-                Label(
-                    model.isModelConfigurationComplete ? "配置完整" : "待配置",
-                    systemImage: model.isModelConfigurationComplete ? "checkmark.shield.fill" : "exclamationmark.shield"
-                )
-                .font(SettingsTypography.metadata.weight(.medium))
-                .foregroundStyle(model.isModelConfigurationComplete ? Color.green : Color.orange)
-                Spacer()
-                Text("验证连接会发起最小真实请求")
-                    .font(SettingsTypography.metadata).foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 8) {
-                Label(model.modelConfigurationFilePath, systemImage: "doc.text")
-                    .font(SettingsTypography.metadata.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .accessibilityLabel("模型配置文件 \(model.modelConfigurationFilePath)")
-                Spacer()
-                Button("在 Finder 中显示") { model.openModelConfigurationInFinder() }
-                    .font(SettingsTypography.metadata)
-                    .buttonStyle(.plain)
-            }
-
-            modelStages
+        VStack(alignment: .leading, spacing: 10) {
+            modelStageCard(.asr)
+            modelStageCard(.rewrite)
+            modelConfigurationTransferControls
         }
     }
 
-    private var modelStages: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 14) {
-                modelStageCard(.asr)
-                Image(systemName: "arrow.right")
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 48)
-                modelStageCard(.rewrite)
-            }
-            .frame(minWidth: 620)
-
-            VStack(spacing: 12) {
-                modelStageCard(.asr)
-                Image(systemName: "arrow.down")
-                    .foregroundStyle(.secondary)
-                modelStageCard(.rewrite)
-            }
+    private var configurationTransferButtons: some View {
+        HStack(spacing: 8) {
+            Button("导入配置…") { presentTransfer(.importConfiguration) }
+                .disabled(!model.canImportModelConfiguration)
+                .focused($transferButtonFocused, equals: .importConfiguration)
+                .help("选择文件或粘贴 JSON 导入模型配置")
+            Button("导出配置…") { presentTransfer(.exportConfiguration) }
+                .focused($transferButtonFocused, equals: .exportConfiguration)
+                .help("复制已保存的 JSON 或导出配置文件")
         }
+    }
+
+    private func presentTransfer(_ sheet: ModelConfigurationTransferSheet) {
+        lastTransferSheet = sheet
+        configurationSheet = sheet
+    }
+
+    private var modelConfigurationTransferControls: some View {
+        HStack(spacing: 10) {
+            Text("两阶段独立保存；验证不自动保存。")
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("配置文件") { model.openModelConfigurationInFinder() }
+                .help(model.modelConfigurationFilePath)
+        }
+        .font(AppTypography.secondary)
     }
 
     private func modelStageCard(_ stage: ModelStage) -> some View {
         let isASR = stage == .asr
         let hasKey = isASR ? model.hasASRAPIKey : model.hasRewriteAPIKey
-        let pendingKey = isASR ? model.pendingASRAPIKey : model.pendingRewriteAPIKey
-        let hasDraftKey = !pendingKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let validationState = model.validationState(for: stage)
         let isDirty = model.isModelConfigurationDirty(stage)
-        let provider = isASR ? model.draftASR.provider : model.draftRewrite.provider
-        let modelID = isASR ? model.draftASR.rawValue : model.draftRewrite.rawValue
-        let statusTitle = isDirty ? "有未保存更改" : (hasKey ? "已保存" : "未配置")
-        let statusIcon = isDirty ? "circle.dashed" : (hasKey ? "checkmark.circle.fill" : "key")
-        let statusColor = isDirty ? Color.orange : (hasKey ? Color.green : Color.secondary)
+        let apiKeyHelp = isASR ? model.draftASR.apiKeyHelp : model.draftRewrite.apiKeyHelp
+        let usesPresetEndpoint = isASR
+            ? model.draftASR.isPreset
+                && URLComponents(string: model.draftEndpoints.asrBaseURL)?.host?.lowercased()
+                    == URLComponents(string: model.draftASR.defaultBaseURL)?.host?.lowercased()
+            : model.draftRewrite.requestProtocol(for: model.draftEndpoints.rewriteBaseURL) != .openAIChatCompletions
 
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(isASR ? "1" : "2")
-                    .font(SettingsTypography.metadata.weight(.bold)).foregroundStyle(.blue)
-                    .frame(width: 25, height: 25)
-                    .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(isASR ? "阶段 1 · ASR 模型" : "阶段 2 · 改写模型")
-                        .font(SettingsTypography.primary.weight(.semibold))
-                    Text(isASR ? "音频 → 原声转写" : "原声转写 → 轻量改写")
-                        .font(SettingsTypography.supporting).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Label(
-                    statusTitle,
-                    systemImage: statusIcon
-                )
-                .font(SettingsTypography.metadata.weight(.medium))
-                .foregroundStyle(statusColor)
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("模型").font(SettingsTypography.metadata.weight(.semibold)).foregroundStyle(.secondary)
-                if isASR {
-                    Picker("ASR 模型", selection: asrModelBinding) {
-                        ForEach(ASRModel.supportedLiveInputCases) { value in
-                            Text(value.selectionLabel).tag(value)
-                        }
-                    }
-                    .labelsHidden()
-                    .accessibilityLabel("ASR 模型")
-                } else {
-                    Picker("改写模型", selection: rewriteModelBinding) {
-                        ForEach(RewriteModel.allCases) { value in Text(value.selectionLabel).tag(value) }
-                    }
-                    .labelsHidden().accessibilityLabel("改写模型")
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Base URL").font(SettingsTypography.metadata.weight(.semibold)).foregroundStyle(.secondary)
-                TextField("https:// 或 wss://", text: endpointBinding(stage))
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("\(stage.title) Base URL")
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("API Key").font(SettingsTypography.metadata.weight(.semibold)).foregroundStyle(.secondary)
-                SecureField("输入 API Key", text: apiKeyBinding(stage))
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("\(stage.title) API Key")
-                if isASR, model.draftASR == .doubaoSeedASRRealtime {
-                    Text("填写火山引擎控制台的 API Key，并确保已开通小时版资源 volc.seedasr.sauc.duration。")
-                        .font(SettingsTypography.metadata)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack {
-                    Label(
-                        hasDraftKey ? (isDirty ? "已填写，尚未保存" : "已保存到本地配置") : "未配置",
-                        systemImage: hasDraftKey ? "checkmark.circle.fill" : "key"
-                    )
-                        .font(SettingsTypography.metadata)
-                        .foregroundStyle(hasDraftKey ? Color.green : Color.secondary)
-                    Spacer()
-                    if hasKey, !isDirty {
-                        Button("移除密钥") { model.removeCredential(stage) }
-                            .font(SettingsTypography.metadata)
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.red)
-                    }
-                }
-            }
-
-            if let error = model.modelConfigurationErrors[stage] {
-                Label(error, systemImage: "exclamationmark.circle")
-                    .font(SettingsTypography.metadata).foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(alignment: .center, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(isASR ? "语音识别 · ASR" : "轻量改写 · LLM")
+                    .font(AppTypography.sectionTitle).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Text(configurationStatus(isDirty: isDirty, hasKey: hasKey, validationState: validationState))
+                    .font(AppTypography.secondary).foregroundStyle(isDirty ? Color.orange : Color.secondary)
                 Button(validationButtonTitle(validationState)) { model.validateConnection(stage) }
-                    .buttonStyle(.bordered)
                     .disabled(validationState.isValidating)
                     .accessibilityLabel("验证\(stage.title)连接")
-                Button(isASR ? "保存 ASR 配置" : "保存改写配置") {
+                    .help("使用当前填写内容发起最小真实请求，不会自动保存")
+                Button("保存") {
                     model.saveModelConfiguration(stage)
+                    if stage == .rewrite {
+                        if model.modelConfigurationErrors[stage] == nil { promptBeforeReset = nil }
+                    }
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(!isDirty)
+                .disabled(!isDirty || validationState.isValidating)
                 .accessibilityLabel(isASR ? "保存 ASR 配置" : "保存改写配置")
             }
-
+            Divider()
+            HStack(spacing: 8) {
+                Text("模型").fixedSize().frame(width: 32, alignment: .leading)
+                TextField(isASR ? "模型 code 或资源 ID" : "模型 code", text: modelCodeBinding(stage))
+                    .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
+                    .frame(minWidth: 230).frame(height: 24)
+                    .accessibilityLabel(isASR ? "ASR 模型 code 或资源 ID" : "改写模型 code")
+                    .accessibilityIdentifier(isASR ? "asr-model-code" : "rewrite-model-code")
+                Text("API Key").fixedSize()
+                SecureField("输入 API Key", text: apiKeyBinding(stage))
+                    .textFieldStyle(.roundedBorder).frame(width: 118, height: 24)
+                    .accessibilityLabel("\(stage.title) API Key")
+                    .accessibilityIdentifier(isASR ? "asr-api-key" : "rewrite-api-key")
+            }.frame(height: 26)
+            modelField("Base URL") {
+                TextField(isASR ? "wss://服务地址" : "https://服务地址/v1", text: endpointBinding(stage))
+                    .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
+                    .frame(height: 24)
+                    .accessibilityLabel("\(stage.title) Base URL")
+                    .accessibilityIdentifier(isASR ? "asr-base-url" : "rewrite-base-url")
+            }
+            DisclosureGroup("高级配置") {
+                VStack(alignment: .leading, spacing: 10) {
+                    if isASR {
+                        modelField("识别协议") {
+                            Picker("ASR 识别协议", selection: asrProtocolBinding) {
+                                ForEach(ASRProtocolKind.allCases) { value in Text(value.title).tag(value) }
+                            }.labelsHidden().accessibilityIdentifier("asr-protocol")
+                        }
+                        Text("服务需兼容所选实时识别协议；豆包模型 code 填写资源 ID。")
+                            .font(AppTypography.secondary).foregroundStyle(.secondary)
+                    } else {
+                        Text("大模型需兼容 OpenAI Chat Completions 协议。")
+                            .font(AppTypography.secondary).foregroundStyle(.secondary)
+                        settingsRow(title: "语法校验") {
+                            Toggle("语法校验", isOn: Binding(
+                                get: { model.productPreferences.grammarValidationEnabled },
+                                set: { model.setGrammarValidationEnabled($0) }
+                            )).labelsHidden().accessibilityLabel("语法校验")
+                        }
+                        rewritePromptEditor
+                    }
+                    HStack {
+                        if usesPresetEndpoint {
+                            Link("获取 API Key", destination: apiKeyHelp.url)
+                                .help(apiKeyHelp.hoverText).accessibilityLabel(apiKeyHelp.accessibilityLabel)
+                        } else {
+                            Text("API Key 由你的服务商提供。")
+                                .font(AppTypography.secondary).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if hasKey, !isDirty {
+                            Button("移除密钥") { credentialRemovalStage = stage }
+                                .buttonStyle(SettingsActionButtonStyle(isDestructive: true))
+                                .accessibilityLabel("移除\(isASR ? "语音识别" : "轻量改写")密钥")
+                        }
+                    }
+                }.padding(.top, 8)
+            }
+            .font(AppTypography.secondary)
+            .accessibilityIdentifier(isASR ? "asr-connection-options" : "rewrite-advanced-options")
+            if let error = model.modelConfigurationErrors[stage] {
+                Label(error, systemImage: "exclamationmark.circle")
+                    .font(AppTypography.secondary).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             validationFeedback(validationState)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
+        .toggleStyle(SettingsSwitchStyle())
+        .controlSize(.small)
+    }
 
+    private func modelField<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .center, spacing: 16) {
+            Text(title).frame(width: 64, alignment: .leading)
+            content().frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(minHeight: 24)
+    }
+
+    private var rewritePromptEditor: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Divider()
             HStack {
-                Text(provider).font(SettingsTypography.metadata).foregroundStyle(.secondary)
+                Text("系统提示词")
                 Spacer()
-                Text(modelID).font(SettingsTypography.metadata.monospaced()).foregroundStyle(.secondary).lineLimit(1)
+                Button {
+                    promptBeforeReset = model.draftRewritePrompt
+                    model.draftRewritePrompt = RewritePromptConfiguration.defaultText
+                    model.modelConfigurationDidChange(.rewrite)
+                } label: {
+                    Text("重置为默认")
+                }
+                .disabled(model.draftRewritePrompt == RewritePromptConfiguration.defaultText)
+                .accessibilityLabel("重置改写提示词为默认")
+            }
+            TextEditor(text: Binding(
+                get: { model.draftRewritePrompt },
+                set: {
+                    model.draftRewritePrompt = $0
+                    promptBeforeReset = nil
+                    model.modelConfigurationDidChange(.rewrite)
+                }
+            ))
+            .font(AppTypography.primary)
+            .scrollContentBackground(.hidden)
+            .padding(8)
+            .frame(height: 156)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
+            .focused($promptFocused)
+            .accessibilityLabel("改写系统提示词")
+            HStack {
+                Text("只影响轻量改写，修改后需保存。")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if let previous = promptBeforeReset {
+                    Button("撤销重置") {
+                        model.draftRewritePrompt = previous
+                        promptBeforeReset = nil
+                        model.modelConfigurationDidChange(.rewrite)
+                    }
+                }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08)))
     }
 
     private func endpointBinding(_ stage: ModelStage) -> Binding<String> {
@@ -249,17 +310,24 @@ struct SettingsView: View {
         )
     }
 
-    private var asrModelBinding: Binding<ASRModel> {
+    private func modelCodeBinding(_ stage: ModelStage) -> Binding<String> {
         Binding(
-            get: { model.draftASR },
-            set: { model.selectASRModel($0) }
+            get: { stage == .asr ? model.draftASR.rawValue : model.draftRewrite.rawValue },
+            set: {
+                if stage == .asr { model.draftASR = ASRModel(modelID: $0, protocolKind: model.draftASR.protocolKind) }
+                else { model.draftRewrite = RewriteModel(modelID: $0) }
+                model.modelConfigurationDidChange(stage)
+            }
         )
     }
 
-    private var rewriteModelBinding: Binding<RewriteModel> {
+    private var asrProtocolBinding: Binding<ASRProtocolKind> {
         Binding(
-            get: { model.draftRewrite },
-            set: { model.selectRewriteModel($0) }
+            get: { model.draftASR.protocolKind },
+            set: {
+                model.draftASR = ASRModel(modelID: model.draftASR.rawValue, protocolKind: $0)
+                model.modelConfigurationDidChange(.asr)
+            }
         )
     }
 
@@ -271,31 +339,56 @@ struct SettingsView: View {
         }
     }
 
+    private func configurationStatus(
+        isDirty: Bool,
+        hasKey: Bool,
+        validationState: ModelConnectionValidationState
+    ) -> String {
+        let status = isDirty ? "未保存" : hasKey ? "已保存" : "未配置"
+        if case .idle = validationState, hasKey || isDirty {
+            return "\(status) · 未验证"
+        }
+        return status
+    }
+
     @ViewBuilder
     private func validationFeedback(_ state: ModelConnectionValidationState) -> some View {
         switch state {
         case .idle:
-            Text("尚未验证")
-                .font(SettingsTypography.metadata).foregroundStyle(.secondary)
+            EmptyView()
         case .validating:
-            ProgressView()
-                .controlSize(.small)
-            Text("正在连接模型服务")
-                .font(SettingsTypography.metadata).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("正在连接模型服务")
+                    .font(AppTypography.primary).foregroundStyle(.secondary)
+            }
         case .succeeded:
             Label("连接可用", systemImage: "checkmark.circle.fill")
-                .font(SettingsTypography.metadata).foregroundStyle(.green)
+                .font(AppTypography.primary).foregroundStyle(.green)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(SettingsTypography.metadata).foregroundStyle(.orange)
+                .font(AppTypography.primary).foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var inputPreferenceSettings: some View {
-        settingsSection(title: "输入偏好", subtitle: "调整最终输出和录音时的本地反馈。") {
-            settingsRow(title: "音量反馈灵敏度", detail: "只调整波形显示，不影响语音识别") {
-                Picker("音量反馈灵敏度", selection: Binding(
+        VStack(spacing: 0) {
+            settingsRow(title: "输入完成提示音") {
+                HStack(spacing: 12) {
+                    Button("试听") { model.previewCompletionSound() }
+                        .accessibilityLabel("试听输入完成提示音")
+                    Toggle("输入完成提示音", isOn: Binding(
+                        get: { model.productPreferences.completionSoundEnabled },
+                        set: { model.setCompletionSoundEnabled($0) }
+                    ))
+                    .labelsHidden().accessibilityLabel("输入完成提示音")
+                }
+            }
+            .help("成功写入后播放轻快双音")
+            Divider()
+            settingsRow(title: "波形灵敏度") {
+                Picker("波形灵敏度", selection: Binding(
                     get: { model.productPreferences.waveformSensitivity },
                     set: { model.setWaveformSensitivity($0) }
                 )) {
@@ -305,47 +398,26 @@ struct SettingsView: View {
                 }
                 .labelsHidden()
                 .frame(width: 150)
-                .accessibilityLabel("音量反馈灵敏度")
+                .accessibilityLabel("波形灵敏度")
             }
-            Divider()
-            settingsRow(title: "语法校验", detail: "修正明显语病和标点，保留原意、数字、否定和专有名词") {
-                Toggle("语法校验", isOn: Binding(
-                    get: { model.productPreferences.grammarValidationEnabled },
-                    set: { model.setGrammarValidationEnabled($0) }
-                ))
-                .labelsHidden().accessibilityLabel("语法校验")
-            }
-        }
-    }
+            .help("仅影响波形，不改变录音音量")
 
-    private var historySettings: some View {
-        settingsSection(title: "历史记录", subtitle: "输入结果由你决定是否保存在本机。") {
-            settingsRow(title: "完整本地历史", detail: "默认关闭；最近一次结果仅在当前进程保留") {
-                Toggle("完整本地历史", isOn: Binding(
-                    get: { model.productPreferences.historyEnabled },
-                    set: { model.setHistoryEnabled($0) }
-                ))
-                .labelsHidden().accessibilityLabel("完整本地历史")
-            }
-        }
-    }
-
-    private var cloudProcessingSettings: some View {
-        settingsSection(title: "云端处理", subtitle: "两阶段处理只在你主动完成一次录音后发生。") {
-            settingsRow(title: "云端处理", detail: "音频用于语音识别，原声转写用于轻量改写") {
-                Label("处理完成即删除", systemImage: "checkmark.shield")
-                    .font(SettingsTypography.metadata).foregroundStyle(.green)
-            }
         }
     }
 
     private var shortcutSettings: some View {
-        settingsSection(title: "快捷键", subtitle: "保存后立即重新注册全局快捷键。") {
-            settingsRow(title: "录音快捷键", detail: model.shortcutConfiguration.displayName) {
-                Button("更改快捷键") { model.beginShortcutCapture() }
+        settingsSection(title: "快捷键与反馈") {
+            settingsRow(title: "录音快捷键") {
+                HStack(spacing: 10) {
+                    Text(model.shortcutConfiguration.displayName)
+                        .font(AppTypography.primary.monospaced())
+                        .foregroundStyle(.secondary)
+                    Button("更改") { model.beginShortcutCapture() }
+                        .accessibilityLabel("更改录音快捷键")
+                }
             }
             Divider()
-            settingsRow(title: "触发方式", detail: model.effectiveShortcutMode.displayName) {
+            settingsRow(title: "触发方式") {
                 Picker("触发方式", selection: Binding(
                     get: { model.effectiveShortcutMode },
                     set: { model.saveShortcutMode($0) }
@@ -362,22 +434,33 @@ struct SettingsView: View {
                 )
             }
             if model.shortcutConfiguration.isStandaloneFunctionKey {
-                Label("Fn 固定为按一次开始、再按一次结束", systemImage: "info.circle")
-                    .font(SettingsTypography.supporting)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Fn 固定为按键切换，按一次开始，再按一次结束")
+                Divider()
+                settingsRow(title: "Fn 监听", detail: model.functionKeyListenerDetail) {
+                    Button(model.isFunctionKeySelfTestRunning ? "取消" : "测试") {
+                        if model.isFunctionKeySelfTestRunning {
+                            model.cancelFunctionKeySelfTest()
+                        } else {
+                            model.startFunctionKeySelfTest()
+                        }
+                    }
+                    .disabled(model.isFunctionKeySelfTestActionDisabled)
+                    .accessibilityLabel(model.functionKeySelfTestButtonTitle)
+                }
+                if let detail = model.functionKeySelfTestDetail {
+                    functionKeySelfTestFeedback(detail)
+                }
             }
-            if model.shouldShowShortcutRestartNotice {
+            if model.shouldShowShortcutRestartNotice, model.accessibilityRestartAlert == nil {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Label(model.shortcutRestartNoticeMessage, systemImage: "exclamationmark.circle")
-                        .font(SettingsTypography.supporting)
+                        .font(AppTypography.primary)
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 12)
                     Button(model.shortcutRestartActionTitle) {
                         model.restartApplication()
                     }
-                    .font(SettingsTypography.supporting)
+                    .font(AppTypography.primary)
                     .disabled(model.isAccessibilityPermissionActionDisabled)
                     .accessibilityLabel(model.shortcutRestartActionTitle)
                 }
@@ -389,36 +472,130 @@ struct SettingsView: View {
             if !model.shortcutError.isEmpty {
                 HStack {
                     Label(model.shortcutError, systemImage: "exclamationmark.triangle")
-                        .font(SettingsTypography.supporting).foregroundStyle(.orange)
+                        .font(AppTypography.primary).foregroundStyle(.orange)
                     Spacer()
                     if model.isShortcutAccessibilityPermissionRequired {
                         Button("授权辅助功能") {
                             model.requestShortcutAccessibilityPermission()
                         }
-                        .font(SettingsTypography.supporting)
+                        .font(AppTypography.primary)
+                    }
+                }
+            }
+            Divider()
+            inputPreferenceSettings
+        }
+    }
+
+    private var compactSystemSettings: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            settingsSection(title: "通用与历史") {
+                settingsRow(title: "主题") {
+                    Picker("主题", selection: Binding(
+                        get: { model.productPreferences.appearance },
+                        set: { model.setAppearance($0) }
+                    )) {
+                        ForEach(AppAppearance.allCases) { Text($0.displayName).tag($0) }
+                    }.labelsHidden().frame(width: 132).accessibilityIdentifier("appearance-mode")
+                }
+                Divider()
+                settingsRow(title: "登录时启动") {
+                    if model.launchAtLoginState == .requiresApproval {
+                        Button("确认登录项") { model.openLoginItemSettings() }
+                    }
+                    Toggle("登录时启动", isOn: Binding(
+                        get: { model.launchAtLoginState.isEnabled },
+                        set: { model.setLaunchAtLogin($0) }
+                    )).labelsHidden().accessibilityLabel("登录时启动")
+                }.help(model.launchAtLoginState.message)
+                if let detail = launchAtLoginDetail {
+                    Text(detail).font(AppTypography.secondary).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Divider()
+                settingsRow(title: "历史记录") {
+                    HStack(spacing: 10) {
+                        Toggle("保存到本机", isOn: Binding(
+                            get: { model.productPreferences.historyEnabled },
+                            set: { model.setHistoryEnabled($0) }
+                        )).labelsHidden().accessibilityLabel("保存历史到本机")
+                        Picker("历史保留时间", selection: Binding(
+                            get: { model.productPreferences.historyRetention },
+                            set: { model.setHistoryRetention($0) }
+                        )) {
+                            ForEach(HistoryRetention.allCases) { retention in
+                                Text(retention.title + (retention == .sevenDays ? "（默认）" : "")).tag(retention)
+                            }
+                        }.labelsHidden().frame(width: 132)
+                            .disabled(!model.productPreferences.historyEnabled)
+                            .accessibilityIdentifier("history-retention")
+                    }
+                }.help("关闭后最近结果仅本次会话可见，5 分钟后移除。过期文字自动清理，已清理记录不会恢复。用量统计独立保留最近 3 个月。")
+                Text("过期文字自动清理；用量统计独立保留 3 个月。")
+                    .font(AppTypography.secondary).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 3)
+                if let notice = model.historyNotice {
+                    Text(notice).font(AppTypography.secondary).foregroundStyle(.red)
+                }
+            }
+            settingsSection(title: "权限与版本") {
+                settingsRow(title: "麦克风") {
+                    HStack(spacing: 8) {
+                        Text(model.microphoneState == .authorized ? "已允许" : "未授权")
+                            .font(AppTypography.secondary).foregroundStyle(.secondary)
+                        permissionFeedbackIcon(model.microphonePermissionFeedback)
+                        if model.microphoneState != .authorized {
+                            Button(model.microphonePermissionActionTitle) { model.performMicrophonePermissionAction() }
+                                .disabled(model.isMicrophonePermissionActionDisabled || model.isInputBusy)
+                        }
+                        Button(model.microphonePermissionFeedback.isChecking ? "检查中…" : "重新检查") {
+                            model.checkMicrophonePermission()
+                        }
+                        .disabled(model.isMicrophonePermissionActionDisabled || model.isInputBusy)
+                        .accessibilityLabel("重新检查麦克风权限")
+                    }
+                }.help(model.microphonePermissionDetail)
+                Divider()
+                settingsRow(title: "辅助功能") {
+                    HStack(spacing: 8) {
+                        Text(model.isAccessibilityAuthorized ? "已允许" : "未授权")
+                            .font(AppTypography.secondary).foregroundStyle(.secondary)
+                        permissionFeedbackIcon(model.accessibilityPermissionFeedback)
+                        if !model.isAccessibilityAuthorized || model.accessibilityRestartState.requiresRestart {
+                            Button(model.accessibilityPermissionActionTitle) { model.performAccessibilityPermissionAction() }
+                                .disabled(model.isAccessibilityPermissionActionDisabled || model.isInputBusy)
+                        }
+                        Button(model.accessibilityPermissionFeedback.isChecking ? "检查中…" : "重新检查") {
+                            model.checkAccessibilityPermission()
+                        }
+                        .disabled(model.isAccessibilityPermissionActionDisabled || model.isInputBusy)
+                        .accessibilityLabel("重新检查辅助功能权限")
+                    }
+                }.help(model.accessibilityPermissionDetail)
+                Divider()
+                settingsRow(title: "手动粘贴") {
+                    Toggle("手动粘贴", isOn: Binding(
+                        get: { model.usesManualPaste }, set: { model.setManualPasteEnabled($0) }
+                    )).labelsHidden().disabled(model.isAccessibilityAuthorized || model.isInputBusy)
+                        .accessibilityLabel("手动粘贴")
+                }.help(model.isAccessibilityAuthorized ? "辅助功能已授权，可以自动输入文字。" : "生成文字后，由你粘贴到目标位置。")
+                Divider()
+                settingsRow(title: "当前版本") {
+                    HStack(spacing: 10) {
+                        Text(applicationVersion.displayName).monospacedDigit().foregroundStyle(.secondary)
+                            .accessibilityLabel(applicationVersion.accessibilityDescription)
+                            .accessibilityIdentifier("system-version")
+                        Button("版本信息") { model.showSettings(.about) }
                     }
                 }
             }
         }
     }
 
-    private var systemSettings: some View {
-        settingsSection(title: "系统", subtitle: "状态直接来自 macOS 登录项服务。") {
-            settingsRow(title: "开机时自动启动", detail: model.launchAtLoginState.message) {
-                Toggle("开机时自动启动", isOn: Binding(
-                    get: { model.launchAtLoginState.isEnabled },
-                    set: { model.setLaunchAtLogin($0) }
-                ))
-                .labelsHidden().accessibilityLabel("开机时自动启动")
-            }
-            if model.launchAtLoginState == .requiresApproval {
-                HStack {
-                    Label("macOS 要求你在登录项中确认声流。", systemImage: "exclamationmark.circle")
-                        .font(SettingsTypography.supporting).foregroundStyle(.orange)
-                    Spacer()
-                    Button("打开登录项设置") { model.openLoginItemSettings() }
-                }
-            }
+    private var launchAtLoginDetail: String? {
+        switch model.launchAtLoginState {
+        case .enabled, .disabled: nil
+        case .requiresApproval, .unavailable, .failed: model.launchAtLoginState.message
         }
     }
 
@@ -426,85 +603,83 @@ struct SettingsView: View {
         ApplicationVersion(infoDictionary: Bundle.main.infoDictionary)
     }
 
-    private var aboutApplicationSettings: some View {
-        settingsSection(title: "声流", subtitle: "在任意文本框中，把自然口述变成可直接使用的文字。") {
-            settingsRow(title: "版本", detail: "当前安装版本与构建号") {
-                Text(applicationVersion.displayName)
-                    .font(SettingsTypography.metadata.monospaced())
-                    .foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(applicationVersion.accessibilityDescription)
+    @ViewBuilder
+    private func permissionFeedbackIcon(_ feedback: PermissionCheckFeedback) -> some View {
+        switch feedback {
+        case .idle:
+            EmptyView()
+        case .checking:
+            ProgressView().controlSize(.small).accessibilityLabel("检查中")
+        case .succeeded:
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .accessibilityLabel("检查完成")
+        case .denied:
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(.orange)
+                .accessibilityLabel("未授权")
+        case .failed:
+            Image(systemName: "xmark.circle.fill")
+                .foregroundStyle(.red)
+                .accessibilityLabel("检查失败")
         }
     }
 
-    private var diagnosticSettings: some View {
-        settingsSection(title: "诊断", subtitle: "记录处理阶段、事件、耗时和脱敏错误；不记录 API Key、音频或输入正文。") {
-            settingsRow(title: "诊断日志", detail: model.diagnosticLogFilePath) {
-                Button("在 Finder 中显示") { model.openDiagnosticLogInFinder() }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("诊断日志 \(model.diagnosticLogFilePath)")
+    private func functionKeySelfTestFeedback(_ detail: String) -> some View {
+        let presentation: (icon: String, color: Color) = switch model.functionKeySelfTestState {
+        case .succeeded: ("checkmark.circle.fill", .green)
+        case .timedOut: ("exclamationmark.triangle.fill", .orange)
+        case .waiting: ("keyboard", .blue)
+        case .idle: ("info.circle", .secondary)
         }
-    }
-
-    private var permissionSettings: some View {
-        settingsSection(title: "权限", subtitle: "每次录音前都会重新检查，不在启动时自动弹框。") {
-            settingsRow(title: "麦克风", detail: model.microphoneState.title) {
-                Button(model.microphoneState == .authorized ? "重新检查" : permissionButtonTitle) {
-                    if model.microphoneState == .authorized { model.refreshSystemStates() }
-                    else { model.performMicrophoneAction() }
-                }
-            }
-            Divider()
-            settingsRow(
-                title: "辅助功能",
-                detail: model.accessibilityPermissionDetail
-            ) {
-                Button(model.accessibilityPermissionActionTitle) {
-                    model.performAccessibilityPermissionAction()
-                }
-                .disabled(model.isAccessibilityPermissionActionDisabled)
-                .accessibilityLabel(
-                    "辅助功能，\(model.accessibilityPermissionDetail)，\(model.accessibilityPermissionActionTitle)"
-                )
-            }
-        }
-    }
-
-    private var permissionButtonTitle: String {
-        model.microphoneState == .notDetermined ? "授权麦克风" : "打开系统设置"
+        return Label(detail, systemImage: presentation.icon)
+            .font(AppTypography.primary)
+            .foregroundStyle(presentation.color)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func settingsSection<Content: View>(
         title: String,
-        subtitle: String,
+        subtitle: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: page == .input ? 10 : 6) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(SettingsTypography.sectionTitle)
-                Text(subtitle).font(SettingsTypography.supporting).foregroundStyle(.secondary)
+                Text(title).font(AppTypography.sectionTitle)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle).font(AppTypography.secondary).foregroundStyle(.secondary)
+                }
             }
-            VStack(spacing: 14) { content() }
-                .padding(18)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.primary.opacity(0.08)))
+            VStack(spacing: 0) { content() }
+                .toggleStyle(SettingsSwitchStyle())
+                .controlSize(.small)
+                .padding(.horizontal, page == .input ? 14 : 10)
+                .padding(.vertical, page == .input ? 12 : 6)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
         }
     }
 
     private func settingsRow<Content: View>(
         title: String,
-        detail: String,
+        detail: String? = nil,
         @ViewBuilder control: () -> Content
     ) -> some View {
-        HStack {
+        HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(SettingsTypography.primary.weight(.medium))
-                Text(detail).font(SettingsTypography.supporting).foregroundStyle(.secondary)
+                Text(title).font(AppTypography.primary)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer()
-            control()
+            control().fixedSize(horizontal: true, vertical: false)
         }
+        .padding(.vertical, page == .input ? 3 : 0)
+        .frame(minHeight: page == .input ? (detail?.isEmpty == false ? 50 : 40) : 28)
     }
 }

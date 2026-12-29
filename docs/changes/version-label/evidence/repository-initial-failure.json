@@ -1,0 +1,11 @@
+{
+  "command": [
+    "zsh",
+    "scripts/verify-repository-safety.sh"
+  ],
+  "exit": 1,
+  "message": "受保护路径未被忽略：prototype/node_modules",
+  "reason": "Fresh worktree had no prototype output directories; directory-only ignore patterns were checked with non-existent non-slashed paths.",
+  "resolution": "Created empty ignored prototype/node_modules and prototype/dist directories. No rule or source behavior changed.",
+  "seconds": null
+}

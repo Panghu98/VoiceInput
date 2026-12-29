@@ -1,0 +1,8 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/test-signing-policy.sh"
+  ],
+  "exit_code": 0,
+  "duration_seconds": 0.045
+}

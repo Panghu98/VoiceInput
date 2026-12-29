@@ -1,29 +1,71 @@
 import Foundation
 
+public enum HistoryRetention: Int, CaseIterable, Identifiable, Sendable {
+    case oneDay = 1
+    case sevenDays = 7
+    case thirtyDays = 30
+
+    public var id: Int { rawValue }
+    public var title: String { "\(rawValue) 天" }
+
+    public func cutoff(at now: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
+        calendar.date(byAdding: .day, value: 1 - rawValue, to: calendar.startOfDay(for: now))!
+    }
+}
+
 public struct InputHistoryEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var timestamp: Date
     public var rewrittenText: String
     public var rawText: String
     public var removedTokens: [String]
+    /// Nil for legacy records; never infer the mode from whether the text changed.
+    public var writingMode: WritingMode?
 
     public init(
         id: UUID = UUID(),
         timestamp: Date = Date(),
         rewrittenText: String,
         rawText: String,
-        removedTokens: [String]
+        removedTokens: [String],
+        writingMode: WritingMode? = nil
     ) {
         self.id = id
         self.timestamp = timestamp
         self.rewrittenText = rewrittenText
         self.rawText = rawText
         self.removedTokens = removedTokens
+        self.writingMode = writingMode
     }
 
     public var isEmpty: Bool {
         rewrittenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+public enum InputHistoryFilter: String, CaseIterable, Identifiable, Sendable {
+    case all, rewrite, verbatim
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .all: "全部"
+        case .rewrite: "轻量改写"
+        case .verbatim: "原声"
+        }
+    }
+
+    public func entries(in entries: [InputHistoryEntry], matching search: String = "") -> [InputHistoryEntry] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return entries.filter { entry in
+            let matchesMode = self == .all
+                || (self == .rewrite && entry.writingMode == .rewrite)
+                || (self == .verbatim && entry.writingMode == .verbatim)
+            return matchesMode && (query.isEmpty
+                || entry.rewrittenText.localizedCaseInsensitiveContains(query)
+                || entry.rawText.localizedCaseInsensitiveContains(query))
+        }
     }
 }
 
@@ -48,10 +90,11 @@ private struct InputHistoryFile: Codable, Equatable, Sendable {
 public final class LocalInputHistoryStore: @unchecked Sendable {
     public let fileURL: URL
     public let maximumEntries: Int
+    private let lock = NSLock()
 
     public init(
         fileURL: URL = LocalInputHistoryStore.productionFileURL,
-        maximumEntries: Int = 100
+        maximumEntries: Int = .max
     ) {
         self.fileURL = fileURL.standardizedFileURL
         self.maximumEntries = max(1, maximumEntries)
@@ -80,6 +123,10 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
     }
 
     public func load() throws -> [InputHistoryEntry] {
+        try lock.withLock { try loadUnlocked() }
+    }
+
+    private func loadUnlocked() throws -> [InputHistoryEntry] {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
         let data = try Data(contentsOf: fileURL)
         let history = try JSONDecoder().decode(InputHistoryFile.self, from: data)
@@ -89,36 +136,40 @@ public final class LocalInputHistoryStore: @unchecked Sendable {
 
     public func append(_ entry: InputHistoryEntry) throws {
         guard !entry.isEmpty else { throw LocalInputHistoryError.emptyEntry }
-        var entries = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var entries = try loadUnlocked()
         entries.removeAll { $0.id == entry.id }
         entries.append(entry)
         try save(entries)
     }
 
     public func remove(id: UUID) throws {
-        var entries = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var entries = try loadUnlocked()
         entries.removeAll { $0.id == id }
         try save(entries)
     }
 
     public func removeAll() throws {
-        try save([])
+        try lock.withLock { try save([]) }
+    }
+
+    @discardableResult
+    public func prune(retention: HistoryRetention, now: Date = Date(),
+                      calendar: Calendar = .autoupdatingCurrent) throws -> [InputHistoryEntry] {
+        lock.lock()
+        defer { lock.unlock() }
+        let entries = try loadUnlocked()
+        let cutoff = retention.cutoff(at: now, calendar: calendar)
+        let retained = entries.filter { $0.timestamp >= cutoff }
+        if retained.count != entries.count { try save(retained) }
+        return retained
     }
 
     private func save(_ entries: [InputHistoryEntry]) throws {
-        let directoryURL = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: directoryURL,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directoryURL.path)
-
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let data = try encoder.encode(InputHistoryFile(version: 1, entries: normalized(entries)))
-        try data.write(to: fileURL, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        try PrivateFile.saveJSON(InputHistoryFile(version: 1, entries: normalized(entries)), to: fileURL)
     }
 
     private func normalized(_ entries: [InputHistoryEntry]) -> [InputHistoryEntry] {

@@ -1,0 +1,7 @@
+{
+  "case": "collector-tail-flag",
+  "passed": 3,
+  "exit_code": 0,
+  "duration_s": 6e-06,
+  "scope": "synthetic metadata only"
+}

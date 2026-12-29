@@ -1,0 +1,8 @@
+API-008 输入：model=doubao-seed-2-0-mini-260428 chars=16 protected=5
+API-008 预期：HTTP 2xx；四字段 JSON；reasoning 为空；全部保护词保留
+✓ API-008 HTTP 200
+✓ API-008 请求使用模型对应的关闭思考字段
+✓ API-008 四字段结构与生产解析通过
+✓ API-008 reasoning_tokens=0
+✓ API-008 保护词 5/5 保留且顺序不变
+✓ API-008 通过，总耗时 946 ms；未输出密钥、原始正文或改写正文

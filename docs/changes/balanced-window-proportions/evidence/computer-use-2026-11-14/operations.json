@@ -1,0 +1,59 @@
+[
+  {
+    "case": "UI-02.1",
+    "operation": "读取运行版本，退出旧应用，清单确认未运行，再从正式安装路径启动",
+    "calls": "app.getAXState(); app.pressKey('super+q'); cua.listApps(); cua.getApp('/Applications/VoiceInput.app')",
+    "seconds": 7.415,
+    "result": "通过",
+    "observed": "0.1.79退出；新窗口显示0.1.80；进程78620变为39769"
+  },
+  {
+    "case": "UI-02.2",
+    "operation": "打开统计页并截图",
+    "calls": "app.click(统计); app.getAXState(); app.getScreenshot()",
+    "seconds": 0.727,
+    "result": "通过",
+    "observed": "统计卡片、图表、明细和折叠说明均完整可见"
+  },
+  {
+    "case": "UI-02.3",
+    "operation": "选日、键盘焦点、Left/Right/Home/End和ASR切换",
+    "calls": "app.click(11月13日); app.performSecondaryAction(0,'Raise'); app.pressKey('Tab'); app.pressKey('Left'/'Right'/'Home'/'End'); app.click(ASR时长)",
+    "seconds": 6.449,
+    "result": "通过",
+    "observed": "点击选择11月13日，Left到11月12日，Home到8月15日，End到11月14日；Right返回11月14日；ASR统计切换成功"
+  },
+  {
+    "case": "UI-02.4",
+    "operation": "展开统计说明并滚动到底",
+    "calls": "app.click(显示三角形); app.scroll(9,'down',1); app.getAXState(); app.getScreenshot()",
+    "seconds": 1.517,
+    "result": "通过",
+    "observed": "滚动条值为1，说明末句可见",
+    "exception": "展开后AX滚动容器名称格式变化，首次字符串定位失败；读取新树后按实际索引完成，无生产代码改动"
+  },
+  {
+    "case": "UI-02.5",
+    "operation": "恢复统计视图、打开录音设置、尝试滚动并打开末尾控件",
+    "calls": "app.click(关闭说明/LLM/open-settings/录音与输入); app.scroll(9,'down',1); app.click(波形灵敏度)",
+    "seconds": 4.924,
+    "result": "通过",
+    "observed": "末尾波形灵敏度完整显示；常规页面无溢出，滚动不移动；菜单低/标准/高可打开"
+  },
+  {
+    "case": "UI-02.6",
+    "operation": "取消菜单、验证Tab焦点和设置值，读取系统版本页",
+    "calls": "app.pressKey('Escape'); app.pressKey('Tab'); app.click(系统); app.getAXState(); app.getScreenshot()",
+    "seconds": 2.675,
+    "result": "通过",
+    "observed": "灵敏度仍为标准，提示音仍开启；Tab焦点可达开关；系统页显示0.1.80 (80)"
+  },
+  {
+    "case": "UI-02.7",
+    "operation": "Esc关闭设置并返回统计页",
+    "calls": "app.pressKey('Escape'); app.getAXState(); app.getScreenshot()",
+    "seconds": 0.894,
+    "result": "通过",
+    "observed": "设置关闭，回到统计页，LLM和今日选日保留"
+  }
+]

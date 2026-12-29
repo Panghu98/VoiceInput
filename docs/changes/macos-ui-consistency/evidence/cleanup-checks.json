@@ -1,0 +1,33 @@
+{
+  "comparison_serialization": "value / xml",
+  "matched_keys": 18,
+  "baseline_key_count": 19,
+  "changed_or_missing_keys": [
+    "NSSplitView Subview Frames main, SidebarNavigationSplitView"
+  ],
+  "added_keys": [],
+  "production_files": {
+    "model-config.json": {
+      "exists": true,
+      "unchanged": true
+    },
+    "daily-character-statistics.json": {
+      "exists": true,
+      "unchanged": true
+    }
+  },
+  "spotlight_results": [
+    "/Applications/VoiceInput.app"
+  ],
+  "qa_processes_stopped": [
+    68626
+  ],
+  "qa_directory_removed": false,
+  "qa_suite_removed": false,
+  "temporary_unpack_directories_removed": false,
+  "retention_reason": "Cleanup deletion blocked by destructive-command hook. Isolated temporary data and unpacked bundles retained; no deletion retry.",
+  "previous_signed_apps_retained": true,
+  "normal_launch_exit_code": 0,
+  "normal_launch_visual_verification": "blocked: Mac locked",
+  "installed_sha256_at_cleanup": "87eb8378be6cbf5da910ba4c4d708faf6342e925e6606ffee4e39a9c7b3f7433"
+}

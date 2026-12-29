@@ -1,0 +1,5 @@
+{
+  "command": "zsh mac-app/scripts/test-model-usage-clients.sh --live --config <current saved configuration>",
+  "exit": 0,
+  "seconds": 4.051
+}

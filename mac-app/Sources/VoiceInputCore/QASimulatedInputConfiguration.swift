@@ -8,6 +8,7 @@ public struct QASimulatedInputConfiguration: Equatable, Sendable {
     public let text: String
     public let targetBundleIdentifier: String?
     public let completionDelay: TimeInterval
+    public let processingDelay: TimeInterval
 
     public init?(arguments: [String]) {
         guard
@@ -31,6 +32,12 @@ public struct QASimulatedInputConfiguration: Equatable, Sendable {
             completionDelay = Self.defaultCompletionDelay
         }
 
+        if let rawDelay = Self.value(after: "--qa-processing-delay-ms", in: arguments) {
+            guard let milliseconds = Int(rawDelay), (250...10_000).contains(milliseconds) else { return nil }
+            self.processingDelay = Double(milliseconds) / 1_000
+        } else {
+            self.processingDelay = 0.25
+        }
         self.text = text
         self.targetBundleIdentifier = Self.value(after: "--qa-target-bundle-id", in: arguments)
             .flatMap(Self.nonEmpty)

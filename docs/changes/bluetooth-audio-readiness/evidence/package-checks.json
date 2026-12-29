@@ -1,0 +1,48 @@
+[
+  {
+    "name": "zip-create",
+    "command": [
+      "/usr/bin/ditto",
+      "-c",
+      "-k",
+      "--sequesterRsrc",
+      "--keepParent",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.52-52.zip"
+    ],
+    "seconds": 0.072,
+    "exit": 0
+  },
+  {
+    "name": "zip-integrity",
+    "command": [
+      "/usr/bin/unzip",
+      "-t",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.52-52.zip"
+    ],
+    "seconds": 0.021,
+    "exit": 0
+  },
+  {
+    "name": "zip-extract",
+    "command": [
+      "/usr/bin/ditto",
+      "-x",
+      "-k",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput-0.1.52-52.zip",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-release-l166b8p8.noindex"
+    ],
+    "seconds": 0.009,
+    "exit": 0
+  },
+  {
+    "name": "zip-app-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-release-l166b8p8.noindex/VoiceInput.app"
+    ],
+    "seconds": 0.101,
+    "exit": 0
+  }
+]

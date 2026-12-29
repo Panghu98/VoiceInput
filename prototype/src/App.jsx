@@ -1,3 +1,4 @@
+import { normalizeShortcut, matchesShortcut } from "./shortcuts.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowCounterClockwise,
@@ -93,34 +94,6 @@ function formatDuration(totalSeconds) {
     .padStart(2, "0");
   const seconds = (totalSeconds % 60).toString().padStart(2, "0");
   return `${minutes}:${seconds}`;
-}
-
-const shortcutModifierKeys = new Set(["Control", "Alt", "Meta", "Shift"]);
-
-function normalizeShortcut(event) {
-  const keyAliases = {
-    " ": "Space",
-    Spacebar: "Space",
-    Escape: "Esc",
-    ArrowUp: "↑",
-    ArrowDown: "↓",
-    ArrowLeft: "←",
-    ArrowRight: "→",
-  };
-  const rawKey = keyAliases[event.key] ?? event.key;
-  if (!rawKey || shortcutModifierKeys.has(rawKey)) return "";
-
-  const parts = [];
-  if (event.ctrlKey) parts.push("Control");
-  if (event.altKey) parts.push("Option");
-  if (event.shiftKey) parts.push("Shift");
-  if (event.metaKey) parts.push("Command");
-  parts.push(rawKey.length === 1 ? rawKey.toUpperCase() : rawKey);
-  return parts.join(" + ");
-}
-
-function matchesShortcut(event, shortcut) {
-  return normalizeShortcut(event) === shortcut;
 }
 
 function StatusPill({ tone = "green", children, icon: Icon = CheckCircle }) {

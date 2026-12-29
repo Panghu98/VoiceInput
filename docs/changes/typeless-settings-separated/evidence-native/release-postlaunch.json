@@ -1,0 +1,15 @@
+{
+  "running_pids": [
+    67562
+  ],
+  "process_count": 1,
+  "version": "0.1.71",
+  "build": "71",
+  "menu_name": "声流",
+  "changed_preference_keys": [],
+  "model_config_unchanged": true,
+  "spotlight_matches": [
+    "/Applications/VoiceInput.app"
+  ],
+  "duration_seconds": 0.088
+}

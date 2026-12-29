@@ -1,0 +1,31 @@
+{
+  "core-release": {
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.59
+  },
+  "concise-settings": {
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-concise-settings.sh"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.02
+  },
+  "build-release": {
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 22.92
+  }
+}

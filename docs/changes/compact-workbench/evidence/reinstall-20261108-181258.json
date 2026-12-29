@@ -1,0 +1,60 @@
+{
+  "requested_action": "安装并替换",
+  "version": "0.1.77 (77)",
+  "archive": "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.77-77-macOS.zip",
+  "installed": "/Applications/VoiceInput.app",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.77-77-before-reinstall-20261108-181258.app",
+  "retained_staging": "/Applications/.VoiceInput-reinstall-5pb_krqs.noindex",
+  "cleanup": "未执行删除，保留暂存目录",
+  "running_app_restarted": false,
+  "source_changed": false,
+  "real_ui_verified": false,
+  "runs": [
+    {
+      "case": "zip-integrity",
+      "command": [
+        "/usr/bin/unzip",
+        "-t",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.77-77-macOS.zip"
+      ],
+      "seconds": 0.029,
+      "exit": 0
+    },
+    {
+      "case": "extract",
+      "command": [
+        "/usr/bin/ditto",
+        "-x",
+        "-k",
+        "/Users/panghu/work/voice-input-compact-workbench/mac-app/dist/VoiceInput-0.1.77-77-macOS.zip",
+        "/Applications/.VoiceInput-reinstall-5pb_krqs.noindex"
+      ],
+      "seconds": 0.012,
+      "exit": 0
+    },
+    {
+      "case": "verify-staged",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/.VoiceInput-reinstall-5pb_krqs.noindex/VoiceInput.app"
+      ],
+      "seconds": 0.098,
+      "exit": 0
+    },
+    {
+      "case": "verify-installed",
+      "command": [
+        "zsh",
+        "mac-app/scripts/verify-release-app.sh",
+        "/Applications/VoiceInput.app"
+      ],
+      "seconds": 0.09,
+      "exit": 0
+    }
+  ],
+  "status": "passed",
+  "same_binary": true,
+  "binary_sha256": "1c6ef83dfdc9209e7d1d94cd819c660ac47b5edb02ebfdc355cf20f52fc3aaa8",
+  "seconds": 0.239
+}

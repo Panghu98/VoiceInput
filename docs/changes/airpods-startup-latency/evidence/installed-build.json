@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "duration_s": 0.11,
+  "version": "0.1.58",
+  "build": "58",
+  "hashes": {
+    "dist": "9d37da38d430d28e89a86ac09eef673d64e2100eb8174b71606d255ab09b3500",
+    "zip": "9d37da38d430d28e89a86ac09eef673d64e2100eb8174b71606d255ab09b3500",
+    "installed": "9d37da38d430d28e89a86ac09eef673d64e2100eb8174b71606d255ab09b3500"
+  },
+  "all_hashes_match": true,
+  "backup": "/Applications/.VoiceInput-update-0.1.58.noindex/VoiceInput-0.1.57.app",
+  "app_launched": false
+}

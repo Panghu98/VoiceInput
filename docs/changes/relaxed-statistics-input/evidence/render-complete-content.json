@@ -1,0 +1,10 @@
+{
+  "case": "render-complete-content",
+  "command": [
+    "zsh",
+    "mac-app/scripts/render-compact-workbench.sh",
+    "/Users/panghu/work/voice-input-compact-workbench/docs/changes/relaxed-statistics-input/evidence/rendered"
+  ],
+  "seconds": 18.94,
+  "exit": 0
+}

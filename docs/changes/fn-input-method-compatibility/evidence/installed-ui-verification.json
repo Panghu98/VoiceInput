@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-09-26T10:42:14.865191+08:00",
+  "installed_system_version": "0.1.37 (38)",
+  "input_page_status": "Fn 监听已注册",
+  "screenshots": [
+    {
+      "path": "evidence/installed-system-0.1.37-38.jpg",
+      "format": "JPEG",
+      "dimensions_check": "/Users/panghu/.codex/worktrees/voice-input-fn-global/voice-input/docs/changes/fn-input-method-compatibility/evidence/installed-system-0.1.37-38.jpg\n  pixelWidth: 1960\n  pixelHeight: 1504",
+      "bytes": 168101,
+      "sensitive_information_visible": false
+    },
+    {
+      "path": "evidence/installed-input-fn-listener.jpg",
+      "format": "JPEG",
+      "dimensions_check": "/Users/panghu/.codex/worktrees/voice-input-fn-global/voice-input/docs/changes/fn-input-method-compatibility/evidence/installed-input-fn-listener.jpg\n  pixelWidth: 1960\n  pixelHeight: 1504",
+      "bytes": 144364,
+      "sensitive_information_visible": false
+    },
+    {
+      "path": "evidence/wetype-after-user-self-test.jpg",
+      "format": "JPEG",
+      "dimensions_check": "/Users/panghu/.codex/worktrees/voice-input-fn-global/voice-input/docs/changes/fn-input-method-compatibility/evidence/wetype-after-user-self-test.jpg\n  pixelWidth: 1960\n  pixelHeight: 1504",
+      "bytes": 144377,
+      "sensitive_information_visible": false
+    }
+  ],
+  "physical_fn_user_report": "微信输入法下显示已收到 Fn 或测试成功",
+  "success_overlay_captured": false,
+  "note": "回读时瞬时成功提示已不在；截图只证明监听状态，不作为成功提示截图。实体结果来自用户明确反馈及按下/松开事件元数据。",
+  "input_source_at_tap_check": "com.tencent.inputmethod.wetype.pinyin",
+  "computer_use_seconds": {
+    "idle_navigation": 1.639,
+    "quit_post_exit_error": 0.207,
+    "launch_installed": 4.024,
+    "system_page_screenshot": 2.029,
+    "input_page_screenshot": 1.561,
+    "post_user_test_screenshot": 1.073
+  }
+}

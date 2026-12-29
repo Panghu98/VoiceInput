@@ -1,0 +1,168 @@
+{
+  "action": "collect",
+  "asr_event_count": 0,
+  "bytes_scanned": 3056,
+  "collected_at": "2026-10-24T14:08:59.502+00:00",
+  "discarded_recorder_field_count": 0,
+  "end_offset": 775639,
+  "event_count": 25,
+  "file_identity": {
+    "birthtime_ns": 1791602209955027456,
+    "device": 16777232,
+    "inode": 3765413
+  },
+  "no_asr_events_observed": true,
+  "ok": true,
+  "other_event_count": 11,
+  "recorder_event_count": 14,
+  "recorder_event_counts": {
+    "capture.bridge_prepared": 1,
+    "capture.engine_created": 1,
+    "capture.engine_started": 1,
+    "capture.first_hardware_buffer": 1,
+    "capture.first_pcm": 1,
+    "capture.format_read": 1,
+    "capture.graph_connected": 1,
+    "capture.input_resolved": 1,
+    "capture.io_selected": 1,
+    "capture.io_started": 1,
+    "capture.prepared": 1,
+    "capture.stop_requested": 1,
+    "capture.stopped": 1,
+    "microphone.detection_stopped": 1
+  },
+  "records": [
+    {
+      "event": "capture.engine_created",
+      "metadata": {
+        "elapsed_ms": 0
+      },
+      "timestamp": "2026-10-24T14:08:56.571Z"
+    },
+    {
+      "event": "capture.io_selected",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 210,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:08:56.781Z"
+    },
+    {
+      "event": "capture.input_resolved",
+      "metadata": {
+        "elapsed_ms": 210
+      },
+      "timestamp": "2026-10-24T14:08:56.782Z"
+    },
+    {
+      "event": "capture.format_read",
+      "metadata": {
+        "elapsed_ms": 212
+      },
+      "timestamp": "2026-10-24T14:08:56.783Z"
+    },
+    {
+      "event": "capture.bridge_prepared",
+      "metadata": {
+        "elapsed_ms": 212
+      },
+      "timestamp": "2026-10-24T14:08:56.784Z"
+    },
+    {
+      "event": "capture.graph_connected",
+      "metadata": {
+        "elapsed_ms": 214
+      },
+      "timestamp": "2026-10-24T14:08:56.786Z"
+    },
+    {
+      "event": "capture.prepared",
+      "metadata": {
+        "elapsed_ms": 216
+      },
+      "timestamp": "2026-10-24T14:08:56.788Z"
+    },
+    {
+      "event": "capture.io_started",
+      "metadata": {
+        "component_status": 0,
+        "component_subtype": 1634230636,
+        "elapsed_ms": 271,
+        "input_enable_status": 0,
+        "input_enabled": 1,
+        "output_enable_status": 0,
+        "output_enabled": 0
+      },
+      "timestamp": "2026-10-24T14:08:56.843Z"
+    },
+    {
+      "event": "capture.engine_started",
+      "metadata": {
+        "attempt": 1,
+        "elapsed_ms": 271,
+        "generation": 1
+      },
+      "timestamp": "2026-10-24T14:08:56.843Z"
+    },
+    {
+      "event": "capture.first_hardware_buffer",
+      "metadata": {
+        "buffer_ms": 10.67,
+        "callback_to_worker_ms": 0.47,
+        "capture_to_callback_ms": 11.76,
+        "channels": 1,
+        "common_format": 1,
+        "elapsed_ms": 281,
+        "frames": 512,
+        "sample_rate": 48000.0
+      },
+      "timestamp": "2026-10-24T14:08:56.852Z"
+    },
+    {
+      "event": "capture.first_pcm",
+      "metadata": {
+        "attempt": 1,
+        "bytes": 330,
+        "elapsed_ms": 281,
+        "generation": 1
+      },
+      "timestamp": "2026-10-24T14:08:56.853Z"
+    },
+    {
+      "event": "microphone.detection_stopped",
+      "metadata": {
+        "reason": "window_close"
+      },
+      "timestamp": "2026-10-24T14:08:57.238Z"
+    },
+    {
+      "event": "capture.stop_requested",
+      "metadata": {
+        "caller": "stopDetection()"
+      },
+      "timestamp": "2026-10-24T14:08:57.239Z"
+    },
+    {
+      "event": "capture.stopped",
+      "metadata": {
+        "engine_running": false
+      },
+      "timestamp": "2026-10-24T14:08:57.254Z"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Only events in this log byte interval; absence is not a network capture.",
+  "start_offset": 772583,
+  "watched_asr_event_counts": {
+    "audio.first_appended": 0,
+    "audio.first_send_completed": 0,
+    "audio.first_send_started": 0,
+    "session.starting": 0,
+    "transcript.first_nonempty": 0
+  }
+}

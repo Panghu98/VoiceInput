@@ -1,0 +1,16 @@
+Signing mode: local
+Signing identity: VoiceInput Local Code Signing
+Generated: /Users/panghu/work/voice-input-compact-workbench/mac-app/Resources/VoiceInputIcon.png
+Generated: /Users/panghu/work/voice-input-compact-workbench/mac-app/Resources/VoiceInput.icns
+[0/1] Planning build
+Building for production...
+[0/4] Write sources
+[1/4] Write swift-version--1AB21518FC5DEDBE.txt
+[3/5] Compiling VoiceInput AboutView.swift
+/Users/panghu/work/voice-input-compact-workbench/mac-app/Sources/VoiceInput/VoiceInputApp.swift:95:42: error: value of type 'ApplicationModel' has no member '$isWelcomePresented'
+ 93 |                 coordinator.applyMainWindowSizeIfNeeded()
+ 94 |             })
+ 95 |             .onReceive(coordinator.model.$isWelcomePresented.removeDuplicates()) { isWelcomePresented in
+    |                                          `- error: value of type 'ApplicationModel' has no member '$isWelcomePresented'
+ 96 |                 if !isWelcomePresented { coordinator.applyMainWindowSizeIfNeeded() }
+ 97 |             }

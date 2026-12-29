@@ -1,0 +1,16 @@
+{
+  "modelConfigUnchanged": true,
+  "preferencesUnchanged": true,
+  "changedSources": [
+    "mac-app/Sources/VoiceInput/ContentView.swift"
+  ],
+  "runningPIDs": [
+    "20712"
+  ],
+  "indexedApps": [
+    "/Applications/VoiceInput.app"
+  ],
+  "installedVersion": "0.1.76 (76)",
+  "installedHashMatches": true,
+  "seconds": 0.067
+}

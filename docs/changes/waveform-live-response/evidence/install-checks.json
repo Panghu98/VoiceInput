@@ -1,0 +1,32 @@
+[
+  {
+    "name": "stage",
+    "command": [
+      "ditto",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app",
+      "/Applications/.VoiceInput-0.1.55-stage.app"
+    ],
+    "exit": 0,
+    "seconds": 0.005
+  },
+  {
+    "name": "verify-stage",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-0.1.55-stage.app"
+    ],
+    "exit": 0,
+    "seconds": 0.107
+  },
+  {
+    "name": "verify-installed",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 0.105
+  }
+]

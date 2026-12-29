@@ -13,9 +13,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "VoiceInputCore"),
+        .target(name: "VoiceInputAudioRing"),
         .executableTarget(
             name: "VoiceInput",
-            dependencies: ["VoiceInputCore"]
+            dependencies: ["VoiceInputCore", "VoiceInputAudioRing"]
         ),
         .executableTarget(
             name: "VoiceInputCoreTests",

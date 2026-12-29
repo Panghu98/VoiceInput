@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/scripts/check-input-cancellation.py", line 14, in <module>
+    assert insertion.index('activateAndConfirmTargetApplication(')<insertion.index('copyToClipboard(')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: substring not found

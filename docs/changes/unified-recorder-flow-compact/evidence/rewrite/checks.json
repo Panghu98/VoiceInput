@@ -1,0 +1,356 @@
+{
+  "date": "2026-11-01",
+  "environment": "Hidden in-app browser; local standalone wrapper; CSS pixels",
+  "checks": [
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "rewriting",
+      "result": "尚未输入文字",
+      "skin": "relay",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "1.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "1.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "completed",
+      "result": "明天下午三点开会。",
+      "skin": "relay",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "cancelled",
+      "result": "尚未输入文字",
+      "skin": "relay",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "natural-finish",
+      "phase": "hidden",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "skin": "relay",
+      "time": "2700"
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "rewriting",
+      "result": "尚未输入文字",
+      "skin": "cursor",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "1.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "1.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "completed",
+      "result": "明天下午三点开会。",
+      "skin": "cursor",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "cancelled",
+      "result": "尚未输入文字",
+      "skin": "cursor",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "natural-finish",
+      "phase": "hidden",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "skin": "cursor",
+      "time": "2700"
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "rewriting",
+      "result": "尚未输入文字",
+      "skin": "brackets",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "1.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "1.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "completed",
+      "result": "明天下午三点开会。",
+      "skin": "brackets",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "cancelled",
+      "result": "尚未输入文字",
+      "skin": "brackets",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "natural-finish",
+      "phase": "hidden",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "skin": "brackets",
+      "time": "2700"
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "rewriting",
+      "result": "尚未输入文字",
+      "skin": "loop",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "1.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "1.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "completed",
+      "result": "明天下午三点开会。",
+      "skin": "loop",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "static",
+      "check": "0.000",
+      "checkColor": "rgb(37, 120, 61)",
+      "circle": "0.000",
+      "circleColor": "rgb(37, 120, 61)",
+      "completionCenter": 60,
+      "height": 36,
+      "left": 292,
+      "phase": "cancelled",
+      "result": "尚未输入文字",
+      "skin": "loop",
+      "top": 108,
+      "width": 120
+    },
+    {
+      "case": "natural-finish",
+      "phase": "hidden",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "skin": "loop",
+      "time": "2700"
+    },
+    {
+      "case": "capture-attempt-past-check-window",
+      "check": "1.000",
+      "checkOffset": "0",
+      "circle": "0.075",
+      "circleOffset": "0.9252083333333152",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "time": "99",
+      "note": "暂停时已到画圈阶段；后续 check-frame 在 89 ms 取得勾未完成且圈为零的画面。"
+    },
+    {
+      "case": "circle-after-check",
+      "check": "1.000",
+      "circle": "0.743",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "time": "179"
+    },
+    {
+      "case": "completed-circle-hold",
+      "check": "1.000",
+      "circle": "1.000",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "time": "300"
+    },
+    {
+      "case": "check-live-before-circle",
+      "check": "0.682",
+      "circle": "0.000",
+      "result": "明天下午三点开会。",
+      "time": "61"
+    },
+    {
+      "case": "capture-attempt-paused-late",
+      "check": "1.000",
+      "circle": "0.040",
+      "time": "95",
+      "note": "实时读取在 61 ms 已确认圈为零，暂停发生在 95 ms。"
+    },
+    {
+      "case": "check-frame",
+      "check": "0.984",
+      "circle": "0.000",
+      "running": "false",
+      "time": "89"
+    },
+    {
+      "case": "cancel-button",
+      "phase": "hidden",
+      "result": "尚未输入文字",
+      "running": "false"
+    },
+    {
+      "case": "cancel-escape",
+      "phase": "hidden",
+      "result": "尚未输入文字",
+      "running": "false"
+    },
+    {
+      "case": "pause-on-leaving",
+      "hidden": true,
+      "running": "false",
+      "time": "300"
+    },
+    {
+      "case": "no-autoplay-on-return",
+      "hidden": false,
+      "running": "false",
+      "time": "300"
+    },
+    {
+      "case": "resume-after-return",
+      "phase": "hidden",
+      "result": "明天下午三点开会。",
+      "running": "false",
+      "time": "2700"
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "dark-completion",
+      "checkColor": "rgb(109, 221, 145)",
+      "circleColor": "rgb(109, 221, 145)"
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "scrollWidth": 288,
+      "shellHeight": 36,
+      "shellWidth": 120,
+      "skin": "loop",
+      "viewport": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "scrollWidth": 288,
+      "shellHeight": 36,
+      "shellWidth": 120,
+      "skin": "brackets",
+      "viewport": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "scrollWidth": 288,
+      "shellHeight": 36,
+      "shellWidth": 120,
+      "skin": "cursor",
+      "viewport": 288
+    },
+    {
+      "background": "rgb(48, 48, 51)",
+      "case": "narrow-dark",
+      "scrollWidth": 288,
+      "shellHeight": 36,
+      "shellWidth": 120,
+      "skin": "relay",
+      "viewport": 288
+    },
+    {
+      "case": "reduced-motion-success",
+      "check": "1.000",
+      "circle": "1.000",
+      "position": "66",
+      "reduced": "true",
+      "result": "明天下午三点开会。"
+    },
+    {
+      "case": "system-reduced-motion",
+      "check": "0.555",
+      "circle": "0.000",
+      "reduced": "false",
+      "status": "blocked",
+      "reason": "浏览器的系统偏好模拟未传入内嵌预览，matchMedia 返回 false；仅页面内减少动态效果开关已验证。"
+    }
+  ],
+  "consoleErrors": []
+}

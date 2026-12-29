@@ -1,0 +1,12 @@
+{
+  "command": [
+    "swift",
+    "build",
+    "--package-path",
+    "mac-app",
+    "-c",
+    "release"
+  ],
+  "exit": 0,
+  "seconds": 9.816
+}

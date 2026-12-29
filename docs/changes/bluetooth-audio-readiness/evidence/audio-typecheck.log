@@ -1,0 +1,8 @@
+Command: swiftc -typecheck -I mac-app/.build/arm64-apple-macosx/release/Modules mac-app/Sources/VoiceInput/AudioRecorder.swift mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift mac-app/Sources/VoiceInput/RecorderPCMConverter.swift
+Exit: 0
+Elapsed: 0.412699s
+
+Final check after common_format metadata addition
+Command: swiftc -typecheck -I mac-app/.build/arm64-apple-macosx/release/Modules mac-app/Sources/VoiceInput/AudioRecorder.swift mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift mac-app/Sources/VoiceInput/RecorderPCMConverter.swift
+Exit: 0
+Elapsed: 0.403584s

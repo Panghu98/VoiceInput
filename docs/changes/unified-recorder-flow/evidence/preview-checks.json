@@ -1,0 +1,182 @@
+[
+  {
+    "test": "static-rewriting",
+    "background": "rgb(240, 240, 242)",
+    "box": {
+      "bottom": 162,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 82,
+      "width": 288,
+      "x": 208,
+      "y": 82
+    },
+    "phase": "rewriting",
+    "textBackground": "rgb(255, 255, 255)",
+    "title": "正在改写"
+  },
+  {
+    "test": "static-completed",
+    "background": "rgb(240, 240, 242)",
+    "box": {
+      "bottom": 162,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 82,
+      "width": 288,
+      "x": 208,
+      "y": 82
+    },
+    "phase": "completed",
+    "textBackground": "rgb(255, 255, 255)",
+    "title": "输入完成"
+  },
+  {
+    "test": "static-cancelled",
+    "background": "rgb(240, 240, 242)",
+    "box": {
+      "bottom": 162,
+      "height": 80,
+      "left": 208,
+      "right": 496,
+      "top": 82,
+      "width": 288,
+      "x": 208,
+      "y": 82
+    },
+    "phase": "cancelled",
+    "textBackground": "rgb(255, 255, 255)",
+    "title": "已取消"
+  },
+  {
+    "test": "natural-play",
+    "initial": "recording",
+    "elapsedMs": 4143,
+    "caption": "输入完成，浮窗已收起",
+    "opacity": "0",
+    "phase": "hidden",
+    "position": "3900",
+    "result": "明天下午三点开会。",
+    "running": "false"
+  },
+  {
+    "test": "natural-cancel-recording",
+    "initial": "recording",
+    "elapsedMs": 1760,
+    "caption": "已取消，输入框保持为空",
+    "opacity": "0",
+    "phase": "hidden",
+    "position": "1500",
+    "result": "尚未输入文字",
+    "running": "false"
+  },
+  {
+    "test": "natural-cancel-rewriting",
+    "initial": "recording",
+    "elapsedMs": 3619,
+    "caption": "已取消，输入框保持为空",
+    "opacity": "0",
+    "phase": "hidden",
+    "position": "3300",
+    "result": "尚未输入文字",
+    "running": "false"
+  },
+  {
+    "test": "manual-finish",
+    "phase": "rewriting"
+  },
+  {
+    "test": "manual-rewrite-cancel",
+    "result": "尚未输入文字"
+  },
+  {
+    "test": "manual-record-cancel",
+    "result": "尚未输入文字"
+  },
+  {
+    "test": "escape-cancel",
+    "result": "尚未输入文字"
+  },
+  {
+    "test": "pause-and-option-state",
+    "beforeOptions": {
+      "position": "265",
+      "running": "false"
+    },
+    "afterOptions": {
+      "position": "265",
+      "running": "false"
+    }
+  },
+  {
+    "test": "resume",
+    "result": "明天下午三点开会。"
+  },
+  {
+    "test": "restart-after-cancel",
+    "phase": "rewriting"
+  },
+  {
+    "test": "narrow-dark-reduced",
+    "reduced": "true",
+    "scrollWidth": 288,
+    "shellWidth": 288,
+    "viewport": 288
+  },
+  {
+    "test": "reduced-motion-playback",
+    "before": {
+      "bars": [
+        "scaleY(0.36)",
+        "scaleY(0.66)",
+        "scaleY(0.9)",
+        "scaleY(0.48)",
+        "scaleY(0.74)",
+        "scaleY(0.42)",
+        "scaleY(0.6)"
+      ],
+      "phase": "recording",
+      "reduced": "true"
+    },
+    "during": {
+      "bars": [
+        "scaleY(0.36)",
+        "scaleY(0.66)",
+        "scaleY(0.9)",
+        "scaleY(0.48)",
+        "scaleY(0.74)",
+        "scaleY(0.42)",
+        "scaleY(0.6)"
+      ],
+      "phase": "rewriting",
+      "reduced": "true"
+    },
+    "result": "明天下午三点开会。"
+  },
+  {
+    "test": "initial-document-escape",
+    "before": "BODY; fresh reload, no inner button clicked",
+    "phase": "hidden",
+    "result": "尚未输入文字"
+  },
+  {
+    "test": "post-review-narrow",
+    "captionColor": "rgb(26, 28, 31)",
+    "scrollWidth": 288,
+    "viewport": 288
+  },
+  {
+    "test": "early-stop-keeps-transcript",
+    "stoppedText": "嗯，明天下午三点",
+    "keptText": "嗯，明天下午三点",
+    "result": "明天下午三点",
+    "elapsedMs": 4432,
+    "passed": true
+  },
+  {
+    "test": "replay-clears-partial-capture",
+    "result": "明天下午三点开会。"
+  }
+]

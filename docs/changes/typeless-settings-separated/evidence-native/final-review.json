@@ -1,0 +1,8 @@
+{
+  "report_images_valid": 2,
+  "matching_version": "0.1.71 (71)",
+  "matching_binary_sha256": "51fbc6c8a65aed8dcf9d7a125c878c1dda86ec6a2f6d6e3529ad18896f88f10e",
+  "diff_check_exit": 0,
+  "native_click_acceptance": "blocked, no background-input guarantee",
+  "git_push": "not performed, required UI gate pending"
+}

@@ -1,0 +1,18 @@
+{
+  "version": "0.1.81",
+  "build": "81",
+  "zip": "/Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput-0.1.81-81-macOS.zip",
+  "backup": "/Applications/.VoiceInput-backups.noindex/VoiceInput-0.1.80-80-20261115-120754.app",
+  "sha256": "5543e898c45d660f4e12cecbc09d25c354762903f02d5185c26c0a08446075bd",
+  "dist_unpacked_installed_match": true,
+  "production_files_unchanged": true,
+  "production_file_names": [
+    "model-config.json",
+    "input-history.json",
+    "daily-character-statistics.json",
+    "daily-model-usage.json"
+  ],
+  "restarted": false,
+  "native_ui_acceptance": "blocked: background click/restart not guaranteed",
+  "retained_empty_staging_directory": "/Applications/.VoiceInput-install-0.1.81-vl9ueho8.noindex"
+}

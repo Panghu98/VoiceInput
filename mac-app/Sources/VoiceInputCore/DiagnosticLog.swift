@@ -12,6 +12,7 @@ public final class DiagnosticLog: @unchecked Sendable {
 
     public let fileURL: URL
     public let maxFileBytes: Int
+    public let maxArchivedFiles: Int
 
     private let queue = DispatchQueue(label: "com.panghu.voiceinput.diagnostic-log")
     private let fileManager: FileManager
@@ -20,10 +21,12 @@ public final class DiagnosticLog: @unchecked Sendable {
     public init(
         fileURL: URL = DiagnosticLog.productionFileURL,
         maxFileBytes: Int = 1_048_576,
+        maxArchivedFiles: Int = 4,
         fileManager: FileManager = .default
     ) {
         self.fileURL = fileURL.standardizedFileURL
         self.maxFileBytes = max(maxFileBytes, 128)
+        self.maxArchivedFiles = min(max(maxArchivedFiles, 0), 16)
         self.fileManager = fileManager
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -73,12 +76,31 @@ public final class DiagnosticLog: @unchecked Sendable {
         let currentBytes = (attributes[.size] as? NSNumber)?.intValue ?? 0
         guard currentBytes + additionalBytes > maxFileBytes else { return }
 
-        let rotatedURL = fileURL.appendingPathExtension("1")
-        if fileManager.fileExists(atPath: rotatedURL.path) {
-            try fileManager.removeItem(at: rotatedURL)
+        guard maxArchivedFiles > 0 else {
+            try fileManager.removeItem(at: fileURL)
+            return
         }
+
+        let oldestURL = archivedFileURL(index: maxArchivedFiles)
+        if fileManager.fileExists(atPath: oldestURL.path) {
+            try fileManager.removeItem(at: oldestURL)
+        }
+        if maxArchivedFiles > 1 {
+            for index in stride(from: maxArchivedFiles - 1, through: 1, by: -1) {
+                let sourceURL = archivedFileURL(index: index)
+                guard fileManager.fileExists(atPath: sourceURL.path) else { continue }
+                let destinationURL = archivedFileURL(index: index + 1)
+                try fileManager.moveItem(at: sourceURL, to: destinationURL)
+                try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: destinationURL.path)
+            }
+        }
+        let rotatedURL = archivedFileURL(index: 1)
         try fileManager.moveItem(at: fileURL, to: rotatedURL)
         try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: rotatedURL.path)
+    }
+
+    private func archivedFileURL(index: Int) -> URL {
+        fileURL.appendingPathExtension(String(index))
     }
 
     private func append(_ data: Data) throws {
@@ -112,11 +134,19 @@ public final class DiagnosticLog: @unchecked Sendable {
         if sensitiveFragments.contains(where: normalizedKey.contains) {
             return "<redacted>"
         }
-        let normalizedValue = value.lowercased()
-        if normalizedValue.contains("bearer ") || normalizedValue.contains("sk-") {
-            return "<redacted>"
+        return sanitizeToken(String(redactSensitiveSubstrings(in: value).prefix(500)))
+    }
+
+    private func redactSensitiveSubstrings(in value: String) -> String {
+        Self.sensitiveValuePatterns.reduce(value) { current, pattern in
+            let range = NSRange(current.startIndex..<current.endIndex, in: current)
+            return pattern.stringByReplacingMatches(
+                in: current,
+                options: [],
+                range: range,
+                withTemplate: "<redacted>"
+            )
         }
-        return sanitizeToken(String(value.prefix(500)))
     }
 
     private func sanitizeToken(_ value: String) -> String {
@@ -125,5 +155,35 @@ public final class DiagnosticLog: @unchecked Sendable {
             .replacingOccurrences(of: "\r", with: "\\r")
             .replacingOccurrences(of: "\t", with: "\\t")
             .replacingOccurrences(of: " ", with: "_")
+    }
+
+    private static let sensitiveValuePatterns: [NSRegularExpression] = [
+        #"(?i)\bbearer[\s:=]+[A-Za-z0-9._~+/=-]+"#,
+        #"(?i)\bsk-[A-Za-z0-9_-]{4,}"#,
+        #"\b[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{3,}\b"#,
+        #"(?i)\b(?:api[_-]?key|token|authorization|access[_-]?key|secret)\s*[:=]\s*[^\s,;]+"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+}
+
+public enum DiagnosticErrorMetadata {
+    public static func make(
+        error: Error? = nil,
+        category: String,
+        safeMessage: String? = nil,
+        providerCode: String? = nil
+    ) -> [String: String] {
+        var metadata = ["error_category": category]
+        if let error {
+            let nsError = error as NSError
+            metadata["error_domain"] = nsError.domain
+            metadata["error_code"] = String(nsError.code)
+        }
+        if let safeMessage, !safeMessage.isEmpty {
+            metadata["error_message"] = safeMessage
+        }
+        if let providerCode, !providerCode.isEmpty {
+            metadata["provider_code"] = providerCode
+        }
+        return metadata
     }
 }

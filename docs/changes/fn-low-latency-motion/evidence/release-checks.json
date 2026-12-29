@@ -1,0 +1,32 @@
+[
+  {
+    "name": "core-final",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "VoiceInputCoreTests"
+    ],
+    "exit_code": 0,
+    "seconds": 1.581
+  },
+  {
+    "name": "feedback-order",
+    "command": [
+      "python3",
+      "mac-app/scripts/check-feedback-input-order.py"
+    ],
+    "exit_code": 0,
+    "seconds": 0.022
+  },
+  {
+    "name": "release-build",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "exit_code": 0,
+    "seconds": 13.376
+  }
+]

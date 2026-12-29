@@ -1,0 +1,4 @@
+API-MODEL-01 roundtrip=true reopened=true directory_permissions=true file_permissions=true
+API-MODEL-01 HTTP=200 chars=9 prompt_in_request=true suffix=true semantic_guard=false request_ms=1171
+API-MODEL-01 passed=true schema=true production_parse=true protected_tokens=true total_ms=1177
+API-MODEL-01 cleanup=true

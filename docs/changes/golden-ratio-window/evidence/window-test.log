@@ -1,0 +1,14 @@
+PASS 旧窗口首次更新
+PASS 实际内容尺寸为 810×500
+PASS 保持窗口左上位置
+PASS 真实偏好写入迁移标记
+PASS 重载偏好后不重复迁移
+PASS 保留用户后续尺寸
+PASS 欢迎页跳过尺寸更新
+PASS 欢迎页尺寸及未完成标记保留
+PASS 离开欢迎页后可以更新
+PASS 欢迎页结束后尺寸正确
+PASS 测试窗口始终未显示或激活
+PASS 前台应用未变化
+Window frame: 810.0×500.0; content: 810.0×500.0
+12 passed; 0 failed

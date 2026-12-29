@@ -1,0 +1,51 @@
+Building for debugging...
+[0/7] Write sources
+[2/7] Write VoiceInputCoreTests-entitlement.plist
+[3/7] Write swift-version--1AB21518FC5DEDBE.txt
+[5/41] Compiling VoiceInputCore ASRModelSwitchPolicy.swift
+[6/41] Compiling VoiceInputCore AccessibilityPermissionRestart.swift
+[7/41] Compiling VoiceInputCore ApplicationVersion.swift
+[8/41] Compiling VoiceInputCore SpeechPipeline.swift
+[9/41] Compiling VoiceInputCore SystemFeedback.swift
+[10/41] Compiling VoiceInputCore ModelConfiguration.swift
+[11/41] Compiling VoiceInputCore ModelEndpointConfiguration.swift
+[12/41] Compiling VoiceInputCore DiagnosticLog.swift
+[13/41] Compiling VoiceInputCore DoubaoRealtimeASRProtocol.swift
+[14/41] Compiling VoiceInputCore FunctionKeyEdgeState.swift
+[15/41] Compiling VoiceInputCore ProductPreferences.swift
+[16/41] Compiling VoiceInputCore QASimulatedInputConfiguration.swift
+[17/41] Compiling VoiceInputCore PrivateFile.swift
+[18/41] Compiling VoiceInputCore ProcessingFeedback.swift
+[19/41] Compiling VoiceInputCore RewritePromptConfiguration.swift
+[20/41] Compiling VoiceInputCore SettingsPage.swift
+[21/41] Compiling VoiceInputCore MicrophoneRecoveryPolicy.swift
+[22/41] Compiling VoiceInputCore MicrophoneSelection.swift
+[23/41] Compiling VoiceInputCore SetupReadiness.swift
+[24/41] Compiling VoiceInputCore ShortcutStateMachine.swift
+[25/41] Compiling VoiceInputCore ModelUsage.swift
+[26/41] Compiling VoiceInputCore ModelValidationRequestBuilder.swift
+[27/43] Compiling VoiceInputCore CompletionSoundGate.swift
+[28/43] Compiling VoiceInputCore CompletionTextInputTargetPolicy.swift
+[29/43] Compiling VoiceInputCore CrossApplicationTextInsertion.swift
+[30/43] Compiling VoiceInputCore RecordingEscapeCancellation.swift
+[31/43] Compiling VoiceInputCore RewriteFeedbackMotion.swift
+[32/43] Compiling VoiceInputCore CrossApplicationTextInsertionPlan.swift
+[33/43] Compiling VoiceInputCore CrossApplicationTextTargetGate.swift
+[34/43] Compiling VoiceInputCore DailyCharacterStatistics.swift
+[35/43] Emitting module VoiceInputCore
+[36/43] Compiling VoiceInputCore InputCompletionNavigationPolicy.swift
+[37/43] Compiling VoiceInputCore InputHistory.swift
+[38/43] Compiling VoiceInputCore LocalModelConfiguration.swift
+[39/43] Compiling VoiceInputCore SystemStates.swift
+[40/43] Compiling VoiceInputCore Waveform.swift
+[41/50] Compiling VoiceInputCoreTests StorageTests.swift
+[42/50] Compiling VoiceInputCoreTests UsageHistoryRetentionTests.swift
+[43/50] Compiling VoiceInputCoreTests ManualModelTests.swift
+[44/50] Compiling VoiceInputCoreTests ModelUsageTests.swift
+[45/50] Emitting module VoiceInputCoreTests
+[46/50] Compiling VoiceInputCoreTests CompactWorkbenchTests.swift
+[47/50] Compiling VoiceInputCoreTests main.swift
+[47/50] Write Objects.LinkFileList
+[48/50] Linking VoiceInputCoreTests
+[49/50] Applying VoiceInputCoreTests
+Build of product 'VoiceInputCoreTests' complete! (19.13s)

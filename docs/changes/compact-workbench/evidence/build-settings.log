@@ -1,0 +1,14 @@
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--1AB21518FC5DEDBE.txt
+[3/9] Compiling VoiceInput SettingsView.swift
+[4/9] Compiling VoiceInput SettingsControlStyles.swift
+[5/9] Emitting module VoiceInput
+[6/9] Compiling VoiceInput AboutView.swift
+[7/9] Compiling VoiceInput MicrophoneSettingsView.swift
+[8/10] Compiling VoiceInput ContentView.swift
+[8/11] Write Objects.LinkFileList
+[9/11] Linking VoiceInput
+[10/11] Applying VoiceInput
+Build of product 'VoiceInput' complete! (2.47s)

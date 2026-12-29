@@ -1,0 +1,59 @@
+[
+  {
+    "name": "asr-red-before-fix",
+    "command": [
+      "bash",
+      "scripts/test-doubao-immediate-send.sh"
+    ],
+    "seconds": 3.582,
+    "exit_code": 1,
+    "expected_failure": true,
+    "result": "4/10 passed; six immediate-send and terminal regressions failed against baseline"
+  },
+  {
+    "name": "asr-unit-after-fix",
+    "command": [
+      "bash",
+      "scripts/test-doubao-immediate-send.sh"
+    ],
+    "seconds": 1.887,
+    "exit_code": 0,
+    "result": "10/10 passed"
+  },
+  {
+    "name": "asr-diagnostics",
+    "command": [
+      "bash",
+      "scripts/test-asr-startup-diagnostics.sh"
+    ],
+    "seconds": 7.452,
+    "exit_code": 0
+  },
+  {
+    "name": "asr-probe-build",
+    "command": [
+      "swift",
+      "build",
+      "--package-path",
+      "mac-app",
+      "--scratch-path",
+      "/tmp/voiceinput-asr-immediate-build",
+      "-c",
+      "release",
+      "--product",
+      "VoiceInputDoubaoASRIntegrationTests"
+    ],
+    "seconds": 20.291,
+    "exit_code": 0
+  },
+  {
+    "name": "asr-integration",
+    "command": [
+      "/tmp/voiceinput-asr-immediate-build/release/VoiceInputDoubaoASRIntegrationTests",
+      "--config",
+      "/Users/panghu/Library/Application Support/VoiceInput/model-config.json"
+    ],
+    "seconds": 10.241,
+    "exit_code": 0
+  }
+]

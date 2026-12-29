@@ -1,0 +1,29 @@
+{
+  "full_script_exit": 1,
+  "full_script_error": "protected path not ignored: prototype/node_modules",
+  "ignore_diagnostics": [
+    {
+      "path": "prototype/node_modules",
+      "exit": 1,
+      "output": ""
+    },
+    {
+      "path": "prototype/node_modules/",
+      "exit": 0,
+      "output": ".gitignore:35:node_modules/\tprototype/node_modules/"
+    },
+    {
+      "path": "prototype/dist",
+      "exit": 1,
+      "output": ""
+    },
+    {
+      "path": "prototype/dist/",
+      "exit": 0,
+      "output": ".gitignore:38:dist/\tprototype/dist/"
+    }
+  ],
+  "staged_secret_scan_exit": 1,
+  "matched_files": [],
+  "interpretation": "The full repository safety script failed; separate staged secret scan has no matches only if exit is 1. No claim full script passed."
+}

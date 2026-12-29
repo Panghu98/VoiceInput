@@ -1,0 +1,42 @@
+[
+  {
+    "name": "stage",
+    "command": [
+      "ditto",
+      "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/dist/VoiceInput.app",
+      "/Applications/.VoiceInput-0.1.54-stage.app"
+    ],
+    "exit": 0,
+    "seconds": 0.005
+  },
+  {
+    "name": "verify-stage",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-0.1.54-stage.app"
+    ],
+    "exit": 0,
+    "seconds": 0.113
+  },
+  {
+    "name": "stop-idle-app",
+    "command": [
+      "kill",
+      "-TERM",
+      "43559"
+    ],
+    "exit": 0,
+    "seconds": 0.062
+  },
+  {
+    "name": "verify-installed",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 0.145
+  }
+]

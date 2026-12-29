@@ -52,15 +52,19 @@ final class CrossApplicationTextInputClient {
     }
 
     private func captureTarget(application: NSRunningApplication) -> TextInputTargetCapture {
+        captureTarget(processIdentifier: application.processIdentifier)
+    }
 
+    func captureTarget(processIdentifier: pid_t) -> TextInputTargetCapture {
+        guard processIdentifier != ProcessInfo.processInfo.processIdentifier else { return .unavailable }
         guard isAccessibilityAuthorized else {
             return .target(CapturedTextInputTarget(
-                processIdentifier: application.processIdentifier,
+                processIdentifier: processIdentifier,
                 focusedElement: nil
             ))
         }
 
-        let applicationElement = AXUIElementCreateApplication(application.processIdentifier)
+        let applicationElement = AXUIElementCreateApplication(processIdentifier)
         var focusedValue: CFTypeRef?
         let focusedError = AXUIElementCopyAttributeValue(
             applicationElement,
@@ -73,7 +77,7 @@ final class CrossApplicationTextInputClient {
             CFGetTypeID(focusedValue) == AXUIElementGetTypeID()
         else {
             return .target(CapturedTextInputTarget(
-                processIdentifier: application.processIdentifier,
+                processIdentifier: processIdentifier,
                 focusedElement: nil
             ))
         }
@@ -86,50 +90,59 @@ final class CrossApplicationTextInputClient {
         var targetPID: pid_t = 0
         let pidError = AXUIElementGetPid(focusedElement, &targetPID)
         return .target(CapturedTextInputTarget(
-            processIdentifier: pidError == .success ? targetPID : application.processIdentifier,
+            processIdentifier: pidError == .success ? targetPID : processIdentifier,
             focusedElement: focusedElement
         ))
     }
 
     func insert(
         _ text: String,
-        into target: CapturedTextInputTarget?
+        into target: CapturedTextInputTarget?,
+        isStillValid: () -> Bool = { true }
     ) -> CrossApplicationTextInsertionOutcome {
-        guard !text.isEmpty else { return .notInserted }
-        let copiedToClipboard = copyToClipboard(text)
-
-        guard let confirmedTargetPID = activateAndConfirmTargetApplication(target) else {
+        guard !text.isEmpty, isStillValid() else { return .notInserted }
+        let confirmedTargetPID = activateAndConfirmTargetApplication(target, isStillValid: isStillValid)
+        // Activation can pump the main run loop, allowing Escape or a newer session.
+        // Do not change even the clipboard if that invalidated this insertion.
+        guard isStillValid() else { return .notInserted }
+        let copiedToClipboard = copyToClipboard(text, isStillValid: isStillValid)
+        guard isStillValid() else { return .notInserted }
+        guard let confirmedTargetPID else {
             return copiedToClipboard ? .copiedToClipboard : .notInserted
         }
 
         for attempt in CrossApplicationTextInsertionPlan.default.attempts {
+            guard isStillValid() else { return .notInserted }
             switch attempt {
             case .clipboardPaste:
                 if copiedToClipboard,
-                   postCommandPaste(expectedTargetPID: confirmedTargetPID) {
+                   postCommandPaste(expectedTargetPID: confirmedTargetPID, isStillValid: isStillValid) {
                     return .pasted
                 }
             case .unicodeTyping:
-                if postUnicodeText(text, expectedTargetPID: confirmedTargetPID) {
+                if postUnicodeText(text, expectedTargetPID: confirmedTargetPID, isStillValid: isStillValid) {
                     return .typed
                 }
             case .accessibilitySelectedText:
                 if isAccessibilityAuthorized,
                    let focusedElement = target?.focusedElement,
-                   insertUsingAccessibility(text, into: focusedElement) {
+                   insertUsingAccessibility(text, into: focusedElement, isStillValid: isStillValid) {
                     return .inserted
                 }
             }
         }
 
+        guard isStillValid() else { return .notInserted }
         return copiedToClipboard ? .copiedToClipboard : .notInserted
     }
 
     private func activateAndConfirmTargetApplication(
         _ target: CapturedTextInputTarget?,
-        timeout: TimeInterval = 0.75
+        timeout: TimeInterval = 0.75,
+        isStillValid: () -> Bool
     ) -> pid_t? {
         guard
+            isStillValid(),
             isAccessibilityAuthorized,
             let processIdentifier = target?.processIdentifier,
             let application = NSRunningApplication(processIdentifier: processIdentifier),
@@ -137,20 +150,32 @@ final class CrossApplicationTextInputClient {
         else { return nil }
 
         if isConfirmedFrontmostTarget(processIdentifier) {
-            return processIdentifier
+            return isStillValid() ? processIdentifier : nil
         }
-
+        guard isStillValid() else { return nil }
         requestTargetApplicationActivation(application)
+        return Self.waitForTargetActivation(
+            timeout: timeout,
+            isStillValid: isStillValid,
+            isTargetConfirmed: { self.isConfirmedFrontmostTarget(processIdentifier) }
+        ) ? processIdentifier : nil
+    }
 
+    /// The injected wait is the same reentrant boundary used by AppKit activation.
+    /// Tests replace only that boundary and never activate an app or send input.
+    static func waitForTargetActivation(
+        timeout: TimeInterval,
+        isStillValid: () -> Bool,
+        isTargetConfirmed: () -> Bool,
+        runUntil: (Date) -> Void = { RunLoop.current.run(until: $0) }
+    ) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if isConfirmedFrontmostTarget(processIdentifier) {
-                return processIdentifier
-            }
-            RunLoop.current.run(until: min(deadline, Date().addingTimeInterval(0.02)))
+            guard isStillValid() else { return false }
+            if isTargetConfirmed() { return isStillValid() }
+            runUntil(min(deadline, Date().addingTimeInterval(0.02)))
         }
-
-        return isConfirmedFrontmostTarget(processIdentifier) ? processIdentifier : nil
+        return isStillValid() && isTargetConfirmed() && isStillValid()
     }
 
     private func requestTargetApplicationActivation(_ application: NSRunningApplication) {
@@ -178,9 +203,12 @@ final class CrossApplicationTextInputClient {
         )
     }
 
-    private func copyToClipboard(_ text: String) -> Bool {
+    private func copyToClipboard(_ text: String, isStillValid: () -> Bool) -> Bool {
+        guard isStillValid() else { return false }
         let pasteboard = NSPasteboard.general
+        guard isStillValid() else { return false }
         pasteboard.clearContents()
+        guard isStillValid() else { return false }
         return pasteboard.setString(text, forType: .string)
     }
 
@@ -192,7 +220,9 @@ final class CrossApplicationTextInputClient {
         return value as? String
     }
 
-    private func insertUsingAccessibility(_ text: String, into element: AXUIElement) -> Bool {
+    private func insertUsingAccessibility(_ text: String, into element: AXUIElement,
+                                          isStillValid: () -> Bool) -> Bool {
+        guard isStillValid() else { return false }
         var settable = DarwinBoolean(false)
         guard
             AXUIElementIsAttributeSettable(
@@ -203,6 +233,7 @@ final class CrossApplicationTextInputClient {
             settable.boolValue
         else { return false }
 
+        guard isStillValid() else { return false }
         return AXUIElementSetAttributeValue(
             element,
             kAXSelectedTextAttribute as CFString,
@@ -210,8 +241,10 @@ final class CrossApplicationTextInputClient {
         ) == .success
     }
 
-    private func postUnicodeText(_ text: String, expectedTargetPID: pid_t) -> Bool {
+    private func postUnicodeText(_ text: String, expectedTargetPID: pid_t,
+                                 isStillValid: () -> Bool) -> Bool {
         guard
+            isStillValid(),
             isConfirmedFrontmostTarget(expectedTargetPID),
             let source = CGEventSource(stateID: .combinedSessionState),
             let keyDown = CGEvent(
@@ -234,14 +267,15 @@ final class CrossApplicationTextInputClient {
                 unicodeString: buffer.baseAddress
             )
         }
-        guard isConfirmedFrontmostTarget(expectedTargetPID) else { return false }
+        guard isConfirmedFrontmostTarget(expectedTargetPID), isStillValid() else { return false }
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
         return true
     }
 
-    private func postCommandPaste(expectedTargetPID: pid_t) -> Bool {
+    private func postCommandPaste(expectedTargetPID: pid_t, isStillValid: () -> Bool) -> Bool {
         guard
+            isStillValid(),
             isConfirmedFrontmostTarget(expectedTargetPID),
             let source = CGEventSource(stateID: .combinedSessionState),
             let keyDown = CGEvent(
@@ -258,7 +292,7 @@ final class CrossApplicationTextInputClient {
 
         keyDown.flags = .maskCommand
         keyUp.flags = .maskCommand
-        guard isConfirmedFrontmostTarget(expectedTargetPID) else { return false }
+        guard isConfirmedFrontmostTarget(expectedTargetPID), isStillValid() else { return false }
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
         return true

@@ -1,0 +1,53 @@
+[
+  {
+    "name": "core",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "seconds": 9.868,
+    "exit": 0
+  },
+  {
+    "name": "input-order",
+    "command": [
+      "python3",
+      "mac-app/scripts/check-feedback-input-order.py"
+    ],
+    "seconds": 0.023,
+    "exit": 0
+  },
+  {
+    "name": "signing-policy",
+    "command": [
+      "zsh",
+      "mac-app/scripts/test-signing-policy.sh"
+    ],
+    "seconds": 0.068,
+    "exit": 0
+  },
+  {
+    "name": "release-build",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "seconds": 9.551,
+    "exit": 0
+  },
+  {
+    "name": "release-verify",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "mac-app/dist/VoiceInput.app"
+    ],
+    "seconds": 0.109,
+    "exit": 0
+  }
+]

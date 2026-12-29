@@ -1,0 +1,94 @@
+{
+  "steps": [
+    {
+      "command": [
+        "swiftc",
+        "-emit-module",
+        "-emit-library",
+        "-parse-as-library",
+        "-module-name",
+        "VoiceInputCore",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ASRModelSwitchPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/AccessibilityPermissionRestart.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ApplicationVersion.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CompletionSoundGate.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CompletionTextInputTargetPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertion.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertionPlan.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CrossApplicationTextTargetGate.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/DailyCharacterStatistics.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/DiagnosticLog.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/FunctionKeyEdgeState.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/InputCompletionNavigationPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/InputHistory.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/MicrophoneRecoveryPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ModelConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ModelEndpointConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ModelValidationRequestBuilder.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ProcessingFeedback.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ProductPreferences.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/QASimulatedInputConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/RecordingEscapeCancellation.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/RewritePromptConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SettingsPage.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ShortcutStateMachine.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SpeechPipeline.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SystemFeedback.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SystemStates.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/Waveform.swift",
+        "-emit-module-path",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex/VoiceInputCore.swiftmodule",
+        "-o",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex/libVoiceInputCore.dylib"
+      ],
+      "exit": 0,
+      "duration_seconds": 3.478
+    },
+    {
+      "command": [
+        "swiftc",
+        "-parse-as-library",
+        "-I",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex",
+        "-L",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex",
+        "-lVoiceInputCore",
+        "mac-app/Sources/VoiceInput/CrossApplicationTextInputClient.swift",
+        "mac-app/scripts/test-input-cancellation.swift",
+        "-o",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex/check-input-cancellation"
+      ],
+      "exit": 0,
+      "duration_seconds": 0.486
+    },
+    {
+      "command": [
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex/check-input-cancellation"
+      ],
+      "exit": 0,
+      "duration_seconds": 3.778
+    },
+    {
+      "command": [
+        "python3",
+        "mac-app/scripts/check-input-cancellation.py"
+      ],
+      "exit": 1,
+      "duration_seconds": 0.029
+    }
+  ],
+  "temporary_directory": "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-input-cancellation-o5er8t0_/test.noindex",
+  "cleanup": "retained .noindex test binary/module",
+  "scope": "invalid-before-OS insertion and injected run-loop waits; no clipboard/AX/CGEvent/window operations, not real UI integration",
+  "static_recheck": {
+    "command": [
+      "python3",
+      "mac-app/scripts/check-input-cancellation.py"
+    ],
+    "exit": 0,
+    "duration_seconds": 0.021,
+    "repair": "Test parser now skips braces in default closure parameters; production code unchanged."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "version": "0.1.59",
+  "capture_duration_ms": 683,
+  "stop_reason": "window_close",
+  "asr_events": 0,
+  "physical_speech_controlled": false
+}

@@ -1,0 +1,24 @@
+{
+  "state": "recording",
+  "command": [
+    "open",
+    "-n",
+    "/Applications/VoiceInput.app",
+    "--args",
+    "--qa-defaults-suite",
+    "VoiceInputQA.MacUI.20261006",
+    "--qa-model-config",
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-MacUI-82bby3i9.noindex/model-config.json",
+    "--qa-history-file",
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-MacUI-82bby3i9.noindex/history.json",
+    "--qa-statistics-file",
+    "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-MacUI-82bby3i9.noindex/statistics.json",
+    "--waveform-preview",
+    "--qa-recorder-state",
+    "recording",
+    "--qa-live-transcript",
+    "这是一段用于检查长文本排版的验收文字。浮层应保持固定宽度和高度，较长内容在内部滚动，标题、图标、波形与时间的位置保持不变。我们继续补充几句文字，确认最后一行可见，圆角边缘完整，文字不会把整个窗口撑大。"
+  ],
+  "exit_code": 0,
+  "started_at_epoch": 1791221130.64146
+}

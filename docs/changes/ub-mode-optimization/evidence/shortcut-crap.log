@@ -1,0 +1,9 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+normalizeShortcut              shortcuts                              9 100.0%      9.0
+matchesShortcut                shortcuts                              1 100.0%      1.0
+Wrote /Users/panghu/work/voice-input-ub-mode/prototype/.metrics/crap.edn

@@ -1,0 +1,59 @@
+[
+  {
+    "name": "core-green",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "exit": 0,
+    "seconds": 16.044
+  },
+  {
+    "name": "build-release",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "exit": 0,
+    "seconds": 26.487
+  },
+  {
+    "name": "verify-dist",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "mac-app/dist/VoiceInput.app"
+    ],
+    "exit": 0,
+    "seconds": 0.117
+  },
+  {
+    "name": "core-after-package",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "exit": 0,
+    "seconds": 0.651
+  },
+  {
+    "name": "render",
+    "command": [
+      "zsh",
+      "mac-app/scripts/render-compact-workbench.sh",
+      "mac-app/.build/version-label-rendered"
+    ],
+    "exit": 0,
+    "seconds": 16.247
+  }
+]

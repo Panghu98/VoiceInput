@@ -1,0 +1,41 @@
+CRAP Report
+===========
+Languages: python, typescript
+
+Function                       Namespace                                    CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------------
+App                            apple-settings.Main                          82   0.0%   6806.0
+ModelStage                     apple-settings.ModelStage                    37   0.0%   1406.0
+App                            App                                          35   0.0%   1260.0
+RecorderCapsule                App                                          15   0.0%    240.0
+Modal                          apple-settings.Main                          15   0.0%    240.0
+ShortcutDialog                 App                                          12   0.0%    156.0
+HistoryPage                    App                                          11   0.0%    132.0
+normalizeShortcut              App                                           9   0.0%     90.0
+IconReview                     apple-settings.IconReview                     7   0.0%     56.0
+Row                            apple-settings.Main                           6   0.0%     42.0
+ConfirmDialog                  App                                           5   0.0%     30.0
+Badge                          apple-settings.Main                           4   0.0%     20.0
+mount                          main                                          4   0.0%     20.0
+SectionHeader                  App                                           3   0.0%     12.0
+SettingsPage                   App                                           3   0.0%     12.0
+highlightedRawText             App                                           3   0.0%     12.0
+Group                          apple-settings.Main                           3   0.0%     12.0
+IconTile                       apple-settings.Main                           3   0.0%     12.0
+DictionaryPage                 App                                           2   0.0%      6.0
+HomePage                       App                                           2   0.0%      6.0
+InputCompleteIcon              InputCompleteIcon                             2   0.0%      6.0
+Toggle                         apple-settings.Main                           2   0.0%      6.0
+initial                        apple-settings.Main                           2   0.0%      6.0
+method                         mac-app.scripts.check-feedback-input-order    2   0.0%      6.0
+method                         mac-app.scripts.check-input-cancellation      2   0.0%      6.0
+ModesPage                      App                                           1   0.0%      2.0
+StatusPill                     App                                           1   0.0%      2.0
+createCompletedHistoryResult   App                                           1   0.0%      2.0
+createDemoHistoryResult        App                                           1   0.0%      2.0
+createHistoryResult            App                                           1   0.0%      2.0
+formatDuration                 App                                           1   0.0%      2.0
+matchesShortcut                App                                           1   0.0%      2.0
+equal                          apple-settings.Main                           1   0.0%      2.0
+Wrote /Users/panghu/work/voice-input-ub-mode/.metrics/crap.edn
+CRAP threshold exceeded: 6806.0 > 10.0

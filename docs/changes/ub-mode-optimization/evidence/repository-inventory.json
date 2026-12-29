@@ -1,0 +1,66 @@
+{
+  "scope": "tracked executable code, tests and scripts; inventory is not a line-by-line review",
+  "files": 161,
+  "lines": 24470,
+  "extensions": {
+    ".swift": 116,
+    ".c": 2,
+    ".h": 1,
+    ".sh": 24,
+    ".py": 4,
+    ".jsx": 6,
+    ".css": 3,
+    ".js": 2,
+    ".mjs": 3
+  },
+  "largest": [
+    {
+      "path": "mac-app/Sources/VoiceInput/ApplicationModel.swift",
+      "lines": 3154
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputCoreTests/main.swift",
+      "lines": 2345
+    },
+    {
+      "path": "prototype/src/App.jsx",
+      "lines": 759
+    },
+    {
+      "path": "mac-app/Tests/VoiceInputRewriteIntegrationTests/main.swift",
+      "lines": 751
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SettingsView.swift",
+      "lines": 685
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/SpeechPipelineClients.swift",
+      "lines": 670
+    },
+    {
+      "path": "mac-app/scripts/test-audio-recorder-lifecycle.swift",
+      "lines": 610
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/SpeechPipeline.swift",
+      "lines": 540
+    },
+    {
+      "path": "mac-app/Sources/VoiceInput/ModelConfigurationTransferView.swift",
+      "lines": 488
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift",
+      "lines": 365
+    },
+    {
+      "path": "prototype/src/styles.css",
+      "lines": 347
+    },
+    {
+      "path": "mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift",
+      "lines": 337
+    }
+  ]
+}

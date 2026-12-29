@@ -1,0 +1,69 @@
+Window: "声流", App: 声流.
+0 标准窗口 声流, ID: main, Secondary Actions: Raise
+	1 分离组 main, SidebarNavigationSplitView
+		2 container
+			3 滚动区
+				4 列表 边栏
+					5 row (selectable) 输入
+					6 row (selectable) 主页
+					7 row (selectable) 词典
+					8 row (selectable) 历史
+					9 row (selectable) 设置
+					10 row (selected) 模型
+					11 row (selectable) 录音与输入
+					12 row (selectable) 数据与隐私
+					13 row (selectable) 系统
+			14 文本 模型已配置
+		15 分离器 (disabled, settable, float) 225
+		16 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			17 文本 模型
+			18 标题 语音识别
+			19 文本 模型
+			20 弹出式按钮 Description: ASR 模型、ASR 模型, Value: 千问 3 ASR 实时
+			21 文本 API Key
+			22 安全文本栏 (settable) Description: ASR API Key, Value: , Details: 包含安全文本, Placeholder: 输入 API Key
+			23 link Description: 获取千问 3 ASR 实时所需的 API Key，前往阿里云百炼, Help: 前往阿里云百炼获取当前模型所需的 API Key, Value: help.aliyun.com/zh/model-studio/get-api-key/
+			24 按钮 移除语音识别密钥
+			25 显示三角形 Description: 高级连接, Value: off
+			26 文本 已保存 · 未验证
+			27 按钮 Description: 验证ASR连接, Help: 使用当前填写内容发起最小真实请求，不会自动保存
+			28 按钮 (disabled) 保存 ASR 配置
+			29 标题 轻量改写
+			30 文本 模型
+			31 弹出式按钮 Description: 改写模型、改写模型, Value: 豆包 Seed 2.0 Mini
+			32 文本 API Key
+			33 安全文本栏 (settable) Description: 改写 API Key, Value: , Details: 包含安全文本, Placeholder: 输入 API Key
+			34 link Description: 获取豆包 Seed 2.0 Mini所需的 API Key，前往火山方舟, Help: 前往火山方舟获取当前模型所需的 API Key, Value: console.volcengine.com/ark/region:ark+cn-beijing/apikey
+			35 文本 语法校验
+			36 开关按钮 Description: 语法校验, Value: on
+			37 文本 系统提示词
+			38 按钮 重置改写提示词为默认
+			39 滚动区 Secondary Actions: Scroll Up, Scroll Down
+				40 文本输入区 (settable) Description: 改写系统提示词, Value: UI 样式验证用临时文本。
+				41 滚动条 (disabled, settable, float) 0
+			42 文本 只影响轻量改写，修改后需保存。
+			43 显示三角形 Description: 高级连接, Value: off
+			44 文本 未保存 · 未验证
+			45 按钮 Description: 验证改写连接, Help: 使用当前填写内容发起最小真实请求，不会自动保存
+			46 按钮 保存改写配置
+			47 文本 两阶段独立保存；验证不自动保存。
+			48 按钮 Description: 配置文件, Help: /var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-CompactControls-b_6wh_ec.noindex/model-config.json
+			49 滚动条 (settable, float) 1
+				50 值指示器 (settable, float) 1
+				51 增箭头按钮
+				52 减箭头按钮
+				53 增页面按钮
+				54 减页面按钮
+	55 工具栏
+		56 按钮 Description: 隐藏边栏, Secondary Actions: Increment, Decrement, Delete, Cancel
+	57 关闭按钮
+	58 全屏幕按钮 Help: 此按钮也可以执行缩放窗口的操作, Secondary Actions: 缩放窗口
+	59 最小化按钮
+60 menu bar
+	61 VoiceInput
+	62 编辑
+	63 显示
+	64 窗口
+	65 帮助
+
+The focused UI element is 40 文本输入区 (settable) Description: 改写系统提示词, Value: UI 样式验证用临时文本。

@@ -1,0 +1,9 @@
+PASS INPUT-CANCEL-1 already-invalid insertion stops before all OS access
+PASS INPUT-CANCEL-2 empty insertion does not inspect OS state
+PASS INPUT-CANCEL-3 cancelled activation never checks or waits for a target
+PASS INPUT-CANCEL-4 Escape during activation wins over a newly ready target
+PASS INPUT-CANCEL-5 new session prevents old insertion resuming
+PASS INPUT-CANCEL-6 valid confirmed target returns without waiting
+PASS INPUT-CANCEL-7 target check cannot resurrect an invalidated session
+PASS INPUT-CANCEL-8 deadline exit also checks cancellation before target
+8/8 passed; injected wait / early invalidation only, no real UI or input acceptance.

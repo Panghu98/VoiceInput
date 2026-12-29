@@ -1,0 +1,11 @@
+{
+  "version": "0.1.72 (72)",
+  "homeSelected": true,
+  "navigation": true,
+  "versionVisible": true,
+  "mainWindows": 1,
+  "settingsButton": true,
+  "inputDeviceUnavailable": true,
+  "nativeClickAcceptance": "blocked: no documented background click guarantee",
+  "systemVersionPage": "not opened"
+}

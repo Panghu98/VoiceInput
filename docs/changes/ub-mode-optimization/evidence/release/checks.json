@@ -1,0 +1,37 @@
+[
+  {
+    "name": "build-release",
+    "command": [
+      "zsh",
+      "mac-app/scripts/build-app.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 2.406
+  },
+  {
+    "name": "core-after-package",
+    "command": [
+      "swift",
+      "run",
+      "--package-path",
+      "mac-app",
+      "-c",
+      "release",
+      "VoiceInputCoreTests"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 9.746
+  },
+  {
+    "name": "verify-dist",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.129
+  }
+]

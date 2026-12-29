@@ -10,17 +10,42 @@ public struct ASRModelConnectionConfiguration: Codable, Equatable, Sendable {
         self.baseURL = baseURL
         self.apiKey = apiKey
     }
+
+    private enum CodingKeys: String, CodingKey { case model, baseURL, apiKey, protocolKind = "protocol" }
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let code = try container.decode(String.self, forKey: .model)
+        if let kind = try container.decodeIfPresent(ASRProtocolKind.self, forKey: .protocolKind) {
+            model = ASRModel(modelID: code, protocolKind: kind)
+        } else if let legacy = ASRModel(rawValue: code) {
+            model = legacy
+        } else {
+            throw LocalModelConfigurationError.missingASRProtocol
+        }
+        baseURL = try container.decode(String.self, forKey: .baseURL)
+        apiKey = try container.decode(String.self, forKey: .apiKey)
+    }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(model.rawValue, forKey: .model)
+        if !model.isPreset { try container.encode(model.protocolKind, forKey: .protocolKind) }
+        try container.encode(baseURL, forKey: .baseURL)
+        try container.encode(apiKey, forKey: .apiKey)
+    }
 }
 
 public struct RewriteModelConnectionConfiguration: Codable, Equatable, Sendable {
     public var model: RewriteModel
     public var baseURL: String
     public var apiKey: String
+    // A missing value identifies configurations created before prompt migration.
+    public var systemPrompt: String?
 
-    public init(model: RewriteModel, baseURL: String, apiKey: String) {
+    public init(model: RewriteModel, baseURL: String, apiKey: String, systemPrompt: String? = nil) {
         self.model = model
         self.baseURL = baseURL
         self.apiKey = apiKey
+        self.systemPrompt = systemPrompt
     }
 }
 
@@ -75,19 +100,22 @@ public enum RewriteModelSwitchPolicy {
             return RewriteModelConnectionConfiguration(
                 model: model,
                 baseURL: saved.baseURL,
-                apiKey: saved.apiKey
+                apiKey: saved.apiKey,
+                systemPrompt: saved.systemPrompt
             )
         }
         return RewriteModelConnectionConfiguration(
             model: model,
             baseURL: model.defaultBaseURL,
-            apiKey: ""
+            apiKey: "",
+            systemPrompt: saved.systemPrompt
         )
     }
 }
 
 public final class LocalModelConfigurationStore: @unchecked Sendable {
     public let fileURL: URL
+    private let lock = NSLock()
 
     public init(fileURL: URL = LocalModelConfigurationStore.productionFileURL) {
         self.fileURL = fileURL.standardizedFileURL
@@ -116,6 +144,10 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
     }
 
     public func load() throws -> LocalModelConfiguration {
+        try lock.withLock { try loadUnlocked() }
+    }
+
+    private func loadUnlocked() throws -> LocalModelConfiguration {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return .default }
         let data = try Data(contentsOf: fileURL)
         let configuration = try JSONDecoder().decode(LocalModelConfiguration.self, from: data)
@@ -124,68 +156,154 @@ public final class LocalModelConfigurationStore: @unchecked Sendable {
     }
 
     public func save(_ configuration: LocalModelConfiguration) throws {
-        let normalized = LocalModelConfiguration(
-            version: configuration.version,
-            asr: ASRModelConnectionConfiguration(
-                model: configuration.asr.model,
-                baseURL: configuration.asr.baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
-                apiKey: configuration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            ),
-            rewrite: RewriteModelConnectionConfiguration(
-                model: configuration.rewrite.model,
-                baseURL: configuration.rewrite.baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
-                apiKey: configuration.rewrite.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            )
-        )
-        try validate(normalized, requiresKeys: false)
+        try lock.withLock { try saveUnlocked(configuration) }
+    }
 
-        let directoryURL = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: directoryURL,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directoryURL.path)
+    private func saveUnlocked(_ configuration: LocalModelConfiguration) throws {
+        let normalized = try normalized(configuration)
+        try PrivateFile.saveJSON(normalized, to: fileURL)
+    }
 
+    /// Migrates only a missing field. An explicit JSON prompt always takes precedence.
+    @discardableResult
+    public func migrateLegacySystemPrompt(_ legacyPrompt: String?) throws -> LocalModelConfiguration {
+        lock.lock()
+        defer { lock.unlock() }
+        var configuration = try loadUnlocked()
+        guard configuration.rewrite.systemPrompt == nil else { return configuration }
+        configuration.rewrite.systemPrompt = RewritePromptConfiguration.normalized(legacyPrompt)
+            ?? RewritePromptConfiguration.defaultText
+        let normalized = try normalized(configuration)
+        try saveUnlocked(normalized)
+        return normalized
+    }
+
+    /// Parses before the UI asks to replace the current configuration.
+    public func decodeImport(data: Data) throws -> LocalModelConfiguration {
+        do {
+            let configuration = try JSONDecoder().decode(LocalModelConfiguration.self, from: data)
+            return try normalized(configuration, strictProtocols: true)
+        } catch let error as LocalModelConfigurationError {
+            throw error
+        } catch {
+            throw LocalModelConfigurationError.invalidFile
+        }
+    }
+
+    @discardableResult
+    public func importConfiguration(from url: URL) throws -> LocalModelConfiguration {
+        try importConfiguration(decodeImport(data: Data(contentsOf: url)))
+    }
+
+    @discardableResult
+    public func importConfiguration(_ configuration: LocalModelConfiguration) throws -> LocalModelConfiguration {
+        let normalized = try normalized(configuration, strictProtocols: true)
+        try save(normalized)
+        return normalized
+    }
+
+    public func exportConfiguration(to url: URL) throws {
+        try exportJSON(savedConfigurationJSON(), to: url)
+    }
+
+    public func savedConfigurationJSON() throws -> String {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { throw CocoaError(.fileReadNoSuchFile) }
+        let configuration = try normalized(load(), strictProtocols: true)
+        return String(decoding: try encoded(configuration), as: UTF8.self)
+    }
+
+    /// Writes the displayed snapshot byte for byte, even when the saved configuration changes.
+    public func exportJSON(_ json: String, to url: URL) throws {
+        let data = Data(json.utf8)
+        _ = try decodeImport(data: data)
+        // The export directory belongs to the user; never change its permissions.
+        try PrivateFile.write(data, to: url)
+    }
+
+    private func normalized(
+        _ configuration: LocalModelConfiguration,
+        strictProtocols: Bool = false
+    ) throws -> LocalModelConfiguration {
+        var normalized = configuration
+        normalized.asr.model = configuration.asr.model.normalized
+        normalized.rewrite.model = configuration.rewrite.model.normalized
+        normalized.asr.baseURL = configuration.asr.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.asr.apiKey = configuration.asr.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.rewrite.baseURL = configuration.rewrite.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.rewrite.apiKey = configuration.rewrite.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.rewrite.systemPrompt = configuration.rewrite.systemPrompt?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? RewritePromptConfiguration.defaultText
+        try validate(normalized, requiresKeys: false, strictProtocols: strictProtocols)
+        return normalized
+    }
+
+    private func encoded(_ configuration: LocalModelConfiguration) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let data = try encoder.encode(normalized)
-        try data.write(to: fileURL, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        return try encoder.encode(configuration)
     }
 
     @discardableResult
     public func save(asr configuration: ASRModelConnectionConfiguration) throws -> LocalModelConfiguration {
-        var persistedConfiguration = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var persistedConfiguration = try loadUnlocked()
         persistedConfiguration.asr = configuration
-        try save(persistedConfiguration)
-        return try load()
+        try saveUnlocked(persistedConfiguration)
+        return try loadUnlocked()
     }
 
     @discardableResult
     public func save(rewrite configuration: RewriteModelConnectionConfiguration) throws -> LocalModelConfiguration {
-        var persistedConfiguration = try load()
-        persistedConfiguration.rewrite = configuration
-        try save(persistedConfiguration)
-        return try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var persistedConfiguration = try loadUnlocked()
+        var rewrite = configuration
+        if rewrite.systemPrompt == nil { rewrite.systemPrompt = persistedConfiguration.rewrite.systemPrompt }
+        persistedConfiguration.rewrite = rewrite
+        try saveUnlocked(persistedConfiguration)
+        return try loadUnlocked()
     }
 
     @discardableResult
     public func removeAPIKey(for stage: ModelStage) throws -> LocalModelConfiguration {
-        var configuration = try load()
+        lock.lock()
+        defer { lock.unlock() }
+        var configuration = try loadUnlocked()
         if stage == .asr { configuration.asr.apiKey = "" }
         else { configuration.rewrite.apiKey = "" }
-        try save(configuration)
+        try saveUnlocked(configuration)
         return configuration
     }
 
-    private func validate(_ configuration: LocalModelConfiguration, requiresKeys: Bool) throws {
+    private func validate(
+        _ configuration: LocalModelConfiguration,
+        requiresKeys: Bool,
+        strictProtocols: Bool = false
+    ) throws {
         guard configuration.version == 1 else { throw LocalModelConfigurationError.unsupportedVersion }
+        guard configuration.asr.model.isValid else { throw LocalModelConfigurationError.invalidModelID(.asr) }
+        guard configuration.rewrite.model.isValid else { throw LocalModelConfigurationError.invalidModelID(.rewrite) }
         guard ModelEndpointConfiguration.isValidBaseURL(configuration.asr.baseURL) else {
             throw LocalModelConfigurationError.invalidBaseURL(.asr)
         }
         guard ModelEndpointConfiguration.isValidBaseURL(configuration.rewrite.baseURL) else {
             throw LocalModelConfigurationError.invalidBaseURL(.rewrite)
+        }
+        if strictProtocols {
+            guard configuration.asr.model.supportsLiveInput else {
+                throw LocalModelConfigurationError.unsupportedASRModel
+            }
+            guard ModelEndpointConfiguration.isValidBaseURL(configuration.asr.baseURL, for: .asr) else {
+                throw LocalModelConfigurationError.invalidBaseURL(.asr)
+            }
+            guard ModelEndpointConfiguration.isValidBaseURL(configuration.rewrite.baseURL, for: .rewrite) else {
+                throw LocalModelConfigurationError.invalidBaseURL(.rewrite)
+            }
+        }
+        if let prompt = configuration.rewrite.systemPrompt,
+           prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw LocalModelConfigurationError.emptySystemPrompt
         }
         if requiresKeys {
             guard !configuration.asr.apiKey.isEmpty else { throw LocalModelConfigurationError.missingAPIKey(.asr) }
@@ -198,12 +316,22 @@ public enum LocalModelConfigurationError: LocalizedError, Equatable {
     case unsupportedVersion
     case invalidBaseURL(ModelStage)
     case missingAPIKey(ModelStage)
+    case invalidFile
+    case emptySystemPrompt
+    case unsupportedASRModel
+    case missingASRProtocol
+    case invalidModelID(ModelStage)
 
     public var errorDescription: String? {
         switch self {
         case .unsupportedVersion: "模型配置文件版本不受支持"
         case .invalidBaseURL(let stage): "\(stage.title) Base URL 无效"
         case .missingAPIKey(let stage): "\(stage.title) API Key 不能为空"
+        case .invalidFile: "模型配置文件格式无效，请检查 JSON 字段和模型名称"
+        case .emptySystemPrompt: "系统提示词不能为空"
+        case .unsupportedASRModel: "当前语音识别模型不受支持，请选择千问 3 ASR 实时或豆包流式语音识别"
+        case .missingASRProtocol: "自定义 ASR 模型需要指定 protocol，请选择对应的实时识别协议"
+        case .invalidModelID(let stage): "\(stage.title)模型 code 不能为空或包含空白字符"
         }
     }
 }

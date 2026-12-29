@@ -1,0 +1,16 @@
+{
+  "command": [
+    "mac-app/.build/ub-tools/.venv/bin/crapper",
+    "--no-coverage",
+    "--source-root",
+    "prototype/src",
+    "--source-root",
+    "prototype/worker",
+    "--source-root",
+    "scripts",
+    "--source-root",
+    "mac-app/scripts"
+  ],
+  "exit": 0,
+  "seconds": 0.108
+}

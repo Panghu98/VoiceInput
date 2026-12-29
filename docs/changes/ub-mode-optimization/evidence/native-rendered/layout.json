@@ -1,0 +1,391 @@
+[
+  {
+    "file" : "light-home.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "light-statistics.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      },
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 14,
+        "visibleWidth" : 580
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "light-dictionary.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 457,
+        "visibleWidth" : 608
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "light-history.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 502,
+        "visibleWidth" : 608
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "light-settings-models.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 490,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "light-settings-input.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 484,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "light-settings-system.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 492,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "light-settings-about.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 492,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "dark-home.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "dark-statistics.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      },
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 14,
+        "visibleWidth" : 580
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "dark-dictionary.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 457,
+        "visibleWidth" : 608
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "dark-history.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 502,
+        "visibleWidth" : 608
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "dark-settings-models.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 490,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "dark-settings-input.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 484,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "dark-settings-system.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 492,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "dark-settings-about.png",
+    "height" : 560,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 492,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 740
+  },
+  {
+    "file" : "full-statistics-content.png",
+    "height" : 680,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 680,
+        "visibleWidth" : 648
+      },
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 14,
+        "visibleWidth" : 580
+      }
+    ],
+    "width" : 648
+  },
+  {
+    "file" : "full-input-content.png",
+    "height" : 620,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 574,
+        "visibleWidth" : 596
+      }
+    ],
+    "width" : 596
+  },
+  {
+    "file" : "long-home.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "long-dictionary.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 457,
+        "visibleWidth" : 608
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "long-history.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 502,
+        "visibleWidth" : 608
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "empty-home.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "empty-statistics.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 630,
+        "visibleWidth" : 648
+      },
+      {
+        "contentHeight" : 0,
+        "contentWidth" : 0,
+        "visibleHeight" : 0,
+        "visibleWidth" : 580
+      }
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "empty-dictionary.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+
+    ],
+    "width" : 810
+  },
+  {
+    "file" : "empty-history.png",
+    "height" : 630,
+    "offscreenOnly" : true,
+    "scrollGeometryReliable" : false,
+    "scrolls" : [
+
+    ],
+    "width" : 810
+  }
+]

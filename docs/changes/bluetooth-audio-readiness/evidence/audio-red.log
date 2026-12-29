@@ -1,0 +1,15 @@
+Historical output retained from the actual pre-implementation tool run. Not a rerun of the current files.
+Command: swiftc mac-app/Sources/VoiceInput/SerialAudioRecorderLifecycle.swift mac-app/scripts/test-audio-recorder-lifecycle.swift -o /tmp/voiceinput-audio-lifecycle-red && /tmp/voiceinput-audio-lifecycle-red
+Exit: 1
+Tool wall time: 4.952628125s
+PASS REC-001 slow startup keeps main queue responsive (0.005s)
+PASS REC-002 cancellation during startup stops and suppresses callbacks (0.003s)
+PASS REC-003 canceled queued startup never creates a backend (0.002s)
+PASS REC-004 start-stop-start isolates sessions and serializes backends (0.004s)
+PASS REC-005 startup failure cleans backend and reports once (0.003s)
+PASS REC-006 stop drains admitted PCM and waits for actual shutdown (0.006s)
+PASS REC-007 destruction cancels an in-flight startup (0.004s)
+FAIL REC-008 engine return without PCM is not ready: assertion("engine.start returning incorrectly announced ready with zero PCM")
+FAIL REC-009 first level and PCM survive the starting gate: assertion("first PCM and first level were not delivered after readiness")
+FAIL REC-010 empty PCM cannot announce readiness: assertion("empty PCM incorrectly announced ready or escaped to ASR")
+7/10 passed, total 2.134s; fake backends only

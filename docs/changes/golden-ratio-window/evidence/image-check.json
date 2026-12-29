@@ -1,0 +1,15 @@
+{
+  "method": "Swift ImageIO CGImageSourceCreateImageAtIndex",
+  "count": 23,
+  "status": "passed",
+  "main_pixel_size": [
+    1620,
+    1000
+  ],
+  "main_point_size": [
+    810,
+    500
+  ],
+  "exit": 0,
+  "seconds": 0.165
+}

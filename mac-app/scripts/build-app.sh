@@ -25,6 +25,7 @@ mkdir -p "$TEMP_APP/Contents/MacOS" "$TEMP_APP/Contents/Resources"
 /usr/bin/ditto "$BIN_DIR/VoiceInput" "$TEMP_APP/Contents/MacOS/VoiceInput"
 /usr/bin/ditto "$APP_ROOT/Resources/Info.plist" "$TEMP_APP/Contents/Info.plist"
 /usr/bin/ditto "$APP_ROOT/Resources/VoiceInput.icns" "$TEMP_APP/Contents/Resources/VoiceInput.icns"
+/usr/bin/ditto "$APP_ROOT/Resources/Completion.wav" "$TEMP_APP/Contents/Resources/Completion.wav"
 chmod 755 "$TEMP_APP/Contents/MacOS/VoiceInput"
 
 /usr/bin/codesign \

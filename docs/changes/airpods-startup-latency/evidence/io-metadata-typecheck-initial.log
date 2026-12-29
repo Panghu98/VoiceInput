@@ -1,0 +1,7 @@
+<stdin>:6:12: error: initializer for conditional binding must have Optional type, not 'AudioComponent' (aka 'OpaquePointer')
+ 4 |     private static func ioMetadata(_ unit: AudioUnit) -> [String: String] {
+ 5 |         var values: [String: String] = [:]
+ 6 |         if let component = AudioComponentInstanceGetComponent(unit) {
+   |            `- error: initializer for conditional binding must have Optional type, not 'AudioComponent' (aka 'OpaquePointer')
+ 7 |             var description = AudioComponentDescription()
+ 8 |             let status = AudioComponentGetDescription(component, &description)

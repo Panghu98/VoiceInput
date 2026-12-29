@@ -1,0 +1,15 @@
+{
+  "successful_recorded_command_seconds": 101.871,
+  "groups": {
+    "asr-checks.json": 39.871,
+    "delivery-checks.json": 1.328,
+    "release-checks.json": 14.979,
+    "package-checks.json": 0.379,
+    "install-checks.json": 0.303,
+    "sink-checks.json": 29.305,
+    "motion-checks.json": 3.847,
+    "motion-typecheck.json": 4.096,
+    "input-cancellation-checks.json": 7.763
+  },
+  "scope": "Sum of recorded successful commands, including compilation and parallel tasks; not elapsed wall time or per-utterance latency. Excludes intentional baseline red test and initial static parser failure."
+}

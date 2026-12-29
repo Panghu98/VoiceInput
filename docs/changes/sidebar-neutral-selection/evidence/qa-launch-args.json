@@ -1,0 +1,14 @@
+[
+  "open",
+  "-n",
+  "/Applications/VoiceInput.app",
+  "--args",
+  "--qa-defaults-suite",
+  "VoiceInputQA.NeutralSidebar.20261006",
+  "--qa-model-config",
+  "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-NeutralSidebar-20yaca6n.noindex/model-config.json",
+  "--qa-history-file",
+  "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-NeutralSidebar-20yaca6n.noindex/history.json",
+  "--qa-statistics-file",
+  "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/VoiceInput-NeutralSidebar-20yaca6n.noindex/statistics.json"
+]

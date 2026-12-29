@@ -1,0 +1,74 @@
+[
+  {
+    "name": "zip-create",
+    "command": [
+      "ditto",
+      "-c",
+      "-k",
+      "--sequesterRsrc",
+      "--keepParent",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput.app",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput-0.1.81-81-macOS.zip"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.133
+  },
+  {
+    "name": "zip-integrity",
+    "command": [
+      "unzip",
+      "-t",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput-0.1.81-81-macOS.zip"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.042
+  },
+  {
+    "name": "zip-extract",
+    "command": [
+      "ditto",
+      "-x",
+      "-k",
+      "/Users/panghu/work/voice-input-ub-mode/mac-app/dist/VoiceInput-0.1.81-81-macOS.zip",
+      "/Applications/.VoiceInput-install-0.1.81-vl9ueho8.noindex"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.01
+  },
+  {
+    "name": "verify-unpacked",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/.VoiceInput-install-0.1.81-vl9ueho8.noindex/VoiceInput.app"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "verify-installed",
+    "command": [
+      "zsh",
+      "mac-app/scripts/verify-release-app.sh",
+      "/Applications/VoiceInput.app"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 0,
+    "seconds": 0.133
+  },
+  {
+    "name": "register-installed",
+    "command": [
+      "/System/Library/Frameworks/CoreServices.framework/LaunchServices.framework/Support/lsregister",
+      "-f",
+      "/Applications/VoiceInput.app"
+    ],
+    "cwd": "/Users/panghu/work/voice-input-ub-mode",
+    "exit": 127,
+    "seconds": 0.001
+  }
+]

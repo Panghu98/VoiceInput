@@ -1,0 +1,54 @@
+2026-10-06T13:55:11.086Z INFO hotkey event_received event_state=pressed registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:11.088Z INFO recorder recording.requested session_id=A0DD89D5-68A8-4DA9-8FC6-8B58AC841ACD
+2026-10-06T13:55:11.091Z INFO hotkey event_received event_state=released registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:11.125Z INFO recorder recording.target_ready session_id=A0DD89D5-68A8-4DA9-8FC6-8B58AC841ACD
+2026-10-06T13:55:11.248Z INFO recorder capture.prepared elapsed_ms=157
+2026-10-06T13:55:11.254Z INFO recorder capture.engine_started attempt=1 elapsed_ms=163 generation=1
+2026-10-06T13:55:11.274Z INFO recorder capture.first_hardware_buffer buffer_ms=20.00 callback_to_worker_ms=1.21 capture_to_callback_ms=20.05 channels=1 common_format=1 elapsed_ms=183 frames=320 sample_rate=16000.0
+2026-10-06T13:55:11.274Z INFO asr audio.first_appended bytes=640 duration_ms=184 session_id=086ED70D-9F5B-4C0A-8469-95DF7FF6FD64
+2026-10-06T13:55:11.274Z INFO recorder recording.started mode=rewrite ready_basis=first_pcm_and_target session_id=A0DD89D5-68A8-4DA9-8FC6-8B58AC841ACD
+2026-10-06T13:55:11.275Z INFO recorder capture.first_pcm attempt=1 bytes=640 elapsed_ms=183 generation=1
+2026-10-06T13:55:11.298Z INFO asr audio.first_send_started bytes=640 duration_ms=208 send_scope=urlsession_send_call session_id=086ED70D-9F5B-4C0A-8469-95DF7FF6FD64
+2026-10-06T13:55:15.094Z INFO recorder recording.cancelled
+2026-10-06T13:55:16.036Z INFO hotkey event_received event_state=pressed registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:16.039Z INFO recorder recording.requested session_id=F76A6BC6-52F9-498F-A4AE-C8238BE57124
+2026-10-06T13:55:16.078Z INFO recorder recording.target_ready session_id=F76A6BC6-52F9-498F-A4AE-C8238BE57124
+2026-10-06T13:55:16.079Z INFO hotkey event_received event_state=released registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:16.135Z INFO recorder capture.prepared elapsed_ms=92
+2026-10-06T13:55:16.195Z INFO recorder capture.engine_started attempt=1 elapsed_ms=152 generation=3
+2026-10-06T13:55:16.212Z INFO recorder capture.first_hardware_buffer buffer_ms=20.00 callback_to_worker_ms=0.57 capture_to_callback_ms=20.03 channels=1 common_format=1 elapsed_ms=169 frames=320 sample_rate=16000.0
+2026-10-06T13:55:16.213Z INFO asr audio.first_appended bytes=640 duration_ms=170 session_id=05FDABDE-A3B7-4AE2-B8CF-8AB60E5D9FE1
+2026-10-06T13:55:16.213Z INFO recorder recording.started mode=rewrite ready_basis=first_pcm_and_target session_id=F76A6BC6-52F9-498F-A4AE-C8238BE57124
+2026-10-06T13:55:16.213Z INFO recorder capture.first_pcm attempt=1 bytes=640 elapsed_ms=169 generation=3
+2026-10-06T13:55:16.253Z INFO asr audio.first_send_started bytes=640 duration_ms=210 send_scope=urlsession_send_call session_id=05FDABDE-A3B7-4AE2-B8CF-8AB60E5D9FE1
+2026-10-06T13:55:19.086Z INFO recorder recording.cancelled
+2026-10-06T13:55:19.831Z INFO hotkey event_received event_state=pressed registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:19.835Z INFO recorder recording.requested session_id=E5AACD39-1BC5-4850-96B9-C960E879A14B
+2026-10-06T13:55:19.856Z INFO recorder recording.target_ready session_id=E5AACD39-1BC5-4850-96B9-C960E879A14B
+2026-10-06T13:55:19.856Z INFO hotkey event_received event_state=released registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:20.032Z INFO recorder capture.prepared elapsed_ms=195
+2026-10-06T13:55:20.093Z INFO recorder capture.engine_started attempt=1 elapsed_ms=256 generation=5
+2026-10-06T13:55:20.111Z INFO recorder capture.first_hardware_buffer buffer_ms=20.00 callback_to_worker_ms=0.19 capture_to_callback_ms=20.05 channels=1 common_format=1 elapsed_ms=274 frames=320 sample_rate=16000.0
+2026-10-06T13:55:20.111Z INFO asr audio.first_appended bytes=640 duration_ms=274 session_id=D9BAA272-C1C1-4E6D-960D-622CC0E15B06
+2026-10-06T13:55:20.111Z INFO recorder recording.started mode=rewrite ready_basis=first_pcm_and_target session_id=E5AACD39-1BC5-4850-96B9-C960E879A14B
+2026-10-06T13:55:20.112Z INFO recorder capture.first_pcm attempt=1 bytes=640 elapsed_ms=274 generation=5
+2026-10-06T13:55:20.112Z INFO asr audio.first_send_started bytes=640 duration_ms=275 send_scope=urlsession_send_call session_id=D9BAA272-C1C1-4E6D-960D-622CC0E15B06
+2026-10-06T13:55:23.816Z INFO recorder recording.cancelled
+2026-10-06T13:55:27.151Z INFO hotkey event_received event_state=pressed registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:27.154Z INFO recorder recording.requested session_id=BCC63FB5-BF60-4879-8CF3-F08394F6ED72
+2026-10-06T13:55:27.173Z INFO recorder recording.target_ready session_id=BCC63FB5-BF60-4879-8CF3-F08394F6ED72
+2026-10-06T13:55:27.174Z INFO hotkey event_received event_state=released registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:27.347Z INFO recorder capture.prepared elapsed_ms=191
+2026-10-06T13:55:27.406Z INFO recorder capture.engine_started attempt=1 elapsed_ms=250 generation=7
+2026-10-06T13:55:27.424Z INFO recorder capture.first_hardware_buffer buffer_ms=20.00 callback_to_worker_ms=1.37 capture_to_callback_ms=20.04 channels=1 common_format=1 elapsed_ms=268 frames=320 sample_rate=16000.0
+2026-10-06T13:55:27.424Z INFO asr audio.first_appended bytes=640 duration_ms=268 session_id=C5C51F35-A3DC-4735-ABF2-4FDA5C13AA42
+2026-10-06T13:55:27.425Z INFO recorder recording.started mode=rewrite ready_basis=first_pcm_and_target session_id=BCC63FB5-BF60-4879-8CF3-F08394F6ED72
+2026-10-06T13:55:27.425Z INFO recorder capture.first_pcm attempt=1 bytes=640 elapsed_ms=268 generation=7
+2026-10-06T13:55:27.432Z INFO asr audio.first_send_started bytes=640 duration_ms=276 send_scope=urlsession_send_call session_id=C5C51F35-A3DC-4735-ABF2-4FDA5C13AA42
+2026-10-06T13:55:38.238Z INFO hotkey event_received event_state=pressed registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:38.239Z INFO hotkey event_received event_state=released registration_state=function_key shortcut_kind=function_key
+2026-10-06T13:55:12.932Z INFO asr transcript.first_nonempty characters=2 duration_ms=1842 session_id=086ED70D-9F5B-4C0A-8469-95DF7FF6FD64
+2026-10-06T13:55:17.932Z INFO asr transcript.first_nonempty characters=4 duration_ms=1889 session_id=05FDABDE-A3B7-4AE2-B8CF-8AB60E5D9FE1
+2026-10-06T13:55:22.380Z INFO asr transcript.first_nonempty characters=3 duration_ms=2544 session_id=D9BAA272-C1C1-4E6D-960D-622CC0E15B06
+2026-10-06T13:55:29.498Z INFO asr transcript.first_nonempty characters=2 duration_ms=2342 session_id=C5C51F35-A3DC-4735-ABF2-4FDA5C13AA42
+2026-10-06T13:55:38.904Z INFO asr transcript.completed characters=47 session_id=C5C51F35-A3DC-4735-ABF2-4FDA5C13AA42

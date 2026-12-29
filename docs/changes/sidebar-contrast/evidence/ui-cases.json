@@ -1,0 +1,36 @@
+[
+  {
+    "id": "UI-01-statistics",
+    "passed": true,
+    "seconds": 1.096,
+    "detail": "点击统计右侧空白，正确选中统计"
+  },
+  {
+    "id": "UI-01-home",
+    "passed": true,
+    "seconds": 0.972,
+    "detail": "点击主页右侧空白，正确选中主页"
+  },
+  {
+    "id": "UI-02-dark",
+    "passed": true,
+    "seconds": 0.554,
+    "detail": "深色真实截图中文字、图标和选中底色清晰，已视觉检查"
+  },
+  {
+    "id": "UI-02-version",
+    "passed": true,
+    "detail": "真实设置 → 系统显示只读 0.1.76 (76)"
+  },
+  {
+    "id": "UI-01-light",
+    "passed": true,
+    "seconds": 0.116,
+    "detail": "实际浅色截图四个菜单项的文字及图标加深，选中态保持区别"
+  },
+  {
+    "id": "UI-02-restore",
+    "passed": true,
+    "detail": "恢复原浅色主题并返回主页"
+  }
+]

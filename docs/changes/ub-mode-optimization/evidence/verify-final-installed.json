@@ -1,0 +1,14 @@
+{
+  "command": [
+    "zsh",
+    "mac-app/scripts/verify-release-app.sh",
+    "/Applications/VoiceInput.app"
+  ],
+  "exit": 0,
+  "seconds": 0.12,
+  "dist_installed_sha256_equal": true,
+  "installed_version": {
+    "CFBundleShortVersionString": "0.1.81",
+    "CFBundleVersion": "81"
+  }
+}

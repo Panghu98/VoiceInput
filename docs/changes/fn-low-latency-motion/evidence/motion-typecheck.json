@@ -1,0 +1,63 @@
+{
+  "steps": [
+    {
+      "command": [
+        "swiftc",
+        "-emit-module",
+        "-parse-as-library",
+        "-module-name",
+        "VoiceInputCore",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ASRModelSwitchPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/AccessibilityPermissionRestart.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ApplicationVersion.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CompletionSoundGate.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CompletionTextInputTargetPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertion.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CrossApplicationTextInsertionPlan.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/CrossApplicationTextTargetGate.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/DailyCharacterStatistics.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/DiagnosticLog.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/DoubaoRealtimeASRProtocol.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/FunctionKeyEdgeState.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/InputCompletionNavigationPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/InputHistory.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/LocalModelConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/MicrophoneRecoveryPolicy.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ModelConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ModelEndpointConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ModelValidationRequestBuilder.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ProcessingFeedback.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ProductPreferences.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/QASimulatedInputConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/RecordingEscapeCancellation.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/RewritePromptConfiguration.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SettingsPage.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/ShortcutStateMachine.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SpeechPipeline.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SystemFeedback.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/SystemStates.swift",
+        "/Users/panghu/.codex/worktrees/mac-native-ui/voice-input/mac-app/Sources/VoiceInputCore/Waveform.swift",
+        "-emit-module-path",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-motion-typecheck-ku8rop9d/test.noindex/VoiceInputCore.swiftmodule"
+      ],
+      "exit": 0,
+      "seconds": 2.957
+    },
+    {
+      "command": [
+        "swiftc",
+        "-typecheck",
+        "-I",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-motion-typecheck-ku8rop9d/test.noindex",
+        "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-motion-typecheck-ku8rop9d/test.noindex/ViewDependencies.swift",
+        "mac-app/Sources/VoiceInput/LiveWaveform.swift",
+        "mac-app/Sources/VoiceInput/FluidRecorderCard.swift"
+      ],
+      "exit": 0,
+      "seconds": 1.139
+    }
+  ],
+  "temporary_directory": "/var/folders/t3/fx5s2xc16_5cpqkptqs2gnnc0000gn/T/voiceinput-motion-typecheck-ku8rop9d/test.noindex",
+  "cleanup": "retained .noindex verification artifacts",
+  "scope": "FluidRecorderCard and LiveWaveform typecheck using real core module and a text-only stub for RecorderLiveTranscript; does not run or validate native UI"
+}
